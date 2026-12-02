@@ -162,6 +162,7 @@ pub struct Renderer {
     pedestal: SpriteRgba,
     anchor: SpriteRgba,
     units: [UnitSprites; 5],
+    boss_shell_themed: SpriteRgba,
 
     // Pre-baked radial stamps (premultiplied RGBA)
     packet_stamps: [[SpriteRgba; 4]; 6],
@@ -205,7 +206,7 @@ impl Renderer {
                 mask: ChamberMask::from_png(SPR_FORT_MASK),
                 anchor_x: 59,
                 anchor_y: 64,
-                ped_dy: 14,
+                ped_dy: 12,
             },
             // Lab
             UnitSprites {
@@ -213,7 +214,7 @@ impl Renderer {
                 mask: ChamberMask::from_png(SPR_LAB_MASK),
                 anchor_x: 42,
                 anchor_y: 52,
-                ped_dy: 6,
+                ped_dy: 11,
             },
             // Boss
             UnitSprites {
@@ -228,22 +229,29 @@ impl Renderer {
         let packet_stamps = [0, 1, 2, 3, 4, 5].map(|fi| {
             let fac = Faction::from_u32(fi);
             [
-                make_slime_stamp(16, fac),
-                make_slime_stamp(22, fac),
-                make_slime_stamp(28, fac),
-                make_slime_stamp(36, fac),
+                make_slime_stamp(20, fac),
+                make_slime_stamp(26, fac),
+                make_slime_stamp(32, fac),
+                make_slime_stamp(40, fac),
             ]
         });
-        let bolt_stamps = [0, 1, 2, 3, 4, 5].map(|fi| make_bolt_stamp(22, Faction::from_u32(fi)));
+        let bolt_stamps = [0, 1, 2, 3, 4, 5].map(|fi| make_bolt_stamp(24, Faction::from_u32(fi)));
         let bubble_stamps = [
-            make_bubble_stamp(14, LabWeapon::Freeze.fume_rgb()),
-            make_bubble_stamp(14, LabWeapon::Infect.fume_rgb()),
-            make_bubble_stamp(14, LabWeapon::Capture.fume_rgb()),
+            make_bubble_stamp(15, LabWeapon::Freeze.fume_rgb()),
+            make_bubble_stamp(15, LabWeapon::Infect.fume_rgb()),
+            make_bubble_stamp(15, LabWeapon::Capture.fume_rgb()),
         ];
         let ambient_bubble = make_bubble_stamp(10, [155, 244, 255]);
 
         let font = Font::from_bytes(FONT_TTF, FontSettings::default())
             .expect("embedded font failed to parse");
+
+        let boss_shell_themed = SpriteRgba {
+            w: units[4].shell.w,
+            h: units[4].shell.h,
+            px: units[4].shell.px.clone(),
+            spans: units[4].shell.spans.clone(),
+        };
 
         let mut r = Self {
             bg_baked: bg_primary.clone(),
@@ -253,6 +261,7 @@ impl Renderer {
             pedestal,
             anchor,
             units,
+            boss_shell_themed,
             packet_stamps,
             bolt_stamps,
             bubble_stamps,
@@ -273,6 +282,8 @@ impl Renderer {
                 let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
                 self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
             }
+            let (metrics, bitmap) = self.font.rasterize('\u{00B7}', sz as f32);
+            self.glyphs.insert(('\u{00B7}', sz), CachedGlyph { metrics, bitmap });
         }
     }
 
@@ -322,26 +333,58 @@ impl Renderer {
             return;
         }
 
-        // Bake corner-eyed slime anchors onto InteractiveArena & FactionsShowcase (preserving glowing amber eyes!)
+        // Harmonize Boss's lower slime throne (y >= 84) with the current difficulty shade once per bake!
+        let boss_base = &self.units[4].shell;
+        let theme_tint = sample_local_tint(&self.bg_baked, 512, 480);
+        self.boss_shell_themed.px.copy_from_slice(&boss_base.px);
+        if sim.theme != VatTheme::EasyEmerald {
+            for y in 84..boss_base.h {
+                for x in 0..boss_base.w {
+                    let i = (y * boss_base.w + x) * 4;
+                    let a = boss_base.px[i + 3] as u32;
+                    if a == 0 {
+                        continue;
+                    }
+                    let r0 = boss_base.px[i] as u32;
+                    let g0 = boss_base.px[i + 1] as u32;
+                    let b0 = boss_base.px[i + 2] as u32;
+                    let lum = (77 * r0 + 150 * g0 + 29 * b0) >> 8;
+                    let tr = ((lum * theme_tint[0] as u32) / 185).min(a);
+                    let tg = ((lum * theme_tint[1] as u32) / 185).min(a);
+                    let tb = ((lum * theme_tint[2] as u32) / 185).min(a);
+                    self.boss_shell_themed.px[i] = ((r0 * 90 + tr * 166) >> 8).min(a) as u8;
+                    self.boss_shell_themed.px[i + 1] = ((g0 * 90 + tg * 166) >> 8).min(a) as u8;
+                    self.boss_shell_themed.px[i + 2] = ((b0 * 90 + tb * 166) >> 8).min(a) as u8;
+                }
+            }
+        }
+
+        // Bake slim 0.80x corner-eyed slime anchors onto InteractiveArena & FactionsShowcase!
         if matches!(
             sim.mode,
             StageMode::InteractiveArena | StageMode::FactionsShowcase
         ) {
-            let local_bl = sample_local_tint(&self.bg_baked, 110, 560);
+            let aw = (self.anchor.w as f32 * 0.80).round() as i32;
+            let ah = (self.anchor.h as f32 * 0.80).round() as i32;
+            let local_bl = sample_local_tint(&self.bg_baked, 90, 565);
             blit_anchor_preserve_eyes(
                 &mut self.bg_baked,
                 &self.anchor,
                 0,
-                H_USIZE as i32 - self.anchor.h as i32,
+                H_USIZE as i32 - ah,
+                aw,
+                ah,
                 local_bl,
                 false,
             );
-            let local_tr = sample_local_tint(&self.bg_baked, 910, 80);
+            let local_tr = sample_local_tint(&self.bg_baked, 930, 75);
             blit_anchor_preserve_eyes(
                 &mut self.bg_baked,
                 &self.anchor,
-                W_USIZE as i32 - self.anchor.w as i32,
+                W_USIZE as i32 - aw,
                 0,
+                aw,
+                ah,
                 local_tr,
                 true,
             );
@@ -506,10 +549,22 @@ impl Renderer {
         for b in &sim.weapon_bubbles {
             let p = (b.t / b.duration).clamp(0.0, 1.0);
             let alpha = ((1.0 - p) * 235.0) as u8;
-            let cx = STAGE_OFFSET_X + b.x;
-            let cy = STAGE_OFFSET_Y + b.y;
+            let (bx, by) = if is_single_zoom && !sim.generators.is_empty() {
+                let g0 = &sim.generators[0];
+                (g0.x + (b.x - g0.x) * base_scale, g0.y + (b.y - g0.y) * base_scale)
+            } else {
+                (b.x, b.y)
+            };
+            let cx = STAGE_OFFSET_X + bx;
+            let cy = STAGE_OFFSET_Y + by;
             let stamp = &self.bubble_stamps[b.weapon as usize];
-            blit_sprite_alpha(dst, stamp, cx as i32 - 7, cy as i32 - 7, alpha);
+            if is_single_zoom {
+                let sw = (stamp.w as f32 * 1.55).round() as i32;
+                let sh = (stamp.h as f32 * 1.55).round() as i32;
+                blit_sprite_scaled_alpha(dst, stamp, cx as i32 - sw / 2, cy as i32 - sh / 2, sw, sh, alpha);
+            } else {
+                blit_sprite_alpha(dst, stamp, cx as i32 - 7, cy as i32 - 7, alpha);
+            }
         }
 
         // Flying packets with 39-frame squash-stretch & directional trail!
@@ -632,6 +687,11 @@ impl Renderer {
         let scale_y = base_scale * sq_y * if g.kind == GeneratorKind::Boss { 1.0 } else { (swell - 1.0) * 0.5 + 1.0 };
 
         let spec = &self.units[g.kind as usize];
+        let shell_spr = if g.kind == GeneratorKind::Boss {
+            &self.boss_shell_themed
+        } else {
+            &spec.shell
+        };
         let ox = (cx - (spec.anchor_x as f32) * scale_x).round() as i32;
         let oy = (cy - (spec.anchor_y as f32) * scale_y).round() as i32;
 
@@ -657,10 +717,10 @@ impl Renderer {
                 g.infected,
                 &mut self.wave_scratch,
             );
-            blit_sprite_raw(dst, &spec.shell, ox, oy);
+            blit_sprite_raw(dst, shell_spr, ox, oy);
         } else {
-            let sw = (spec.shell.w as f32 * scale_x).round() as i32;
-            let sh = (spec.shell.h as f32 * scale_y).round() as i32;
+            let sw = (shell_spr.w as f32 * scale_x).round() as i32;
+            let sh = (shell_spr.h as f32 * scale_y).round() as i32;
             draw_chamber_liquid_scaled(
                 dst,
                 &spec.mask,
@@ -675,7 +735,7 @@ impl Renderer {
                 shade_rgb,
                 g.infected,
             );
-            blit_sprite_scaled_raw(dst, &spec.shell, ox, oy, sw, sh);
+            blit_sprite_scaled_raw(dst, shell_spr, ox, oy, sw, sh);
         }
 
         // 2. Fort Crystal Crest Glow Flare when firing (NO gun barrels!)
@@ -1047,13 +1107,13 @@ fn sample_local_tint(bg: &[u8], cx: i32, cy: i32) -> [u8; 3] {
     let r = (sr / cnt) as f32;
     let g = (sg / cnt) as f32;
     let b = (sb / cnt) as f32;
-    // Boost vividness nicely so dripping slime pedestals pop softly out of the matching gradient!
-    let lum = (0.299 * r + 0.587 * g + 0.114 * b).max(36.0);
-    let boost = (170.0 / lum).clamp(1.15, 2.1);
+    // Softly lift local backdrop hue so pedestals look silky, never neon-clipped!
+    let lum = (0.299 * r + 0.587 * g + 0.114 * b).max(40.0);
+    let boost = (132.0 / lum).clamp(1.05, 1.50);
     [
-        (r * boost + 18.0).clamp(40.0, 255.0) as u8,
-        (g * boost + 22.0).clamp(40.0, 255.0) as u8,
-        (b * boost + 24.0).clamp(45.0, 255.0) as u8,
+        (r * boost + 10.0).clamp(32.0, 245.0) as u8,
+        (g * boost + 12.0).clamp(32.0, 245.0) as u8,
+        (b * boost + 14.0).clamp(36.0, 245.0) as u8,
     ]
 }
 
@@ -1351,38 +1411,114 @@ fn blit_sprite_alpha(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, alpha: 
     }
 }
 
+#[inline]
+fn sample_bilinear_pm(spr: &SpriteRgba, u: f32, v: f32) -> [u32; 4] {
+    let fx = u.clamp(0.0, (spr.w - 1) as f32);
+    let fy = v.clamp(0.0, (spr.h - 1) as f32);
+    let x0 = fx.floor() as usize;
+    let y0 = fy.floor() as usize;
+    let x1 = (x0 + 1).min(spr.w - 1);
+    let y1 = (y0 + 1).min(spr.h - 1);
+    let wx = ((fx - x0 as f32) * 256.0) as u32;
+    let wy = ((fy - y0 as f32) * 256.0) as u32;
+    let iwx = 256 - wx;
+    let iwy = 256 - wy;
+    let i00 = (y0 * spr.w + x0) * 4;
+    let i10 = (y0 * spr.w + x1) * 4;
+    let i01 = (y1 * spr.w + x0) * 4;
+    let i11 = (y1 * spr.w + x1) * 4;
+    let w00 = iwx * iwy;
+    let w10 = wx * iwy;
+    let w01 = iwx * wy;
+    let w11 = wx * wy;
+    [
+        (spr.px[i00] as u32 * w00 + spr.px[i10] as u32 * w10 + spr.px[i01] as u32 * w01 + spr.px[i11] as u32 * w11) >> 16,
+        (spr.px[i00 + 1] as u32 * w00 + spr.px[i10 + 1] as u32 * w10 + spr.px[i01 + 1] as u32 * w01 + spr.px[i11 + 1] as u32 * w11) >> 16,
+        (spr.px[i00 + 2] as u32 * w00 + spr.px[i10 + 2] as u32 * w10 + spr.px[i01 + 2] as u32 * w01 + spr.px[i11 + 2] as u32 * w11) >> 16,
+        (spr.px[i00 + 3] as u32 * w00 + spr.px[i10 + 3] as u32 * w10 + spr.px[i01 + 3] as u32 * w01 + spr.px[i11 + 3] as u32 * w11) >> 16,
+    ]
+}
+
 fn blit_sprite_scaled_raw(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, sw: i32, sh: i32) {
     if sw <= 0 || sh <= 0 {
         return;
     }
-    let sx_r = ((spr.w as u32) << 16) / (sw as u32);
-    let sy_r = ((spr.h as u32) << 16) / (sh as u32);
+    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
+    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
     for ty in 0..sh {
         let dy = oy + ty;
         if dy < 0 || dy >= H_USIZE as i32 {
             continue;
         }
-        let sy = (((ty as u32 * sy_r) >> 16) as usize).min(spr.h - 1);
-        let row_src = sy * spr.w;
+        let v = ty as f32 * sy_r;
         let dy_u = dy as usize;
         for tx in 0..sw {
             let dx = ox + tx;
             if dx < 0 || dx >= W_USIZE as i32 {
                 continue;
             }
-            let sx = (((tx as u32 * sx_r) >> 16) as usize).min(spr.w - 1);
-            let si = (row_src + sx) * 4;
-            let a = spr.px[si + 3] as u32;
+            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let a = p[3];
             if a == 0 {
                 continue;
             }
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
-            dst[di] = (spr.px[si] as u32 + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 1] = (spr.px[si + 1] as u32 + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 2] = (spr.px[si + 2] as u32 + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di] = (p[0] + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 1] = (p[1] + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 2] = (p[2] + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
         }
     }
+}
+
+fn blit_sprite_scaled_alpha(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, sw: i32, sh: i32, alpha: u8) {
+    if sw <= 0 || sh <= 0 {
+        return;
+    }
+    let amul = alpha as u32;
+    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
+    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
+    for ty in 0..sh {
+        let dy = oy + ty;
+        if dy < 0 || dy >= H_USIZE as i32 {
+            continue;
+        }
+        let v = ty as f32 * sy_r;
+        let dy_u = dy as usize;
+        for tx in 0..sw {
+            let dx = ox + tx;
+            if dx < 0 || dx >= W_USIZE as i32 {
+                continue;
+            }
+            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let a = (p[3] * amul) >> 8;
+            if a == 0 {
+                continue;
+            }
+            let ia = 255 - a;
+            let di = (dy_u * W_USIZE + dx as usize) * 4;
+            dst[di] = (((p[0] * amul) >> 8) + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 1] = (((p[1] * amul) >> 8) + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 2] = (((p[2] * amul) >> 8) + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+        }
+    }
+}
+
+#[inline]
+fn tint_pedestal_px(r0: u32, g0: u32, b0: u32, a: u32, tint: [u8; 3]) -> (u32, u32, u32) {
+    let lum = (77 * r0 + 150 * g0 + 29 * b0) >> 8;
+    // Softly match local vat hue without clipping midtones, preserving glossy white rim highlights!
+    let mut sr = (lum * tint[0] as u32) / 185;
+    let mut sg = (lum * tint[1] as u32) / 185;
+    let mut sb = (lum * tint[2] as u32) / 185;
+    let hi_thresh = (a * 195) >> 8;
+    if lum > hi_thresh {
+        let spec = ((lum - hi_thresh) * 255) / (a - hi_thresh).max(1);
+        sr = sr + (((a.saturating_sub(sr)) * spec) >> 9);
+        sg = sg + (((a.saturating_sub(sg)) * spec) >> 9);
+        sb = sb + (((a.saturating_sub(sb)) * spec) >> 9);
+    }
+    (sr.min(a), sg.min(a), sb.min(a))
 }
 
 fn blit_sprite_tinted(
@@ -1415,11 +1551,13 @@ fn blit_sprite_tinted(
             if a == 0 {
                 continue;
             }
-            let lum = (77 * spr.px[si] as u32 + 150 * spr.px[si + 1] as u32 + 29 * spr.px[si + 2] as u32) >> 8;
-            // Tint preserves bright white highlights while coloring slime body to local background!
-            let sr = ((lum * tint[0] as u32) >> 7).min(a);
-            let sg = ((lum * tint[1] as u32) >> 7).min(a);
-            let sb = ((lum * tint[2] as u32) >> 7).min(a);
+            let (sr, sg, sb) = tint_pedestal_px(
+                (spr.px[si] as u32 * om) >> 8,
+                (spr.px[si + 1] as u32 * om) >> 8,
+                (spr.px[si + 2] as u32 * om) >> 8,
+                a,
+                tint,
+            );
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
             dst[di] = (sr + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
@@ -1441,31 +1579,26 @@ fn blit_sprite_scaled_tinted(
     if sw <= 0 || sh <= 0 {
         return;
     }
-    let sx_r = ((spr.w as u32) << 16) / (sw as u32);
-    let sy_r = ((spr.h as u32) << 16) / (sh as u32);
+    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
+    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
     for ty in 0..sh {
         let dy = oy + ty;
         if dy < 0 || dy >= H_USIZE as i32 {
             continue;
         }
-        let sy = (((ty as u32 * sy_r) >> 16) as usize).min(spr.h - 1);
-        let row_src = sy * spr.w;
+        let v = ty as f32 * sy_r;
         let dy_u = dy as usize;
         for tx in 0..sw {
             let dx = ox + tx;
             if dx < 0 || dx >= W_USIZE as i32 {
                 continue;
             }
-            let sx = (((tx as u32 * sx_r) >> 16) as usize).min(spr.w - 1);
-            let si = (row_src + sx) * 4;
-            let a = spr.px[si + 3] as u32;
+            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let a = p[3];
             if a == 0 {
                 continue;
             }
-            let lum = (77 * spr.px[si] as u32 + 150 * spr.px[si + 1] as u32 + 29 * spr.px[si + 2] as u32) >> 8;
-            let sr = ((lum * tint[0] as u32) >> 7).min(a);
-            let sg = ((lum * tint[1] as u32) >> 7).min(a);
-            let sb = ((lum * tint[2] as u32) >> 7).min(a);
+            let (sr, sg, sb) = tint_pedestal_px(p[0], p[1], p[2], a, tint);
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
             dst[di] = (sr + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
@@ -1480,38 +1613,43 @@ fn blit_anchor_preserve_eyes(
     spr: &SpriteRgba,
     ox: i32,
     oy: i32,
+    sw: i32,
+    sh: i32,
     tint: [u8; 3],
     flip_180: bool,
 ) {
-    for y in 0..spr.h {
-        let sy = if flip_180 { spr.h - 1 - y } else { y };
-        let dy = oy + y as i32;
+    if sw <= 0 || sh <= 0 {
+        return;
+    }
+    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
+    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
+    for ty in 0..sh {
+        let dy = oy + ty;
         if dy < 0 || dy >= H_USIZE as i32 {
             continue;
         }
+        let sv = if flip_180 { (sh - 1 - ty) as f32 * sy_r } else { ty as f32 * sy_r };
         let dy_u = dy as usize;
-        let row_src = sy * spr.w;
-        for x in 0..spr.w {
-            let sx = if flip_180 { spr.w - 1 - x } else { x };
-            let dx = ox + x as i32;
+        for tx in 0..sw {
+            let dx = ox + tx;
             if dx < 0 || dx >= W_USIZE as i32 {
                 continue;
             }
-            let si = (row_src + sx) * 4;
-            let a = spr.px[si + 3] as u32;
+            let su = if flip_180 { (sw - 1 - tx) as f32 * sx_r } else { tx as f32 * sx_r };
+            let p = sample_bilinear_pm(spr, su, sv);
+            let a = p[3];
             if a == 0 {
                 continue;
             }
-            let r0 = spr.px[si] as u32;
-            let g0 = spr.px[si + 1] as u32;
-            let b0 = spr.px[si + 2] as u32;
-            // Preserve warm glowing golden eyes (`r > b + 20`), softly harmonize slime body to local backdrop!
+            let r0 = p[0];
+            let g0 = p[1];
+            let b0 = p[2];
             let (sr, sg, sb) = if r0 > b0 + 18 {
                 (r0, g0, b0)
             } else {
-                let rr = ((r0 * 185 + ((r0 * tint[0] as u32) >> 8) * 70) >> 8).min(a);
-                let gg = ((g0 * 185 + ((g0 * tint[1] as u32) >> 8) * 70) >> 8).min(a);
-                let bb = ((b0 * 185 + ((b0 * tint[2] as u32) >> 8) * 70) >> 8).min(a);
+                let rr = ((r0 * 175 + ((r0 * tint[0] as u32) >> 8) * 80) >> 8).min(a);
+                let gg = ((g0 * 175 + ((g0 * tint[1] as u32) >> 8) * 80) >> 8).min(a);
+                let bb = ((b0 * 175 + ((b0 * tint[2] as u32) >> 8) * 80) >> 8).min(a);
                 (rr, gg, bb)
             };
             let ia = 255 - a;

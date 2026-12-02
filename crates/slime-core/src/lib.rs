@@ -1055,10 +1055,10 @@ impl SimState {
                     src_id: target_idx,
                     dst_id: target_idx,
                     units: 12,
-                    x: gx + 150.0,
-                    y: gy - 32.0,
+                    x: gx + 175.0,
+                    y: gy - 38.0,
                     vx: -48.0,
-                    vy: 14.0,
+                    vy: 12.0,
                     speed: 50.0,
                     launch_timer: 0.0,
                     arrive_timer: 0.0,
@@ -1066,17 +1066,17 @@ impl SimState {
                     anim_phase: 0.0,
                 });
                 self.bolts.push(TurretBolt {
-                    x: gx,
-                    y: gy - 40.0,
+                    x: gx + 18.0,
+                    y: gy - 62.0,
                     vx: 205.0,
-                    vy: 12.0,
+                    vy: 14.0,
                     faction: fac,
                     target_packet_id: pid,
                     ttl: 1.2,
                 });
                 self.tags.push(FloatingTag {
                     x: gx,
-                    y: gy - 72.0,
+                    y: gy - 110.0,
                     text: "CRYSTAL BOLT!".to_string(),
                     color: [0x9A, 0xF5, 0xFF],
                     t: 0.0,
@@ -1119,7 +1119,7 @@ impl SimState {
                 });
                 self.tags.push(FloatingTag {
                     x: gx,
-                    y: gy - 72.0,
+                    y: gy - 110.0,
                     text: format!("{} FUMES!", w.label().to_uppercase()),
                     color: w.fume_rgb(),
                     t: 0.0,
