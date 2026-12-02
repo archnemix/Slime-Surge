@@ -1,13 +1,35 @@
-=== Slime-Surge Build & Test (Wed Dec  2 19:41:04 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 20:29:49 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 217 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[33mwarning[0m[1m: field `spans` is never read[0m
+  [1m[94m--> [0mcrates/slime-render/src/lib.rs:71:5
+   [1m[94m|[0m
+[1m[94m67[0m [1m[94m|[0m struct ChamberMask {
+   [1m[94m|[0m        [1m[94m-----------[0m [1m[94mfield in this struct[0m
+[1m[94m...[0m
+[1m[94m71[0m [1m[94m|[0m     spans: Vec<(u16, u16)>,
+   [1m[94m|[0m     [1m[33m^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m: `slime-render` (lib) generated 1 warning
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 6.85s
+[1m[33mwarning[0m: `slime-render` (lib test) generated 1 warning (1 duplicate)
+[1m[33mwarning[0m[1m: unused dependency `zune-jpeg`[0m
+  [1m[94m--> [0mcrates/slime-render/Cargo.toml:14:1
+   [1m[94m|[0m
+[1m[94m14[0m [1m[94m|[0m zune-jpeg = "0.4"
+   [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `cargo::unused_dependencies` is set to `warn` by default
+[1m[96mhelp[0m: consider removing the dependency on `zune-jpeg`
+[1m[33mwarning[0m: `slime-render` (manifest) generated 1 warning
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 1.25s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/8e299ec13097065b/out/slime_app-8e299ec13097065b)
 
 running 0 tests
@@ -17,11 +39,11 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-core/452d6d5966ed4e81/out/slime_core-452d6d5966ed4e81)
 
 running 5 tests
-test tests::jelly_go_marquee_double_click_and_space_select ... ok
-test tests::packet_send_merge_and_fort_defense_math ... ok
 test tests::lab_weapons_freeze_infect_and_capture ... ok
+test tests::exact_jelly_go_packet_speed_and_scoring ... ok
+test tests::all_75_campaign_levels_load_cleanly ... ok
+test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
 test tests::production_and_overcap_decay ... ok
-test tests::radial_transform_and_upgrade ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -52,33 +74,57 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 --- cargo build --release -p slime-app ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[33mwarning[0m[1m: field `spans` is never read[0m
+  [1m[94m--> [0mcrates/slime-render/src/lib.rs:71:5
+   [1m[94m|[0m
+[1m[94m67[0m [1m[94m|[0m struct ChamberMask {
+   [1m[94m|[0m        [1m[94m-----------[0m [1m[94mfield in this struct[0m
+[1m[94m...[0m
+[1m[94m71[0m [1m[94m|[0m     spans: Vec<(u16, u16)>,
+   [1m[94m|[0m     [1m[33m^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m: `slime-render` (lib) generated 1 warning
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.93s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.35s
 --- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_example_level_easy.png (first render 5.86 ms)
-Wrote ci-out/screenshots/02_example_level_mid_bg2.png (first render 5.19 ms)
-Wrote ci-out/screenshots/03_all_units_matrix.png (first render 4.09 ms)
-Wrote ci-out/screenshots/04_isolated_fort_anim.png (first render 4.66 ms)
-Wrote ci-out/screenshots/05_isolated_lab_bubbles.png (first render 4.08 ms)
-Wrote ci-out/screenshots/06_factions_hard_crimson_boss.png (first render 4.68 ms)
-Steady-state cached frame benchmark: 0.811 ms / frame
+Wrote ci-out/screenshots/01_level1_tutorial.png (first render 11.92 ms)
+Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 15.36 ms)
+Wrote ci-out/screenshots/03_level45_boss.png (first render 16.26 ms)
+Wrote ci-out/screenshots/04_all_units_matrix.png (first render 14.07 ms)
+Wrote ci-out/screenshots/05_factions_boss.png (first render 11.46 ms)
+Wrote ci-out/screenshots/06_isolated_fort.png (first render 11.92 ms)
+Steady-state cached frame benchmark: 5.130 ms / frame
 --- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[33mwarning[0m[1m: field `spans` is never read[0m
+  [1m[94m--> [0mcrates/slime-render/src/lib.rs:71:5
+   [1m[94m|[0m
+[1m[94m67[0m [1m[94m|[0m struct ChamberMask {
+   [1m[94m|[0m        [1m[94m-----------[0m [1m[94mfield in this struct[0m
+[1m[94m...[0m
+[1m[94m71[0m [1m[94m|[0m     spans: Vec<(u16, u16)>,
+   [1m[94m|[0m     [1m[33m^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m: `slime-render` (lib) generated 1 warning
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 3.28s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 3.07s
 --- Output Sizes ---
--rwxr-xr-x 2 runner runner 1.6M Dec  2 19:41 target/release/slime-app
+-rwxr-xr-x 2 runner runner 1.4M Dec  2 20:29 target/release/slime-app
 
 ci-out/screenshots/:
-total 4.3M
--rw-r--r-- 1 runner runner 812K Dec  2 19:41 01_example_level_easy.png
--rw-r--r-- 1 runner runner 593K Dec  2 19:41 02_example_level_mid_bg2.png
--rw-r--r-- 1 runner runner 869K Dec  2 19:41 03_all_units_matrix.png
--rw-r--r-- 1 runner runner 661K Dec  2 19:41 04_isolated_fort_anim.png
--rw-r--r-- 1 runner runner 659K Dec  2 19:41 05_isolated_lab_bubbles.png
--rw-r--r-- 1 runner runner 747K Dec  2 19:41 06_factions_hard_crimson_boss.png
+total 1.2M
+-rw-r--r-- 1 runner runner 117K Dec  2 20:29 01_level1_tutorial.png
+-rw-r--r-- 1 runner runner 186K Dec  2 20:29 02_level14_walls_lab.png
+-rw-r--r-- 1 runner runner 255K Dec  2 20:29 03_level45_boss.png
+-rw-r--r-- 1 runner runner 253K Dec  2 20:29 04_all_units_matrix.png
+-rw-r--r-- 1 runner runner 181K Dec  2 20:29 05_factions_boss.png
+-rw-r--r-- 1 runner runner 121K Dec  2 20:29 06_isolated_fort.png
 
 ci-out/web/:
-total 1.3M
--rwxr-xr-x 1 runner runner 1.3M Dec  2 19:41 slime_surge.wasm
+total 1.1M
+-rwxr-xr-x 1 runner runner 1.1M Dec  2 20:30 slime_surge.wasm
