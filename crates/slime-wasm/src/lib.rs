@@ -4,12 +4,13 @@ use slime_core::{
     BackdropKind, Faction, GeneratorKind, LabWeapon, SimState, StageMode, VatTheme, CANVAS_H,
     CANVAS_W,
 };
-use slime_render::Renderer;
+use slime_render::{render_level_thumb, Renderer};
 
 struct AppRuntime {
     sim: SimState,
     renderer: Renderer,
     framebuffer: Vec<u8>,
+    thumb_buf: Vec<u8>,
 }
 
 thread_local! {
@@ -24,6 +25,7 @@ fn with_runtime<R>(f: impl FnOnce(&mut AppRuntime) -> R) -> R {
                 sim: SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald),
                 renderer: Renderer::new(),
                 framebuffer: vec![0u8; (CANVAS_W * CANVAS_H * 4) as usize],
+                thumb_buf: vec![0u8; 160 * 100 * 4],
             });
         }
         f(borrow.as_mut().unwrap())
@@ -45,6 +47,66 @@ pub extern "C" fn wasm_init() {
     with_runtime(|rt| {
         rt.sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
     });
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_load_level(level: u32) {
+    with_runtime(|rt| {
+        rt.sim.load_campaign_level(level.clamp(1, 75) as u8);
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_current_level() -> u32 {
+    with_runtime(|rt| rt.sim.current_level as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_outcome() -> u32 {
+    with_runtime(|rt| rt.sim.outcome as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_score() -> u32 {
+    with_runtime(|rt| rt.sim.final_score)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_stars() -> u32 {
+    with_runtime(|rt| rt.sim.final_stars as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_time_s() -> f32 {
+    with_runtime(|rt| rt.sim.time)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_pop_sound_events() -> u32 {
+    with_runtime(|rt| {
+        let ev = rt.sim.sound_events;
+        rt.sim.sound_events = 0;
+        ev
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_set_hat(hat: u32) {
+    with_runtime(|rt| {
+        rt.sim.hat_id = (hat % 17) as u8;
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_render_thumb(level: u32, w: u32, h: u32) -> *const u8 {
+    with_runtime(|rt| {
+        let need = (w * h * 4) as usize;
+        if rt.thumb_buf.len() < need {
+            rt.thumb_buf.resize(need, 0);
+        }
+        render_level_thumb(level.clamp(1, 75) as u8, &mut rt.thumb_buf[..need], w, h);
+        rt.thumb_buf.as_ptr()
+    })
 }
 
 #[no_mangle]
@@ -180,5 +242,85 @@ pub extern "C" fn wasm_render() -> *const u8 {
     with_runtime(|rt| {
         rt.renderer.render_into(&rt.sim, &mut rt.framebuffer);
         rt.framebuffer.as_ptr()
+    })
+}
+
+// Match stats & achievements exports
+#[no_mangle]
+pub extern "C" fn wasm_stat_created_barracks() -> u32 {
+    with_runtime(|rt| rt.sim.stats.created_barracks)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_created_forts() -> u32 {
+    with_runtime(|rt| rt.sim.stats.created_forts)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_created_labs() -> u32 {
+    with_runtime(|rt| rt.sim.stats.created_labs)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_captured_neutral() -> u32 {
+    with_runtime(|rt| rt.sim.stats.captured_neutral)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_captured_total() -> u32 {
+    with_runtime(|rt| rt.sim.stats.captured_total)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_lab_freezes() -> u32 {
+    with_runtime(|rt| rt.sim.stats.lab_freezes)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_lab_infects() -> u32 {
+    with_runtime(|rt| rt.sim.stats.lab_infects)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_lab_captures() -> u32 {
+    with_runtime(|rt| rt.sim.stats.lab_captures)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_jellies_produced() -> u32 {
+    with_runtime(|rt| rt.sim.stats.jellies_produced)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_killed_fort() -> u32 {
+    with_runtime(|rt| rt.sim.stats.killed_fort.max(0) as u32)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_upgrades_cost() -> u32 {
+    with_runtime(|rt| rt.sim.stats.upgrades_cost.max(0) as u32)
+}
+#[no_mangle]
+pub extern "C" fn wasm_stat_bonuses_picked() -> u32 {
+    with_runtime(|rt| rt.sim.stats.bonuses_picked)
+}
+#[no_mangle]
+pub extern "C" fn wasm_maxed_barracks() -> u32 {
+    with_runtime(|rt| {
+        rt.sim
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Barracks && g.level == 4)
+            .count() as u32
+    })
+}
+#[no_mangle]
+pub extern "C" fn wasm_maxed_forts() -> u32 {
+    with_runtime(|rt| {
+        rt.sim
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Fort && g.level == 4)
+            .count() as u32
+    })
+}
+#[no_mangle]
+pub extern "C" fn wasm_maxed_labs() -> u32 {
+    with_runtime(|rt| {
+        rt.sim
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Lab && g.level == 2)
+            .count() as u32
     })
 }

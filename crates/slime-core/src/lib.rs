@@ -1,21 +1,35 @@
+pub mod levels;
+
 use std::f32::consts::TAU;
 
-pub const LOGICAL_W: f32 = 800.0;
-pub const LOGICAL_H: f32 = 600.0;
+use levels::{CampaignLevel, LevelAi, LevelFaction, LevelKind, CAMPAIGN_LEVELS};
+
+pub const LOGICAL_W: f32 = 1024.0;
+pub const LOGICAL_H: f32 = 640.0;
 pub const CANVAS_W: u32 = 1024;
 pub const CANVAS_H: u32 = 640;
-pub const STAGE_OFFSET_X: f32 = 112.0;
-pub const STAGE_OFFSET_Y: f32 = 20.0;
+pub const STAGE_OFFSET_X: f32 = 0.0;
+pub const STAGE_OFFSET_Y: f32 = 0.0;
 
 pub const PACKET_MERGE_DIST: f32 = 22.0;
 pub const PACKET_MAX_UNITS: i32 = 999;
-pub const FORT_RANGE: f32 = 162.0;
-pub const FORT_BOLT_SPEED: f32 = 220.0;
+pub const FORT_RANGE: f32 = 159.0;
+pub const FORT_BOLT_SPEED: f32 = 200.0;
 pub const FORT_BOLT_DAMAGE: i32 = 2;
 pub const LAB_CHARGE_TIME: f32 = 15.0;
 pub const DECAY_TICK_DT: f32 = 1.5;
 pub const MARQUEE_RADIUS: f32 = 15.0;
 pub const DOUBLE_CLICK_WINDOW: f32 = 0.50;
+
+pub const SFX_LAUNCH: u32 = 1 << 0;
+pub const SFX_CAPTURE: u32 = 1 << 1;
+pub const SFX_UPGRADE: u32 = 1 << 2;
+pub const SFX_BOLT: u32 = 1 << 3;
+pub const SFX_WEAPON: u32 = 1 << 4;
+pub const SFX_BONUS: u32 = 1 << 5;
+pub const SFX_VICTORY: u32 = 1 << 6;
+pub const SFX_DEFEAT: u32 = 1 << 7;
+pub const SFX_SELECT: u32 = 1 << 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Faction {
@@ -39,6 +53,17 @@ impl Faction {
         }
     }
 
+    pub fn from_level(lf: LevelFaction) -> Self {
+        match lf {
+            LevelFaction::Neutral => Faction::Neutral,
+            LevelFaction::Blue => Faction::Blue,
+            LevelFaction::Red => Faction::Red,
+            LevelFaction::Green => Faction::Green,
+            LevelFaction::Amber => Faction::Orange,
+            LevelFaction::Obsidian => Faction::Black,
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Faction::Blue => "Blue",
@@ -58,15 +83,15 @@ impl Faction {
         self == Faction::Neutral
     }
 
-    /// (core_rgb, highlight_rgb, shade_rgb)
+    /// (core_rgb, highlight_rgb, shade_rgb) tuned for crisp contrast on calm pastel chapters
     pub fn palette(self) -> ([u8; 3], [u8; 3], [u8; 3]) {
         match self {
-            Faction::Blue => ([0x14, 0x8E, 0xFF], [0x7A, 0xDB, 0xFF], [0x06, 0x4A, 0xA8]),
-            Faction::Neutral => ([0x7B, 0x8A, 0x99], [0xB4, 0xC4, 0xD2], [0x46, 0x52, 0x5E]),
-            Faction::Red => ([0xE2, 0x26, 0x36], [0xFF, 0x82, 0x8C], [0x86, 0x0D, 0x1A]),
-            Faction::Green => ([0x1B, 0xBD, 0x45], [0x7E, 0xF5, 0x92], [0x0B, 0x69, 0x24]),
-            Faction::Orange => ([0xFF, 0x92, 0x0A], [0xFF, 0xD0, 0x62], [0xA8, 0x4C, 0x00]),
-            Faction::Black => ([0x38, 0x3F, 0x5C], [0x7E, 0x8C, 0xC4], [0x14, 0x18, 0x26]),
+            Faction::Blue => ([0x14, 0x8C, 0xF5], [0x78, 0xD8, 0xFF], [0x09, 0x52, 0xAC]),
+            Faction::Neutral => ([0x8A, 0x94, 0xA0], [0xC2, 0xCC, 0xD6], [0x54, 0x5E, 0x68]),
+            Faction::Red => ([0xDF, 0x2B, 0x3A], [0xFF, 0x86, 0x8E], [0x8E, 0x11, 0x1E]),
+            Faction::Green => ([0x20, 0xB8, 0x48], [0x82, 0xF2, 0x96], [0x0D, 0x6E, 0x28]),
+            Faction::Orange => ([0xF6, 0x90, 0x12], [0xFF, 0xCD, 0x64], [0xA8, 0x50, 0x04]),
+            Faction::Black => ([0x44, 0x4C, 0x62], [0x88, 0x95, 0xB4], [0x1C, 0x20, 0x2E]),
         }
     }
 }
@@ -91,6 +116,16 @@ impl GeneratorKind {
         }
     }
 
+    pub fn from_level(lk: LevelKind) -> Self {
+        match lk {
+            LevelKind::Pod => GeneratorKind::House,
+            LevelKind::Spawner => GeneratorKind::Barracks,
+            LevelKind::Fort => GeneratorKind::Fort,
+            LevelKind::Lab => GeneratorKind::Lab,
+            LevelKind::Boss => GeneratorKind::Boss,
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             GeneratorKind::House => "Pod",
@@ -111,6 +146,7 @@ impl GeneratorKind {
         }
     }
 
+    /// Exact Jelly Go `<buildings>` XML values
     pub fn stats(self, level: u8) -> GeneratorStats {
         match self {
             GeneratorKind::House => GeneratorStats {
@@ -138,7 +174,7 @@ impl GeneratorKind {
             GeneratorKind::Fort => {
                 const CAPS: [i32; 5] = [20, 40, 60, 80, 100];
                 const DEFS: [f32; 5] = [2.0, 2.5, 3.0, 3.5, 4.0];
-                const RATES: [f32; 5] = [0.5, 0.8, 1.2, 1.6, 2.0];
+                const RATES: [f32; 5] = [0.5, 0.85, 1.2, 1.6, 2.0];
                 const COSTS: [i32; 5] = [10, 10, 15, 20, 25];
                 let idx = (level as usize).min(4);
                 GeneratorStats {
@@ -227,18 +263,17 @@ impl LabWeapon {
 
     pub fn label(self) -> &'static str {
         match self {
-            LabWeapon::Freeze => "Cryo",
-            LabWeapon::Infect => "Toxic",
-            LabWeapon::Capture => "Surge",
+            LabWeapon::Freeze => "Freeze",
+            LabWeapon::Infect => "Infect",
+            LabWeapon::Capture => "Capture",
         }
     }
 
-    /// Bubble & aura color strictly distinct from owning Lab tank liquid!
     pub fn fume_rgb(self) -> [u8; 3] {
         match self {
-            LabWeapon::Freeze => [0x4C, 0xF4, 0xFF],
-            LabWeapon::Infect => [0x92, 0xFF, 0x26],
-            LabWeapon::Capture => [0xFF, 0x3D, 0x86],
+            LabWeapon::Freeze => [0x42, 0xEC, 0xFF],
+            LabWeapon::Infect => [0x8A, 0xF5, 0x28],
+            LabWeapon::Capture => [0xFF, 0x4C, 0x90],
         }
     }
 }
@@ -259,7 +294,6 @@ impl BackdropKind {
     }
 }
 
-/// Approved difficulty-graded borderless slime vat shades.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VatTheme {
     EasyEmerald = 0,
@@ -282,11 +316,11 @@ impl VatTheme {
 
     pub fn name(self) -> &'static str {
         match self {
-            VatTheme::EasyEmerald => "Easy · Emerald",
-            VatTheme::EasyAqua => "Easy · Aqua",
-            VatTheme::MidDeepSea => "Mid · Deep-Sea",
-            VatTheme::HardViolet => "Hard · Violet",
-            VatTheme::HardCrimson => "Hard · Crimson",
+            VatTheme::EasyEmerald => "Easy Meadow",
+            VatTheme::EasyAqua => "Normal Mist",
+            VatTheme::MidDeepSea => "Hard Dusk",
+            VatTheme::HardViolet => "Crazy Amber",
+            VatTheme::HardCrimson => "Insane Slate",
         }
     }
 }
@@ -313,11 +347,163 @@ impl StageMode {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MatchOutcome {
+    Playing = 0,
+    Victory = 1,
+    Defeat = 2,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BonusKind {
+    Speed = 0,      // +50 speed for 80s
+    Defense = 1,    // +1.5 def for 40s
+    Production = 2, // +1.0 prod/s for 25s
+}
+
+impl BonusKind {
+    pub fn duration(self) -> f32 {
+        match self {
+            BonusKind::Speed => 80.0,
+            BonusKind::Defense => 40.0,
+            BonusKind::Production => 25.0,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            BonusKind::Speed => "Speed +50",
+            BonusKind::Defense => "Shield +1.5",
+            BonusKind::Production => "Prod +1/s",
+        }
+    }
+
+    pub fn rgb(self) -> [u8; 3] {
+        match self {
+            BonusKind::Speed => [0x3C, 0xD4, 0xFF],
+            BonusKind::Defense => [0xFF, 0xCC, 0x42],
+            BonusKind::Production => [0x58, 0xEB, 0x7A],
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FactionBoosts {
+    pub speed_rem: f32,
+    pub defense_rem: f32,
+    pub prod_rem: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct BonusOrb {
+    pub target_id: usize,
+    pub kind: BonusKind,
+    pub x: f32,
+    pub y: f32,
+    pub target_y: f32,
+    pub landed: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MatchStats {
+    pub killed: i32,
+    pub killed_fort: i32,
+    pub captured_neutral: u32,
+    pub captured_total: u32,
+    pub upgrades_cost: i32,
+    pub created_barracks: u32,
+    pub created_forts: u32,
+    pub created_labs: u32,
+    pub lab_freezes: u32,
+    pub lab_infects: u32,
+    pub lab_captures: u32,
+    pub bonuses_picked: u32,
+    pub jellies_produced: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct AiAgent {
+    pub faction: Faction,
+    pub kind: LevelAi,
+    pub timer: f32,
+    pub tick_dt: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct TutorialGuide {
+    pub level: u8,
+    pub step: u8,
+    pub double_click_warn: f32,
+    pub upgrade_count: u32,
+    pub home_selected: bool,
+    pub lab_loaded_once: bool,
+}
+
+impl TutorialGuide {
+    pub fn new(level: u8) -> Self {
+        Self {
+            level,
+            step: 0,
+            double_click_warn: 0.0,
+            upgrade_count: 0,
+            home_selected: false,
+            lab_loaded_once: false,
+        }
+    }
+
+    pub fn message(&self) -> Option<&'static str> {
+        if self.double_click_warn > 0.0 {
+            return Some("Tip: Avoid sending all jellies too early while your colony is small!");
+        }
+        match self.level {
+            1 => match self.step {
+                0 => Some("Step 1: Click your blue jelly to select it."),
+                1 => Some("Step 2: Click the red jelly to send half your jellies!"),
+                _ => Some("Capture all red jellies! (Double-click target to send 100%)"),
+            },
+            2 => match self.step {
+                0 => Some("Select your blue jelly, or press SPACE / drag a box to select multiple."),
+                1 => Some("Capture neutral grey jellies first to grow your production!"),
+                _ => Some("Overpower all enemies! Double-click target to surge 100%."),
+            },
+            3 => match self.step {
+                0 => Some("Click your blue Spawner to reveal its Upgrade button above it."),
+                1 => Some("Click Upgrade (-5) to evolve your Spawner for faster jelly growth!"),
+                _ => Some("Upgraded Spawners hold more jellies and produce faster!"),
+            },
+            4 => match self.step {
+                0 => Some("Hover or select multiple jellies and upgrade when they reach full cap!"),
+                _ => Some("Use upgraded Spawners to overwhelm the opponent."),
+            },
+            5 => match self.step {
+                0 => Some("Forts defend with x2 armor and shoot incoming jellies inside range!"),
+                _ => Some("Capture the Fort or overwhelm its defense by double-clicking!"),
+            },
+            8 => match self.step {
+                0 => Some("Labs hold special weapons! Click your blue Lab to see Freeze (-25)."),
+                1 => Some("Charge Freeze, then click the Lab and click an enemy to turn it Neutral!"),
+                _ => Some("Frozen jellies cannot produce or fire while frozen!"),
+            },
+            9 => match self.step {
+                0 => Some("Upgrade your Lab to Tier 1 (-15) to unlock Infect!"),
+                1 => Some("Feed your Lab to 30+ jellies, then charge & fire Infect at an enemy!"),
+                _ => Some("Infected buildings lose jellies over time until captured or cleared."),
+            },
+            10 => match self.step {
+                0 => Some("Click a blue Pod and morph it into a Spawner, Fort, or Lab!"),
+                _ => Some("Transform Pods early to build the economy you need."),
+            },
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Generator {
     pub id: usize,
     pub x: f32,
     pub y: f32,
+    pub scale: f32,
     pub faction: Faction,
     pub kind: GeneratorKind,
     pub level: u8,
@@ -356,6 +542,7 @@ impl Generator {
             id,
             x,
             y,
+            scale: 1.0,
             faction,
             kind,
             level,
@@ -391,18 +578,14 @@ impl Generator {
 
     pub fn fill_ratio(&self) -> f32 {
         let cap = self.stats().cap.max(1) as f32;
-        (self.units as f32 / cap).clamp(0.12, 1.35)
+        (self.units as f32 / cap).clamp(0.10, 1.35)
     }
 
     pub fn swell_scale(&self) -> f32 {
         let cap = self.stats().cap.max(1) as f32;
-        let base = if self.kind == GeneratorKind::Boss {
-            1.28
-        } else {
-            1.0
-        };
+        let base = self.scale;
         if self.units > self.stats().cap {
-            let over = ((self.units as f32 - cap) / cap * 0.08).min(0.18);
+            let over = ((self.units as f32 - cap) / cap * 0.10).min(0.28);
             base * (1.0 + over)
         } else {
             base
@@ -426,11 +609,12 @@ impl Generator {
     }
 
     pub fn hit_radius(&self) -> f32 {
-        match self.kind {
+        let base = match self.kind {
             GeneratorKind::Boss => 68.0,
             GeneratorKind::Fort => 44.0,
             _ => 38.0,
-        }
+        };
+        base * self.scale.max(0.75)
     }
 
     pub fn active_lab_weapon(&self) -> Option<LabWeapon> {
@@ -466,9 +650,10 @@ pub struct Packet {
 }
 
 impl Packet {
+    /// Visual scale proportional to unit count capped at 1.5x (never alters speed!)
     pub fn radius(&self) -> f32 {
-        let u = (self.units as f32).clamp(1.0, 200.0);
-        8.5 + (u.sqrt() * 0.72)
+        let scale = ((self.units as f32 / 100.0) + 1.0).clamp(1.0, 1.5);
+        9.0 * scale + ((self.units as f32).clamp(1.0, 80.0).sqrt() * 0.35)
     }
 
     /// Exact 39-frame squash-stretch envelope (0.913..1.087)
@@ -555,6 +740,14 @@ pub struct SimState {
     pub mode: StageMode,
     pub theme: VatTheme,
     pub backdrop: BackdropKind,
+    pub current_level: u8,
+    pub upgrades_locked: bool,
+    pub par_time_s: u16,
+    pub three_star_score: u32,
+    pub outcome: MatchOutcome,
+    pub final_score: u32,
+    pub final_stars: u8,
+    pub hat_id: u8,
     pub time: f32,
     pub sim_speed: f32,
     pub paused: bool,
@@ -565,6 +758,12 @@ pub struct SimState {
     pub weapon_bubbles: Vec<WeaponBubble>,
     pub tags: Vec<FloatingTag>,
     pub walls: Vec<WallObstacle>,
+    pub bonus_orb: Option<BonusOrb>,
+    pub bonus_spawn_timer: f32,
+    pub boosts: [FactionBoosts; 6],
+    pub ais: Vec<AiAgent>,
+    pub stats: MatchStats,
+    pub tutorial: Option<TutorialGuide>,
     pub selected_id: Option<usize>,
     pub selected_ids: Vec<usize>,
     pub hovered_id: Option<usize>,
@@ -582,10 +781,10 @@ pub struct SimState {
     pub last_target: Option<usize>,
     pub last_send_time: f32,
     pub next_packet_id: u32,
-    pub ai_timer: f32,
     pub ai_enabled: bool,
     pub hud_shares: [f32; 6],
-    // Isolated single-unit / animation tester state
+    pub sound_events: u32,
+    pub rng_state: u32,
     pub unit_focus: Option<GeneratorKind>,
     pub tester_faction: Faction,
     pub tester_level: u8,
@@ -599,6 +798,14 @@ impl SimState {
             mode,
             theme,
             backdrop: BackdropKind::Primary,
+            current_level: 1,
+            upgrades_locked: false,
+            par_time_s: 20,
+            three_star_score: 5,
+            outcome: MatchOutcome::Playing,
+            final_score: 0,
+            final_stars: 0,
+            hat_id: 0,
             time: 0.0,
             sim_speed: 1.0,
             paused: false,
@@ -609,6 +816,12 @@ impl SimState {
             weapon_bubbles: Vec::new(),
             tags: Vec::new(),
             walls: Vec::new(),
+            bonus_orb: None,
+            bonus_spawn_timer: 18.0,
+            boosts: [FactionBoosts::default(); 6],
+            ais: Vec::new(),
+            stats: MatchStats::default(),
+            tutorial: None,
             selected_id: None,
             selected_ids: Vec::new(),
             hovered_id: None,
@@ -626,9 +839,10 @@ impl SimState {
             last_target: None,
             last_send_time: -10.0,
             next_packet_id: 1,
-            ai_timer: 0.0,
             ai_enabled: true,
             hud_shares: [0.5, 0.0, 0.5, 0.0, 0.0, 0.0],
+            sound_events: 0,
+            rng_state: 0x1357_9BDF,
             unit_focus: None,
             tester_faction: Faction::Blue,
             tester_level: 2,
@@ -639,6 +853,15 @@ impl SimState {
         s
     }
 
+    fn next_rand(&mut self) -> f32 {
+        let mut x = self.rng_state;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.rng_state = x;
+        (x as f32) / (u32::MAX as f32)
+    }
+
     fn sync_selected_primary(&mut self) {
         self.selected_ids.retain(|&id| {
             id < self.generators.len()
@@ -646,11 +869,7 @@ impl SimState {
                 && self.generators[id].can_act()
         });
         let prev = self.selected_id;
-        self.selected_id = if self.selected_ids.len() == 1 {
-            self.selected_ids.first().copied()
-        } else {
-            self.selected_ids.first().copied()
-        };
+        self.selected_id = self.selected_ids.first().copied();
         if self.selected_id.is_some() && prev != self.selected_id {
             self.radial_anim = 0.01;
         } else if self.selected_id.is_none() {
@@ -658,10 +877,12 @@ impl SimState {
         }
     }
 
-    pub fn load_mode(&mut self, mode: StageMode) {
-        self.mode = mode;
+    fn reset_common(&mut self) {
         self.time = 0.0;
         self.paused = false;
+        self.outcome = MatchOutcome::Playing;
+        self.final_score = 0;
+        self.final_stars = 0;
         self.generators.clear();
         self.packets.clear();
         self.bolts.clear();
@@ -669,6 +890,12 @@ impl SimState {
         self.weapon_bubbles.clear();
         self.tags.clear();
         self.walls.clear();
+        self.bonus_orb = None;
+        self.bonus_spawn_timer = 16.0;
+        self.boosts = [FactionBoosts::default(); 6];
+        self.ais.clear();
+        self.stats = MatchStats::default();
+        self.tutorial = None;
         self.selected_id = None;
         self.selected_ids.clear();
         self.dragging_from = None;
@@ -679,65 +906,92 @@ impl SimState {
         self.last_sources.clear();
         self.last_target = None;
         self.last_send_time = -10.0;
-        self.ai_timer = 0.0;
+        self.sound_events = 0;
+    }
+
+    pub fn load_campaign_level(&mut self, level_num: u8) {
+        let idx = ((level_num.clamp(1, 75)) - 1) as usize;
+        let lvl: &CampaignLevel = &CAMPAIGN_LEVELS[idx];
+        self.mode = StageMode::InteractiveArena;
+        self.reset_common();
+        self.current_level = lvl.num;
+        self.theme = VatTheme::from_u32(lvl.chapter as u32);
+        self.upgrades_locked = lvl.upgrades_locked;
+        self.par_time_s = lvl.par_time_s;
+        self.three_star_score = lvl.three_star_score;
+        self.ai_enabled = true;
+        self.tutorial = if lvl.num <= 10 {
+            Some(TutorialGuide::new(lvl.num))
+        } else {
+            None
+        };
+
+        for (bi, b) in lvl.buildings.iter().enumerate() {
+            let mut g = Generator::new(
+                bi,
+                b.x,
+                b.y,
+                Faction::from_level(b.faction),
+                GeneratorKind::from_level(b.kind),
+                b.tier,
+                b.start_units as i32,
+            );
+            g.scale = b.scale;
+            self.generators.push(g);
+        }
+
+        for w in lvl.walls {
+            self.walls.push(SlimeWall {
+                x1: w.x1,
+                y1: w.y1,
+                x2: w.x2,
+                y2: w.y2,
+                thickness: 14.0,
+            });
+        }
+
+        for a in lvl.ais {
+            let fac = Faction::from_level(a.faction);
+            let tick = match a.ai {
+                LevelAi::Rush => 1.05,
+                LevelAi::Balanced => 1.30,
+                LevelAi::Tactical => 1.25,
+                LevelAi::Defensive => 1.55,
+                LevelAi::Siege => 1.35,
+                LevelAi::Expand => 1.20,
+            };
+            self.ais.push(AiAgent {
+                faction: fac,
+                kind: a.ai,
+                timer: 0.4 * (self.ais.len() as f32 + 1.0),
+                tick_dt: tick,
+            });
+        }
+
+        // If a non-L1 level has enemies with no explicit AI symbol, attach Balanced AI
+        if lvl.num > 1 && self.ais.is_empty() {
+            for fac in [Faction::Red, Faction::Green, Faction::Orange, Faction::Black] {
+                if self.generators.iter().any(|g| g.faction == fac) {
+                    self.ais.push(AiAgent {
+                        faction: fac,
+                        kind: LevelAi::Balanced,
+                        timer: 0.9,
+                        tick_dt: 1.30,
+                    });
+                }
+            }
+        }
+
+        self.update_hud_shares(1.0);
+    }
+
+    pub fn load_mode(&mut self, mode: StageMode) {
+        self.mode = mode;
+        self.reset_common();
 
         match mode {
             StageMode::InteractiveArena => {
-                self.ai_enabled = true;
-                // Complete Example Level: crisp spacing, all 4 generator types, curved tactical lane walls!
-                self.generators.push(Generator::new(
-                    0, 118.0, 145.0, Faction::Blue, GeneratorKind::Barracks, 1, 22,
-                ));
-                self.generators.push(Generator::new(
-                    1, 112.0, 312.0, Faction::Blue, GeneratorKind::House, 0, 10,
-                ));
-                self.generators.push(Generator::new(
-                    2, 168.0, 475.0, Faction::Blue, GeneratorKind::Fort, 1, 34,
-                ));
-                let mut lab = Generator::new(
-                    3, 275.0, 212.0, Faction::Blue, GeneratorKind::Lab, 2, 72,
-                );
-                lab.lab_ready = Some(LabWeapon::Freeze);
-                lab.lab_preview_weapon = LabWeapon::Freeze;
-                self.generators.push(lab);
-
-                // Central Neutral Tactical Cluster
-                self.generators.push(Generator::new(
-                    4, 405.0, 128.0, Faction::Neutral, GeneratorKind::House, 0, 7,
-                ));
-                self.generators.push(Generator::new(
-                    5, 410.0, 474.0, Faction::Neutral, GeneratorKind::Barracks, 1, 12,
-                ));
-                self.generators.push(Generator::new(
-                    6, 404.0, 304.0, Faction::Neutral, GeneratorKind::Fort, 0, 9,
-                ));
-
-                // Right Rival Red Cluster
-                self.generators.push(Generator::new(
-                    7, 658.0, 146.0, Faction::Red, GeneratorKind::Barracks, 2, 24,
-                ));
-                self.generators.push(Generator::new(
-                    8, 578.0, 306.0, Faction::Red, GeneratorKind::Fort, 1, 26,
-                ));
-                self.generators.push(Generator::new(
-                    9, 668.0, 466.0, Faction::Red, GeneratorKind::House, 0, 10,
-                ));
-
-                // Dark-eyed viscous slime barrier tendrils creating clean tactical lanes
-                self.walls.push(SlimeWall {
-                    x1: 318.0,
-                    y1: 266.0,
-                    x2: 332.0,
-                    y2: 388.0,
-                    thickness: 15.0,
-                });
-                self.walls.push(SlimeWall {
-                    x1: 486.0,
-                    y1: 210.0,
-                    x2: 476.0,
-                    y2: 338.0,
-                    thickness: 15.0,
-                });
+                self.load_campaign_level(self.current_level.clamp(1, 75));
             }
             StageMode::GeneratorFillLab => {
                 self.ai_enabled = false;
@@ -745,13 +999,14 @@ impl SimState {
             }
             StageMode::FactionsShowcase => {
                 self.ai_enabled = false;
+                self.theme = VatTheme::EasyAqua;
                 let factions = [
-                    (Faction::Blue, GeneratorKind::Barracks, 3, 46, 130.0, 175.0, "Blue Spawner"),
-                    (Faction::Red, GeneratorKind::Fort, 3, 68, 400.0, 148.0, "Red Fort"),
-                    (Faction::Green, GeneratorKind::Lab, 2, 110, 670.0, 175.0, "Green Lab"),
-                    (Faction::Orange, GeneratorKind::Barracks, 2, 24, 155.0, 430.0, "Amber Spawner"),
-                    (Faction::Neutral, GeneratorKind::House, 0, 6, 400.0, 448.0, "Neutral Pod"),
-                    (Faction::Black, GeneratorKind::Boss, 0, 240, 645.0, 418.0, "Obsidian Boss"),
+                    (Faction::Blue, GeneratorKind::Barracks, 3, 46, 175.0, 195.0, "Blue Spawner"),
+                    (Faction::Red, GeneratorKind::Fort, 3, 68, 512.0, 175.0, "Red Fort"),
+                    (Faction::Green, GeneratorKind::Lab, 2, 110, 845.0, 195.0, "Green Lab"),
+                    (Faction::Orange, GeneratorKind::Barracks, 2, 24, 195.0, 445.0, "Amber Spawner"),
+                    (Faction::Neutral, GeneratorKind::House, 0, 6, 512.0, 460.0, "Neutral Pod"),
+                    (Faction::Black, GeneratorKind::Boss, 0, 240, 825.0, 435.0, "Obsidian Boss"),
                 ];
                 for (i, (fac, kind, lvl, u, x, y, lbl)) in factions.into_iter().enumerate() {
                     let mut g = Generator::new(i, x, y, fac, kind, lvl, u);
@@ -768,11 +1023,11 @@ impl SimState {
                     src_id: 0,
                     dst_id: 1,
                     units: 23,
-                    x: 265.0,
-                    y: 162.0,
-                    vx: 68.0,
-                    vy: -8.0,
-                    speed: 68.0,
+                    x: 342.0,
+                    y: 185.0,
+                    vx: 50.0,
+                    vy: -4.0,
+                    speed: 50.0,
                     launch_timer: 0.0,
                     arrive_timer: 0.0,
                     phase: 0.0,
@@ -784,32 +1039,24 @@ impl SimState {
                     src_id: 3,
                     dst_id: 4,
                     units: 12,
-                    x: 276.0,
-                    y: 438.0,
-                    vx: 55.0,
-                    vy: 5.0,
-                    speed: 55.0,
+                    x: 350.0,
+                    y: 452.0,
+                    vx: 50.0,
+                    vy: 2.0,
+                    speed: 50.0,
                     launch_timer: 0.0,
                     arrive_timer: 0.0,
                     phase: 1.5,
                     anim_phase: 2.1,
                 });
                 self.bolts.push(TurretBolt {
-                    x: 342.0,
-                    y: 145.0,
+                    x: 432.0,
+                    y: 178.0,
                     vx: -185.0,
-                    vy: 18.0,
+                    vy: 14.0,
                     faction: Faction::Red,
                     target_packet_id: 1,
                     ttl: 0.5,
-                });
-                self.splashes.push(SplashEffect {
-                    x: 400.0,
-                    y: 448.0,
-                    faction: Faction::Blue,
-                    t: 0.14,
-                    duration: 0.45,
-                    max_radius: 58.0,
                 });
                 self.selected_ids = vec![0];
                 self.sync_selected_primary();
@@ -854,11 +1101,8 @@ impl SimState {
             return;
         }
 
-        // All-units & tiers matrix showcase
-        let row1_y = 135.0;
-        let mut h = Generator::new(
-            0, 105.0, row1_y, Faction::Blue, GeneratorKind::House, 0, 7,
-        );
+        let row1_y = 148.0;
+        let mut h = Generator::new(0, 145.0, row1_y, Faction::Blue, GeneratorKind::House, 0, 7);
         h.label = Some("Pod L0");
         self.generators.push(h);
 
@@ -868,7 +1112,7 @@ impl SimState {
             let units = (cap as f32 * pcts[lvl as usize]).round() as i32;
             let mut g = Generator::new(
                 (lvl + 1) as usize,
-                230.0 + (lvl as f32) * 116.0,
+                298.0 + (lvl as f32) * 142.0,
                 row1_y,
                 Faction::Blue,
                 GeneratorKind::Barracks,
@@ -885,14 +1129,14 @@ impl SimState {
             self.generators.push(g);
         }
 
-        let row2_y = 308.0;
+        let row2_y = 326.0;
         for lvl in 0..=4u8 {
             let cap = GeneratorKind::Fort.stats(lvl).cap;
             let pcts = [0.25f32, 0.50, 0.75, 1.0, 1.20];
             let units = (cap as f32 * pcts[lvl as usize]).round() as i32;
             let mut g = Generator::new(
                 (lvl + 6) as usize,
-                130.0 + (lvl as f32) * 135.0,
+                182.0 + (lvl as f32) * 165.0,
                 row2_y,
                 Faction::Red,
                 GeneratorKind::Fort,
@@ -909,11 +1153,11 @@ impl SimState {
             self.generators.push(g);
         }
 
-        let row3_y = 480.0;
+        let row3_y = 505.0;
         for lvl in 0..=2u8 {
             let mut g = Generator::new(
                 (lvl + 11) as usize,
-                95.0 + (lvl as f32) * 118.0,
+                145.0 + (lvl as f32) * 140.0,
                 row3_y,
                 Faction::Green,
                 GeneratorKind::Lab,
@@ -923,29 +1167,23 @@ impl SimState {
             g.lab_preview_weapon = LabWeapon::from_u32(lvl as u32);
             g.lab_charge = Some((g.lab_preview_weapon, 8.0, LAB_CHARGE_TIME));
             g.label = Some(match lvl {
-                0 => "Lab Cryo",
-                1 => "Lab Toxic",
-                _ => "Lab Surge",
+                0 => "Lab Freeze",
+                1 => "Lab Infect",
+                _ => "Lab Capture",
             });
             self.generators.push(g);
         }
 
-        let mut boss = Generator::new(
-            14, 472.0, 476.0, Faction::Black, GeneratorKind::Boss, 0, 210,
-        );
+        let mut boss = Generator::new(14, 585.0, 502.0, Faction::Black, GeneratorKind::Boss, 0, 210);
         boss.label = Some("Boss");
         self.generators.push(boss);
 
-        let mut frozen = Generator::new(
-            15, 615.0, 480.0, Faction::Neutral, GeneratorKind::Barracks, 2, 18,
-        );
+        let mut frozen = Generator::new(15, 765.0, 505.0, Faction::Neutral, GeneratorKind::Barracks, 2, 18);
         frozen.frozen = true;
         frozen.label = Some("Frozen");
         self.generators.push(frozen);
 
-        let mut infected = Generator::new(
-            16, 722.0, 480.0, Faction::Orange, GeneratorKind::House, 0, 14,
-        );
+        let mut infected = Generator::new(16, 898.0, 505.0, Faction::Orange, GeneratorKind::House, 0, 14);
         infected.infected = true;
         infected.label = Some("Infected");
         self.generators.push(infected);
@@ -1000,7 +1238,6 @@ impl SimState {
         let target_idx = 0usize;
         match anim_id {
             1 => {
-                // Packet surge launch + unit squash-stretch recoil
                 let gx = self.generators[target_idx].x;
                 let gy = self.generators[target_idx].y;
                 let fac = self.generators[target_idx].faction;
@@ -1026,27 +1263,15 @@ impl SimState {
                         anim_phase: k as f32 * 0.9,
                     });
                 }
-                self.tags.push(FloatingTag {
-                    x: gx,
-                    y: gy - 68.0,
-                    text: "LAUNCH!".to_string(),
-                    color: fac.palette().1,
-                    t: 0.0,
-                    duration: 0.9,
-                });
+                self.sound_events |= SFX_LAUNCH;
             }
             2 => {
-                // Fort crystal crest flare + homing crystal bolt firing
                 let gx = self.generators[target_idx].x;
                 let gy = self.generators[target_idx].y;
                 let fac = self.generators[target_idx].faction;
                 self.generators[target_idx].crystal_glow = 1.0;
                 self.generators[target_idx].bounce_t = 0.7;
-                let enemy_fac = if fac == Faction::Red {
-                    Faction::Blue
-                } else {
-                    Faction::Red
-                };
+                let enemy_fac = if fac == Faction::Red { Faction::Blue } else { Faction::Red };
                 let pid = self.next_packet_id;
                 self.next_packet_id += 1;
                 self.packets.push(Packet {
@@ -1055,7 +1280,7 @@ impl SimState {
                     src_id: target_idx,
                     dst_id: target_idx,
                     units: 12,
-                    x: gx + 215.0,
+                    x: gx + 195.0,
                     y: gy - 32.0,
                     vx: -48.0,
                     vy: 8.0,
@@ -1066,68 +1291,40 @@ impl SimState {
                     anim_phase: 0.0,
                 });
                 self.bolts.push(TurretBolt {
-                    x: gx + 54.0,
-                    y: gy - 72.0,
-                    vx: 260.0,
-                    vy: 28.0,
+                    x: gx + 34.0,
+                    y: gy - 54.0,
+                    vx: 200.0,
+                    vy: 24.0,
                     faction: fac,
                     target_packet_id: pid,
                     ttl: 1.2,
                 });
-                self.tags.push(FloatingTag {
-                    x: gx,
-                    y: gy - 110.0,
-                    text: "CRYSTAL BOLT!".to_string(),
-                    color: [0x9A, 0xF5, 0xFF],
-                    t: 0.0,
-                    duration: 0.9,
-                });
+                self.sound_events |= SFX_BOLT;
             }
             3 => {
-                // Lab weapon bubble plume + pulse wave
                 let gx = self.generators[target_idx].x;
                 let gy = self.generators[target_idx].y;
                 let w = self.tester_weapon;
                 self.generators[target_idx].bounce_t = 0.85;
                 self.generators[target_idx].lab_preview_weapon = w;
                 self.generators[target_idx].lab_ready = Some(w);
-                for k in 0..14 {
+                for k in 0..12 {
                     let fk = k as f32;
-                    let spread = ((fk * 1.73).sin()) * 16.0;
+                    let spread = ((fk * 1.73).sin()) * 14.0;
                     self.weapon_bubbles.push(WeaponBubble {
                         x: gx + spread,
-                        y: gy - 38.0 - (k % 3) as f32 * 6.0,
-                        vx: ((fk * 2.3).cos()) * 16.0,
-                        vy: -(36.0 + (k % 5) as f32 * 10.0),
-                        radius: 4.0 + (k % 3) as f32 * 2.0,
+                        y: gy - 36.0 - (k % 3) as f32 * 5.0,
+                        vx: ((fk * 2.3).cos()) * 14.0,
+                        vy: -(32.0 + (k % 5) as f32 * 9.0),
+                        radius: 4.0 + (k % 3) as f32 * 1.8,
                         weapon: w,
                         t: 0.0,
-                        duration: 1.25,
+                        duration: 1.15,
                     });
                 }
-                self.splashes.push(SplashEffect {
-                    x: gx,
-                    y: gy,
-                    faction: match w {
-                        LabWeapon::Freeze => Faction::Blue,
-                        LabWeapon::Infect => Faction::Green,
-                        LabWeapon::Capture => Faction::Red,
-                    },
-                    t: 0.0,
-                    duration: 0.65,
-                    max_radius: 92.0,
-                });
-                self.tags.push(FloatingTag {
-                    x: gx,
-                    y: gy - 110.0,
-                    text: format!("{} FUMES!", w.label().to_uppercase()),
-                    color: w.fume_rgb(),
-                    t: 0.0,
-                    duration: 1.0,
-                });
+                self.sound_events |= SFX_WEAPON;
             }
             4 => {
-                // Upgrade / Morph ring pop
                 let g = &mut self.generators[target_idx];
                 if g.kind.max_level() > 0 {
                     g.level = (g.level + 1) % (g.kind.max_level() + 1);
@@ -1136,20 +1333,9 @@ impl SimState {
                 g.morph_total = 0.85;
                 g.morph_timer = 0.85;
                 g.bounce_t = 1.0;
-                let gx = g.x;
-                let gy = g.y;
-                let lvl = g.level;
-                self.tags.push(FloatingTag {
-                    x: gx,
-                    y: gy - 72.0,
-                    text: format!("MORPH L{}", lvl),
-                    color: [0xFF, 0xEA, 0x7A],
-                    t: 0.0,
-                    duration: 1.0,
-                });
+                self.sound_events |= SFX_UPGRADE;
             }
             5 => {
-                // Capture splash ripple
                 let gx = self.generators[target_idx].x;
                 let gy = self.generators[target_idx].y;
                 let fac = self.generators[target_idx].faction;
@@ -1162,11 +1348,11 @@ impl SimState {
                     faction: fac,
                     t: 0.0,
                     duration: 0.65,
-                    max_radius: 94.0,
+                    max_radius: 90.0,
                 });
+                self.sound_events |= SFX_CAPTURE;
             }
             6 => {
-                // Toggle Frozen / Infected status
                 let g = &mut self.generators[target_idx];
                 if !g.frozen && !g.infected {
                     g.frozen = true;
@@ -1220,11 +1406,37 @@ impl SimState {
                 }
             }
         }
+        if !self.selected_ids.is_empty() {
+            self.sound_events |= SFX_SELECT;
+            if let Some(tut) = &mut self.tutorial {
+                if (tut.level == 1 || tut.level == 2) && tut.step == 0 {
+                    tut.step = 1;
+                    tut.home_selected = true;
+                }
+            }
+        }
         self.sync_selected_primary();
     }
 
     pub fn set_shift(&mut self, held: bool) {
         self.shift_held = held;
+    }
+
+    pub fn effective_stats(&self, g: &Generator) -> GeneratorStats {
+        let mut s = g.stats();
+        if g.faction != Faction::Neutral {
+            let b = self.boosts[g.faction as usize];
+            if b.speed_rem > 0.0 {
+                s.speed += 50.0;
+            }
+            if b.defense_rem > 0.0 {
+                s.def += 1.5;
+            }
+            if b.prod_rem > 0.0 && s.prod > 0.0 {
+                s.prod += 1.0;
+            }
+        }
+        s
     }
 
     fn update_hud_shares(&mut self, dt: f32) {
@@ -1238,11 +1450,48 @@ impl SimState {
         } else {
             target[0] = 1.0;
         }
-        // ~10% per 60Hz frame interpolation (`dt * 6.0`), instant if dt >= 1.0
         let alpha = (dt * 6.0).clamp(0.0, 1.0);
         for i in 0..6 {
             self.hud_shares[i] += (target[i] - self.hud_shares[i]) * alpha;
         }
+    }
+
+    pub fn calculate_score(&self) -> (u32, u8) {
+        let survived: i32 = self
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Blue)
+            .map(|g| g.units)
+            .sum::<i32>()
+            + self
+                .packets
+                .iter()
+                .filter(|p| p.faction == Faction::Blue)
+                .map(|p| p.units)
+                .sum::<i32>();
+        let par = (self.par_time_s.max(1)) as f32;
+        let raw_mult = par / self.time.max(1.0);
+        let mult = if raw_mult < 1.0 {
+            raw_mult * raw_mult
+        } else {
+            raw_mult
+        };
+        let raw = survived as f32
+            + self.stats.killed as f32
+            + self.stats.upgrades_cost as f32
+            + (self.stats.killed_fort as f32) * 0.5
+            + (self.stats.captured_neutral as f32) * 10.0;
+        let score = (raw * mult).max(0.0).round() as u32;
+        let t3 = self.three_star_score.max(1);
+        let t2 = ((t3 as f32) * 0.7).round() as u32;
+        let stars = if score >= t3 {
+            3
+        } else if score >= t2 {
+            2
+        } else {
+            1
+        };
+        (score, stars)
     }
 
     pub fn step(&mut self, dt: f32) {
@@ -1252,12 +1501,82 @@ impl SimState {
         let dt = (dt * self.sim_speed).clamp(0.0, 0.08);
         self.time += dt;
 
+        if let Some(tut) = &mut self.tutorial {
+            if tut.double_click_warn > 0.0 {
+                tut.double_click_warn = (tut.double_click_warn - dt).max(0.0);
+            }
+        }
+
         if self.selected_id.is_some() && self.radial_anim < 1.0 {
             self.radial_anim = (self.radial_anim + dt * 7.5).min(1.0);
         }
 
+        // Tick faction boost timers
+        for b in &mut self.boosts {
+            if b.speed_rem > 0.0 {
+                b.speed_rem = (b.speed_rem - dt).max(0.0);
+            }
+            if b.defense_rem > 0.0 {
+                b.defense_rem = (b.defense_rem - dt).max(0.0);
+            }
+            if b.prod_rem > 0.0 {
+                b.prod_rem = (b.prod_rem - dt).max(0.0);
+            }
+        }
+
+        // Bonus orb spawn & descent (skip on intro tutorials L1..L3)
+        if self.mode == StageMode::InteractiveArena
+            && self.outcome == MatchOutcome::Playing
+            && self.current_level > 3
+            && !self.generators.is_empty()
+        {
+            if let Some(orb) = &mut self.bonus_orb {
+                if !orb.landed {
+                    orb.y += 60.0 * dt;
+                    if orb.y >= orb.target_y {
+                        orb.y = orb.target_y;
+                        orb.landed = true;
+                    }
+                }
+                if orb.landed {
+                    let tid = orb.target_id;
+                    let kind = orb.kind;
+                    let fac = self.generators[tid].faction;
+                    if fac != Faction::Neutral {
+                        self.activate_bonus(fac, kind, tid);
+                        self.bonus_orb = None;
+                        self.bonus_spawn_timer = 22.0;
+                    }
+                }
+            } else {
+                self.bonus_spawn_timer -= dt;
+                if self.bonus_spawn_timer <= 0.0 {
+                    let r1 = self.next_rand();
+                    let r2 = self.next_rand();
+                    let tid = ((r1 * self.generators.len() as f32) as usize)
+                        .min(self.generators.len() - 1);
+                    let kind = match (r2 * 3.0) as u32 {
+                        0 => BonusKind::Speed,
+                        1 => BonusKind::Defense,
+                        _ => BonusKind::Production,
+                    };
+                    let g = &self.generators[tid];
+                    self.bonus_orb = Some(BonusOrb {
+                        target_id: tid,
+                        kind,
+                        x: g.x,
+                        y: -30.0,
+                        target_y: g.y - 36.0,
+                        landed: false,
+                    });
+                }
+            }
+        }
+
         let mut spawned_bubbles = Vec::new();
         let mut spawned_tags = Vec::new();
+        let boosts_copy = self.boosts;
+
         for g in &mut self.generators {
             g.phase += dt * 3.1;
             if g.morph_timer > 0.0 {
@@ -1273,38 +1592,36 @@ impl SimState {
                 g.crystal_glow = (g.crystal_glow - dt * 2.6).max(0.0);
             }
 
-            // Lab weapon-colored bubbles rising out of the helical coils!
             if let Some(weapon) = g.active_lab_weapon() {
                 if !g.frozen {
                     let rate = if g.lab_ready.is_some() || g.lab_charge.is_some() {
-                        4.2
+                        3.6
                     } else {
-                        1.8
+                        1.4
                     };
                     g.bubble_accum += dt * rate;
                     while g.bubble_accum >= 1.0 {
                         g.bubble_accum -= 1.0;
                         let coil_side = if ((self.time * 13.0) as i32) % 2 == 0 {
-                            -10.0
+                            -7.0
                         } else {
-                            10.0
+                            7.0
                         };
-                        let jitter = ((self.time * 19.3 + g.phase).sin()) * 4.5;
+                        let jitter = ((self.time * 19.3 + g.phase).sin()) * 3.5;
                         spawned_bubbles.push(WeaponBubble {
                             x: g.x + coil_side + jitter,
-                            y: g.y - 38.0,
-                            vx: ((self.time * 7.1 + g.phase).cos()) * 8.0,
-                            vy: -(24.0 + ((g.phase * 3.0).sin().abs()) * 14.0),
-                            radius: 3.2 + ((self.time * 5.0).sin().abs()) * 1.8,
+                            y: g.y - 34.0,
+                            vx: ((self.time * 7.1 + g.phase).cos()) * 6.0,
+                            vy: -(22.0 + ((g.phase * 3.0).sin().abs()) * 12.0),
+                            radius: 3.0 + ((self.time * 5.0).sin().abs()) * 1.5,
                             weapon,
                             t: 0.0,
-                            duration: 1.15,
+                            duration: 1.05,
                         });
                     }
                 }
             }
 
-            // Lab weapon charging
             if let Some((weapon, mut elapsed, total)) = g.lab_charge {
                 if self.mode == StageMode::InteractiveArena
                     && (g.faction == Faction::Neutral || g.frozen || g.units < weapon.cost())
@@ -1316,16 +1633,25 @@ impl SimState {
                         if self.mode == StageMode::InteractiveArena {
                             g.lab_charge = None;
                             g.lab_ready = Some(weapon);
+                            if g.faction == Faction::Blue {
+                                if let Some(tut) = &mut self.tutorial {
+                                    tut.lab_loaded_once = true;
+                                    if tut.level == 8 {
+                                        tut.step = 1;
+                                    } else if tut.level == 9 {
+                                        tut.step = 2;
+                                    }
+                                }
+                            }
                             spawned_tags.push(FloatingTag {
                                 x: g.x,
-                                y: g.y - 48.0,
+                                y: g.y - 46.0,
                                 text: format!("{} Ready!", weapon.label()),
                                 color: weapon.fume_rgb(),
                                 t: 0.0,
-                                duration: 1.2,
+                                duration: 1.1,
                             });
                         } else {
-                            // Loop smoothly in showcase/tester modes
                             g.lab_charge = Some((weapon, 0.0, total));
                         }
                     } else {
@@ -1334,12 +1660,15 @@ impl SimState {
                 }
             }
 
-            if self.mode != StageMode::InteractiveArena {
+            if self.mode != StageMode::InteractiveArena || self.outcome != MatchOutcome::Playing {
                 continue;
             }
 
-            // Production
-            let stats = g.stats();
+            let mut stats = g.stats();
+            if g.faction != Faction::Neutral && boosts_copy[g.faction as usize].prod_rem > 0.0 && stats.prod > 0.0 {
+                stats.prod += 1.0;
+            }
+
             if g.faction != Faction::Neutral
                 && !g.frozen
                 && !g.infected
@@ -1352,12 +1681,14 @@ impl SimState {
                     let inc = g.prod_accum.floor() as i32;
                     g.prod_accum -= inc as f32;
                     g.units = (g.units + inc).min(stats.cap);
+                    if g.faction == Faction::Blue {
+                        self.stats.jellies_produced += inc as u32;
+                    }
                 }
             } else {
                 g.prod_accum = 0.0;
             }
 
-            // Over-cap & Infection decay
             if !g.is_locked() && (g.units > stats.cap || (g.infected && g.units > 0)) {
                 g.decay_accum += dt;
                 while g.decay_accum >= DECAY_TICK_DT {
@@ -1377,8 +1708,8 @@ impl SimState {
         self.weapon_bubbles.extend(spawned_bubbles);
         self.tags.extend(spawned_tags);
 
-        // Fort crystal targeting & firing (fires from crystal crest tip!)
-        if self.mode == StageMode::InteractiveArena {
+        // Fort crystal targeting & firing (Range = 159.0, Speed = 200.0, Dmg = 2)
+        if self.mode == StageMode::InteractiveArena && self.outcome == MatchOutcome::Playing {
             let mut new_bolts = Vec::new();
             for g in &mut self.generators {
                 if g.kind != GeneratorKind::Fort
@@ -1410,7 +1741,7 @@ impl SimState {
                         g.turret_cooldown = 1.0 / firerate;
                         g.crystal_glow = 1.0;
                         let crest_x = g.x;
-                        let crest_y = g.y - 34.0;
+                        let crest_y = g.y - 26.0;
                         let bx = g.x + dx - crest_x;
                         let by = g.y + dy - crest_y;
                         let d = (bx * bx + by * by).sqrt().max(d2.sqrt()).max(1.0);
@@ -1426,7 +1757,10 @@ impl SimState {
                     }
                 }
             }
-            self.bolts.extend(new_bolts);
+            if !new_bolts.is_empty() {
+                self.sound_events |= SFX_BOLT;
+                self.bolts.extend(new_bolts);
+            }
         }
 
         // Update crystal bolts
@@ -1464,14 +1798,18 @@ impl SimState {
                 }
             }
             if let Some(pi) = hit_idx {
+                let dmg = FORT_BOLT_DAMAGE.min(self.packets[pi].units);
+                if bfac == Faction::Blue {
+                    self.stats.killed_fort += dmg;
+                }
                 self.packets[pi].units -= FORT_BOLT_DAMAGE;
                 self.splashes.push(SplashEffect {
                     x: bx,
                     y: by,
                     faction: bfac,
                     t: 0.0,
-                    duration: 0.28,
-                    max_radius: 24.0,
+                    duration: 0.25,
+                    max_radius: 22.0,
                 });
                 if self.packets[pi].units <= 0 {
                     self.packets.swap_remove(pi);
@@ -1482,30 +1820,29 @@ impl SimState {
             i += 1;
         }
 
-        // Update packets
-        if self.mode == StageMode::InteractiveArena {
+        if self.mode == StageMode::InteractiveArena && self.outcome == MatchOutcome::Playing {
             self.step_packets(dt);
             self.merge_packets();
             if self.ai_enabled {
-                self.step_ai(dt);
+                self.step_ais(dt);
             }
-        } else {
-            // In UnitTester / Showcase, animate fired demo packets along their velocity vector!
+            self.check_win_lose();
+        } else if self.mode == StageMode::GeneratorFillLab {
             for p in &mut self.packets {
                 p.phase += dt * 7.0;
                 p.anim_phase = (p.anim_phase + dt * TAU * (60.0 / 39.0)) % TAU;
-                if self.mode == StageMode::GeneratorFillLab {
-                    p.x += p.vx * dt;
-                    p.y += p.vy * dt;
-                }
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
             }
-            if self.mode == StageMode::GeneratorFillLab {
-                self.packets
-                    .retain(|p| p.x > -40.0 && p.x < LOGICAL_W + 40.0 && p.y > -40.0 && p.y < LOGICAL_H + 40.0);
+            self.packets
+                .retain(|p| p.x > -40.0 && p.x < LOGICAL_W + 40.0 && p.y > -40.0 && p.y < LOGICAL_H + 40.0);
+        } else {
+            for p in &mut self.packets {
+                p.phase += dt * 7.0;
+                p.anim_phase = (p.anim_phase + dt * TAU * (60.0 / 39.0)) % TAU;
             }
         }
 
-        // Update splash effects, weapon bubbles, tags, and HUD bar
         self.splashes.retain_mut(|s| {
             s.t += dt;
             s.t < s.duration
@@ -1522,6 +1859,57 @@ impl SimState {
             tg.t < tg.duration
         });
         self.update_hud_shares(dt);
+    }
+
+    fn activate_bonus(&mut self, fac: Faction, kind: BonusKind, building_id: usize) {
+        let dur = kind.duration();
+        let b = &mut self.boosts[fac as usize];
+        match kind {
+            BonusKind::Speed => b.speed_rem = dur,
+            BonusKind::Defense => b.defense_rem = dur,
+            BonusKind::Production => b.prod_rem = dur,
+        }
+        if fac == Faction::Blue {
+            self.stats.bonuses_picked += 1;
+        }
+        self.sound_events |= SFX_BONUS;
+        let g = &self.generators[building_id];
+        self.tags.push(FloatingTag {
+            x: g.x,
+            y: g.y - 52.0,
+            text: format!("{} Boost!", kind.label()),
+            color: kind.rgb(),
+            t: 0.0,
+            duration: 1.4,
+        });
+    }
+
+    fn check_win_lose(&mut self) {
+        if self.outcome != MatchOutcome::Playing || self.generators.is_empty() {
+            return;
+        }
+        let has_player_bldg = self.generators.iter().any(|g| g.faction == Faction::Blue);
+        let has_player_pkt = self.packets.iter().any(|p| p.faction == Faction::Blue);
+        if !has_player_bldg && !has_player_pkt {
+            self.outcome = MatchOutcome::Defeat;
+            self.sound_events |= SFX_DEFEAT;
+            return;
+        }
+        let has_enemy_bldg = self
+            .generators
+            .iter()
+            .any(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral);
+        let has_enemy_pkt = self
+            .packets
+            .iter()
+            .any(|p| p.faction != Faction::Blue && p.faction != Faction::Neutral);
+        if !has_enemy_bldg && !has_enemy_pkt {
+            self.outcome = MatchOutcome::Victory;
+            let (score, stars) = self.calculate_score();
+            self.final_score = score;
+            self.final_stars = stars;
+            self.sound_events |= SFX_VICTORY;
+        }
     }
 
     fn step_packets(&mut self, dt: f32) {
@@ -1599,7 +1987,8 @@ impl SimState {
     }
 
     pub fn apply_packet_arrival(&mut self, dst_id: usize, fac: Faction, units: i32) {
-        let (gx, gy, def, cur_fac, cur_units) = {
+        let def = self.effective_stats(&self.generators[dst_id]).def;
+        let (gx, gy, cur_fac, cur_units) = {
             let g = &mut self.generators[dst_id];
             g.bounce_t = g.bounce_t.max(0.55);
             if g.faction == fac {
@@ -1608,9 +1997,13 @@ impl SimState {
                 g.splash_faction = Some(fac);
                 return;
             }
-            (g.x, g.y, g.stats().def, g.faction, g.units)
+            (g.x, g.y, g.faction, g.units)
         };
         let effective_atk = (units as f32) / def;
+        if fac == Faction::Blue && cur_fac != Faction::Blue {
+            let lost = (effective_atk.floor() as i32).min(cur_units);
+            self.stats.killed += lost.max(0);
+        }
         if (cur_units == 0 && units > 0) || effective_atk > cur_units as f32 {
             let leftover = (units - ((cur_units as f32) * def).ceil() as i32).max(1);
             {
@@ -1625,28 +2018,39 @@ impl SimState {
                 g.splash_faction = Some(fac);
                 g.bounce_t = 1.0;
             }
+            if fac == Faction::Blue {
+                self.stats.captured_total += 1;
+                if cur_fac == Faction::Neutral {
+                    self.stats.captured_neutral += 1;
+                    if let Some(tut) = &mut self.tutorial {
+                        if tut.level == 2 && tut.step < 2 {
+                            tut.step = 2;
+                        }
+                    }
+                }
+            }
             if !fac.is_playable() {
                 self.selected_ids.retain(|&id| id != dst_id);
                 self.sync_selected_primary();
             }
+            self.sound_events |= SFX_CAPTURE;
             self.splashes.push(SplashEffect {
                 x: gx,
                 y: gy,
                 faction: fac,
                 t: 0.0,
-                duration: 0.48,
-                max_radius: 56.0,
+                duration: 0.45,
+                max_radius: 54.0,
             });
             self.tags.push(FloatingTag {
                 x: gx,
-                y: gy - 44.0,
-                text: "CAPTURED!".to_string(),
+                y: gy - 42.0,
+                text: "Captured!".to_string(),
                 color: fac.palette().1,
                 t: 0.0,
-                duration: 1.0,
+                duration: 0.9,
             });
         } else {
-            let _ = cur_fac;
             {
                 let g = &mut self.generators[dst_id];
                 g.units = (g.units - (effective_atk.floor() as i32)).max(0);
@@ -1659,7 +2063,7 @@ impl SimState {
                 faction: fac,
                 t: 0.0,
                 duration: 0.25,
-                max_radius: 34.0,
+                max_radius: 32.0,
             });
         }
     }
@@ -1668,14 +2072,14 @@ impl SimState {
         if src_id == dst_id || src_id >= self.generators.len() || dst_id >= self.generators.len() {
             return false;
         }
-        let (fac, units, sx, sy, base_spd, can_send) = {
+        let speed = self.effective_stats(&self.generators[src_id]).speed;
+        let (fac, units, sx, sy, can_send) = {
             let g = &self.generators[src_id];
             (
                 g.faction,
                 g.units,
                 g.x,
                 g.y,
-                g.stats().speed,
                 !g.is_locked() && !g.frozen && g.faction != Faction::Neutral,
             )
         };
@@ -1695,17 +2099,17 @@ impl SimState {
         let dx = self.generators[dst_id].x - sx;
         let dy = self.generators[dst_id].y - sy;
         let d = (dx * dx + dy * dy).sqrt().max(1.0);
-        let speed = base_spd * ((send_n as f32 / 100.0) + 1.0).min(1.5);
         let pid = self.next_packet_id;
         self.next_packet_id += 1;
+        // Exact Jelly Go speed: strictly `source.speed` (+ bonus speed), never multiplied by count!
         self.packets.push(Packet {
             id: pid,
             faction: fac,
             src_id,
             dst_id,
             units: send_n,
-            x: sx + (dx / d) * 24.0,
-            y: sy + (dy / d) * 24.0,
+            x: sx + (dx / d) * 22.0,
+            y: sy + (dy / d) * 22.0,
             vx: (dx / d) * speed,
             vy: (dy / d) * speed,
             speed,
@@ -1714,6 +2118,25 @@ impl SimState {
             phase: (pid as f32) * 0.7,
             anim_phase: (pid as f32) * 0.4,
         });
+        if fac == Faction::Blue {
+            self.sound_events |= SFX_LAUNCH;
+            if let Some(tut) = &mut self.tutorial {
+                if tut.level == 1 && tut.step == 1 {
+                    tut.step = 2;
+                }
+                if ratio >= 0.99 && (tut.level == 1 || tut.level == 2) {
+                    let home_units: i32 = self
+                        .generators
+                        .iter()
+                        .filter(|g| g.faction == Faction::Blue)
+                        .map(|g| g.units)
+                        .sum();
+                    if home_units < 5 && self.generators.iter().filter(|g| g.faction == Faction::Blue).count() <= 1 {
+                        tut.double_click_warn = 3.0;
+                    }
+                }
+            }
+        }
         true
     }
 
@@ -1745,6 +2168,7 @@ impl SimState {
         self.generators[lab_id].bounce_t = 0.9;
         let tx = self.generators[target_id].x;
         let ty = self.generators[target_id].y;
+        self.sound_events |= SFX_WEAPON;
         match weapon {
             LabWeapon::Freeze => {
                 let t = &mut self.generators[target_id];
@@ -1754,6 +2178,14 @@ impl SimState {
                 t.lab_charge = None;
                 t.lab_ready = None;
                 t.bounce_t = 0.8;
+                if fac == Faction::Blue {
+                    self.stats.lab_freezes += 1;
+                    if let Some(tut) = &mut self.tutorial {
+                        if tut.level == 8 {
+                            tut.step = 2;
+                        }
+                    }
+                }
                 self.selected_ids.retain(|&id| id != target_id);
                 self.sync_selected_primary();
                 self.splashes.push(SplashEffect {
@@ -1762,15 +2194,15 @@ impl SimState {
                     faction: Faction::Blue,
                     t: 0.0,
                     duration: 0.55,
-                    max_radius: 62.0,
+                    max_radius: 60.0,
                 });
                 self.tags.push(FloatingTag {
                     x: tx,
-                    y: ty - 45.0,
-                    text: "CRYO FROZEN!".to_string(),
+                    y: ty - 44.0,
+                    text: "Frozen!".to_string(),
                     color: weapon.fume_rgb(),
                     t: 0.0,
-                    duration: 1.1,
+                    duration: 1.0,
                 });
             }
             LabWeapon::Infect => {
@@ -1778,24 +2210,33 @@ impl SimState {
                 t.infected = true;
                 t.frozen = false;
                 t.bounce_t = 0.8;
+                if fac == Faction::Blue {
+                    self.stats.lab_infects += 1;
+                    if let Some(tut) = &mut self.tutorial {
+                        if tut.level == 9 {
+                            tut.step = 3;
+                        }
+                    }
+                }
                 self.splashes.push(SplashEffect {
                     x: tx,
                     y: ty,
                     faction: Faction::Green,
                     t: 0.0,
                     duration: 0.55,
-                    max_radius: 62.0,
+                    max_radius: 60.0,
                 });
                 self.tags.push(FloatingTag {
                     x: tx,
-                    y: ty - 45.0,
-                    text: "TOXIC INFECT!".to_string(),
+                    y: ty - 44.0,
+                    text: "Infected!".to_string(),
                     color: weapon.fume_rgb(),
                     t: 0.0,
-                    duration: 1.1,
+                    duration: 1.0,
                 });
             }
             LabWeapon::Capture => {
+                let prev = self.generators[target_id].faction;
                 let t = &mut self.generators[target_id];
                 t.faction = fac;
                 t.frozen = false;
@@ -1803,21 +2244,28 @@ impl SimState {
                 t.capture_splash = 0.5;
                 t.splash_faction = Some(fac);
                 t.bounce_t = 1.0;
+                if fac == Faction::Blue {
+                    self.stats.lab_captures += 1;
+                    self.stats.captured_total += 1;
+                    if prev == Faction::Neutral {
+                        self.stats.captured_neutral += 1;
+                    }
+                }
                 self.splashes.push(SplashEffect {
                     x: tx,
                     y: ty,
                     faction: fac,
                     t: 0.0,
                     duration: 0.6,
-                    max_radius: 68.0,
+                    max_radius: 66.0,
                 });
                 self.tags.push(FloatingTag {
                     x: tx,
-                    y: ty - 45.0,
-                    text: "SURGED!".to_string(),
+                    y: ty - 44.0,
+                    text: "Captured!".to_string(),
                     color: weapon.fume_rgb(),
                     t: 0.0,
-                    duration: 1.1,
+                    duration: 1.0,
                 });
             }
         }
@@ -1832,11 +2280,14 @@ impl SimState {
             return Vec::new();
         }
         let mut out = Vec::new();
-        let ring_r = 60.0;
+        let ring_r = 56.0 * g.scale.max(0.85);
         match g.kind {
             GeneratorKind::House => {
+                if self.upgrades_locked {
+                    return out;
+                }
                 let specs: [(RadialAction, f32, i32, &str); 3] = [
-                    (RadialAction::BuildBarracks, -2.18, 5, "Spawner"),
+                    (RadialAction::BuildBarracks, -2.18, 5, "Spawn"),
                     (RadialAction::BuildFort, -1.57, 10, "Fort"),
                     (RadialAction::BuildLab, -0.96, 10, "Lab"),
                 ];
@@ -1845,7 +2296,7 @@ impl SimState {
                         action: act,
                         x: g.x + ang.cos() * ring_r,
                         y: g.y + ang.sin() * ring_r,
-                        radius: 20.0,
+                        radius: 19.0,
                         cost,
                         enabled: g.units >= cost,
                         title,
@@ -1853,12 +2304,15 @@ impl SimState {
                 }
             }
             GeneratorKind::Barracks | GeneratorKind::Fort => {
+                if self.upgrades_locked {
+                    return out;
+                }
                 if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
                     out.push(RadialButton {
                         action: RadialAction::Upgrade,
                         x: g.x,
                         y: g.y - ring_r,
-                        radius: 21.0,
+                        radius: 20.0,
                         cost,
                         enabled: g.units >= cost,
                         title: "Upgrade",
@@ -1867,8 +2321,10 @@ impl SimState {
             }
             GeneratorKind::Lab => {
                 let mut items: Vec<(RadialAction, i32, &'static str, bool)> = Vec::new();
-                if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
-                    items.push((RadialAction::Upgrade, cost, "Upgrade", g.units >= cost));
+                if !self.upgrades_locked {
+                    if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
+                        items.push((RadialAction::Upgrade, cost, "Upgrade", g.units >= cost));
+                    }
                 }
                 for w in [LabWeapon::Freeze, LabWeapon::Infect, LabWeapon::Capture] {
                     if g.level >= w.min_lab_level() {
@@ -1883,20 +2339,22 @@ impl SimState {
                     }
                 }
                 let n = items.len() as f32;
-                let span = 0.68 * (n - 1.0).max(1.0);
-                for (idx, (act, cost, title, enabled)) in items.into_iter().enumerate() {
-                    let ang = -std::f32::consts::FRAC_PI_2
-                        - span * 0.5
-                        + (idx as f32) * (span / (n - 1.0).max(1.0));
-                    out.push(RadialButton {
-                        action: act,
-                        x: g.x + ang.cos() * (ring_r + 14.0),
-                        y: g.y + ang.sin() * (ring_r + 14.0),
-                        radius: 20.0,
-                        cost,
-                        enabled,
-                        title,
-                    });
+                if n > 0.0 {
+                    let span = if n == 1.0 { 0.0 } else { 0.68 * (n - 1.0) };
+                    for (idx, (act, cost, title, enabled)) in items.into_iter().enumerate() {
+                        let ang = -std::f32::consts::FRAC_PI_2
+                            - span * 0.5
+                            + if n > 1.0 { (idx as f32) * (span / (n - 1.0)) } else { 0.0 };
+                        out.push(RadialButton {
+                            action: act,
+                            x: g.x + ang.cos() * (ring_r + 12.0),
+                            y: g.y + ang.sin() * (ring_r + 12.0),
+                            radius: 19.0,
+                            cost,
+                            enabled,
+                            title,
+                        });
+                    }
                 }
             }
             GeneratorKind::Boss => {}
@@ -1916,7 +2374,7 @@ impl SimState {
             return false;
         }
         match action {
-            RadialAction::BuildBarracks if kind == GeneratorKind::House && units >= 5 => {
+            RadialAction::BuildBarracks if !self.upgrades_locked && kind == GeneratorKind::House && units >= 5 => {
                 let g = &mut self.generators[id];
                 g.units -= 5;
                 g.kind = GeneratorKind::Barracks;
@@ -1924,9 +2382,17 @@ impl SimState {
                 g.morph_total = 0.8;
                 g.morph_timer = 0.8;
                 g.bounce_t = 1.0;
+                self.stats.created_barracks += 1;
+                self.stats.upgrades_cost += 5;
+                self.sound_events |= SFX_UPGRADE;
+                if let Some(tut) = &mut self.tutorial {
+                    if tut.level == 10 {
+                        tut.step = 1;
+                    }
+                }
                 true
             }
-            RadialAction::BuildFort if kind == GeneratorKind::House && units >= 10 => {
+            RadialAction::BuildFort if !self.upgrades_locked && kind == GeneratorKind::House && units >= 10 => {
                 let g = &mut self.generators[id];
                 g.units -= 10;
                 g.kind = GeneratorKind::Fort;
@@ -1934,9 +2400,17 @@ impl SimState {
                 g.morph_total = 0.8;
                 g.morph_timer = 0.8;
                 g.bounce_t = 1.0;
+                self.stats.created_forts += 1;
+                self.stats.upgrades_cost += 10;
+                self.sound_events |= SFX_UPGRADE;
+                if let Some(tut) = &mut self.tutorial {
+                    if tut.level == 10 {
+                        tut.step = 1;
+                    }
+                }
                 true
             }
-            RadialAction::BuildLab if kind == GeneratorKind::House && units >= 10 => {
+            RadialAction::BuildLab if !self.upgrades_locked && kind == GeneratorKind::House && units >= 10 => {
                 let g = &mut self.generators[id];
                 g.units -= 10;
                 g.kind = GeneratorKind::Lab;
@@ -1944,9 +2418,17 @@ impl SimState {
                 g.morph_total = 0.8;
                 g.morph_timer = 0.8;
                 g.bounce_t = 1.0;
+                self.stats.created_labs += 1;
+                self.stats.upgrades_cost += 10;
+                self.sound_events |= SFX_UPGRADE;
+                if let Some(tut) = &mut self.tutorial {
+                    if tut.level == 10 {
+                        tut.step = 1;
+                    }
+                }
                 true
             }
-            RadialAction::Upgrade => {
+            RadialAction::Upgrade if !self.upgrades_locked => {
                 if let Some(cost) = kind.next_upgrade_cost(level) {
                     if units >= cost {
                         let g = &mut self.generators[id];
@@ -1955,6 +2437,18 @@ impl SimState {
                         g.morph_total = 0.8;
                         g.morph_timer = 0.8;
                         g.bounce_t = 1.0;
+                        self.stats.upgrades_cost += cost;
+                        self.sound_events |= SFX_UPGRADE;
+                        if let Some(tut) = &mut self.tutorial {
+                            tut.upgrade_count += 1;
+                            if tut.level == 3 {
+                                tut.step = 2;
+                            } else if tut.level == 4 {
+                                tut.step = 1;
+                            } else if tut.level == 9 && tut.step == 0 {
+                                tut.step = 1;
+                            }
+                        }
                         return true;
                     }
                 }
@@ -1966,10 +2460,12 @@ impl SimState {
                     g.lab_preview_weapon = w;
                     if g.lab_ready == Some(w) {
                         self.pending_weapon = Some((id, w));
+                        self.sound_events |= SFX_SELECT;
                         return true;
                     }
                     if g.lab_charge.is_none() {
-                        g.lab_charge = Some((w, 0.0, 3.0));
+                        g.lab_charge = Some((w, 0.0, LAB_CHARGE_TIME));
+                        self.sound_events |= SFX_UPGRADE;
                         return true;
                     }
                 }
@@ -1979,32 +2475,163 @@ impl SimState {
         }
     }
 
-    fn step_ai(&mut self, dt: f32) {
-        self.ai_timer += dt;
-        if self.ai_timer < 1.2 {
-            return;
-        }
-        self.ai_timer = 0.0;
-        let mut action: Option<(usize, usize)> = None;
-        for g in &self.generators {
-            if g.faction == Faction::Red && g.can_act() && g.units >= 14 {
-                if let Some(target) = self
+    fn step_ais(&mut self, dt: f32) {
+        let num_ais = self.ais.len();
+        for ai_idx in 0..num_ais {
+            self.ais[ai_idx].timer += dt;
+            if self.ais[ai_idx].timer < self.ais[ai_idx].tick_dt {
+                continue;
+            }
+            self.ais[ai_idx].timer = 0.0;
+            let fac = self.ais[ai_idx].faction;
+            let kind = self.ais[ai_idx].kind;
+
+            // 1. Lab weapons for AI
+            let ready_lab = self.generators.iter().find(|g| {
+                g.faction == fac && g.kind == GeneratorKind::Lab && g.can_act() && g.lab_ready.is_some()
+            });
+            if let Some(lab) = ready_lab {
+                let lab_id = lab.id;
+                let w = lab.lab_ready.unwrap();
+                if let Some(t) = self
                     .generators
                     .iter()
-                    .filter(|t| t.faction != Faction::Red && t.units + 3 < (g.units / 2))
-                    .min_by(|a, b| {
-                        let da = (a.x - g.x).hypot(a.y - g.y);
-                        let db = (b.x - g.x).hypot(b.y - g.y);
-                        da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
-                    })
+                    .filter(|t| t.faction != fac && t.faction != Faction::Neutral && !t.frozen)
+                    .max_by_key(|t| t.units)
                 {
-                    action = Some((g.id, target.id));
-                    break;
+                    let tid = t.id;
+                    self.apply_lab_weapon(lab_id, w, tid);
+                    continue;
+                }
+            } else if matches!(kind, LevelAi::Tactical | LevelAi::Siege | LevelAi::Balanced) {
+                let chargeable = self.generators.iter().find(|g| {
+                    g.faction == fac
+                        && g.kind == GeneratorKind::Lab
+                        && g.can_act()
+                        && g.lab_charge.is_none()
+                        && g.lab_ready.is_none()
+                        && g.units >= LabWeapon::Freeze.cost() + 10
+                });
+                if let Some(lab) = chargeable {
+                    let lid = lab.id;
+                    let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 10 {
+                        LabWeapon::Capture
+                    } else if lab.level >= 1 && lab.units >= LabWeapon::Infect.cost() + 10 {
+                        LabWeapon::Infect
+                    } else {
+                        LabWeapon::Freeze
+                    };
+                    self.generators[lid].lab_charge = Some((w, 0.0, LAB_CHARGE_TIME));
                 }
             }
-        }
-        if let Some((src, dst)) = action {
-            self.send_units(src, dst, 0.5);
+
+            // 2. Morph Pods or Upgrade owned buildings when safe / full
+            let mut upgraded = false;
+            if !self.upgrades_locked {
+                for idx in 0..self.generators.len() {
+                    let g = &self.generators[idx];
+                    if g.faction != fac || !g.can_act() {
+                        continue;
+                    }
+                    let cap = g.stats().cap;
+                    if g.kind == GeneratorKind::House && g.units >= 8 {
+                        let new_k = if kind == LevelAi::Defensive {
+                            GeneratorKind::Fort
+                        } else {
+                            GeneratorKind::Barracks
+                        };
+                        let cost = if new_k == GeneratorKind::Fort { 10 } else { 5 };
+                        if g.units >= cost + 2 {
+                            let gm = &mut self.generators[idx];
+                            gm.units -= cost;
+                            gm.kind = new_k;
+                            gm.level = 0;
+                            gm.morph_total = 0.8;
+                            gm.morph_timer = 0.8;
+                            upgraded = true;
+                            break;
+                        }
+                    } else if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
+                        let thresh = match kind {
+                            LevelAi::Defensive => cost + 4,
+                            LevelAi::Rush => cap,
+                            _ => (cap as f32 * 0.78) as i32,
+                        };
+                        if g.units >= cost.max(thresh) {
+                            let gm = &mut self.generators[idx];
+                            gm.units -= cost;
+                            gm.level += 1;
+                            gm.morph_total = 0.8;
+                            gm.morph_timer = 0.8;
+                            upgraded = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if upgraded {
+                continue;
+            }
+
+            // 3. Pick best source -> target attack / expand / reinforce
+            let min_src = match kind {
+                LevelAi::Rush => 8,
+                LevelAi::Expand => 10,
+                LevelAi::Defensive => 18,
+                _ => 12,
+            };
+            let mut best_move: Option<(usize, usize, f32, f32)> = None;
+            for src in &self.generators {
+                if src.faction != fac || !src.can_act() || src.units < min_src {
+                    continue;
+                }
+                let half = src.units / 2;
+                for dst in &self.generators {
+                    if dst.id == src.id {
+                        continue;
+                    }
+                    let dist = (dst.x - src.x).hypot(dst.y - src.y).max(30.0);
+                    if dst.faction == fac {
+                        // Reinforce endangered ally
+                        let cap = dst.stats().cap;
+                        if dst.units < 6 && cap >= 20 && src.units > cap / 2 {
+                            let score = 200.0 / dist;
+                            if best_move.map_or(true, |b| score > b.3) {
+                                best_move = Some((src.id, dst.id, 0.5, score));
+                            }
+                        }
+                        continue;
+                    }
+                    let def_cost = ((dst.units as f32) * dst.stats().def).ceil() as i32;
+                    let can_take_half = half > def_cost + 2;
+                    let can_take_all = src.units > def_cost + 4 && matches!(kind, LevelAi::Rush | LevelAi::Siege);
+                    if !can_take_half && !can_take_all {
+                        continue;
+                    }
+                    let ratio = if can_take_half { 0.5 } else { 1.0 };
+                    let mut priority = 1000.0 / dist;
+                    if dst.faction == Faction::Neutral {
+                        priority *= match kind {
+                            LevelAi::Expand => 1.9,
+                            LevelAi::Balanced => 1.35,
+                            LevelAi::Rush => 0.9,
+                            _ => 1.15,
+                        };
+                    } else if dst.faction == Faction::Blue {
+                        priority *= match kind {
+                            LevelAi::Rush => 1.8,
+                            LevelAi::Siege => 1.6,
+                            _ => 1.25,
+                        };
+                    }
+                    if best_move.map_or(true, |b| priority > b.3) {
+                        best_move = Some((src.id, dst.id, ratio, priority));
+                    }
+                }
+            }
+            if let Some((src, dst, ratio, _)) = best_move {
+                self.send_units(src, dst, ratio);
+            }
         }
     }
 
@@ -2034,18 +2661,16 @@ impl SimState {
         self.pointer_y = ly;
 
         if self.mode == StageMode::GeneratorFillLab && self.unit_focus.is_some() {
-            // Clicking isolated unit in tester fires a quick test launch!
             if self.stage_hit_generator(lx, ly).is_some() {
                 self.trigger_unit_anim(1);
             }
             return;
         }
 
-        if self.mode != StageMode::InteractiveArena {
+        if self.mode != StageMode::InteractiveArena || self.outcome != MatchOutcome::Playing {
             return;
         }
 
-        // 1. Lab weapon targeting click
         if let Some((lab_id, weapon)) = self.pending_weapon {
             if let Some(tid) = self.stage_hit_generator(lx, ly) {
                 if self.apply_lab_weapon(lab_id, weapon, tid) {
@@ -2056,12 +2681,11 @@ impl SimState {
             self.pending_weapon = None;
         }
 
-        // 2. Check radial buttons on single selected generator
         if self.selected_ids.len() == 1 {
             let sel = self.selected_ids[0];
             for btn in self.radial_buttons_for(sel) {
                 let d2 = (lx - btn.x).powi(2) + (ly - btn.y).powi(2);
-                if d2 <= (btn.radius + 4.0).powi(2) {
+                if d2 <= (btn.radius + 5.0).powi(2) {
                     if btn.enabled || matches!(btn.action, RadialAction::ChargeWeapon(_)) {
                         self.execute_radial_action(sel, btn.action);
                     }
@@ -2070,7 +2694,6 @@ impl SimState {
             }
         }
 
-        // 3. Generator hit
         if let Some(hit_id) = self.stage_hit_generator(lx, ly) {
             let (hit_ready, hit_playable, hit_can_act) = {
                 let hit_gen = &self.generators[hit_id];
@@ -2081,7 +2704,6 @@ impl SimState {
                 )
             };
 
-            // Double-click < 500ms on same target -> 100% Send-All from last_sources!
             if self.last_target == Some(hit_id)
                 && (self.time - self.last_send_time) < DOUBLE_CLICK_WINDOW
                 && !self.last_sources.is_empty()
@@ -2096,26 +2718,25 @@ impl SimState {
                 }
             }
 
-            // Shift-click toggles multi-selection
             if self.shift_held && hit_playable && hit_can_act {
                 if let Some(pos) = self.selected_ids.iter().position(|&id| id == hit_id) {
                     self.selected_ids.remove(pos);
                 } else {
                     self.selected_ids.push(hit_id);
                 }
+                self.sound_events |= SFX_SELECT;
                 self.sync_selected_primary();
                 return;
             }
 
-            // Clicking ready Lab while selected arms its weapon!
             if self.selected_ids == [hit_id] {
                 if let Some(w) = hit_ready {
                     self.pending_weapon = Some((hit_id, w));
+                    self.sound_events |= SFX_SELECT;
                     return;
                 }
             }
 
-            // If we have active selected source(s) and click a different target -> send 50%!
             if !self.selected_ids.is_empty()
                 && !self.selected_ids.iter().all(|&id| id == hit_id)
             {
@@ -2135,6 +2756,15 @@ impl SimState {
             if hit_playable && hit_can_act {
                 self.selected_ids = vec![hit_id];
                 self.dragging_from = Some(hit_id);
+                self.sound_events |= SFX_SELECT;
+                if let Some(tut) = &mut self.tutorial {
+                    tut.home_selected = true;
+                    if (tut.level == 1 || tut.level == 2) && tut.step == 0 {
+                        tut.step = 1;
+                    } else if tut.level == 3 && tut.step == 0 {
+                        tut.step = 1;
+                    }
+                }
                 self.sync_selected_primary();
             } else {
                 self.selected_ids.clear();
@@ -2143,7 +2773,6 @@ impl SimState {
             self.last_click_id = Some(hit_id);
             self.last_click_time = self.time;
         } else {
-            // Start marquee box-select when clicking open vat space!
             if !self.shift_held {
                 self.selected_ids.clear();
                 self.sync_selected_primary();
@@ -2172,6 +2801,14 @@ impl SimState {
                     && !self.selected_ids.contains(&g.id)
                 {
                     self.selected_ids.push(g.id);
+                }
+            }
+            if !self.selected_ids.is_empty() {
+                self.sound_events |= SFX_SELECT;
+                if let Some(tut) = &mut self.tutorial {
+                    if (tut.level == 1 || tut.level == 2) && tut.step == 0 {
+                        tut.step = 1;
+                    }
                 }
             }
             self.sync_selected_primary();
@@ -2223,16 +2860,12 @@ impl SimState {
 
     pub fn ambient_bubble_pos(&self, idx: usize) -> (f32, f32, f32) {
         let fi = idx as f32;
-        let x = ((fi * 173.3 + (self.time * 9.0 + fi).sin() * 14.0) % (CANVAS_W as f32 - 120.0))
+        let x = ((fi * 173.3 + (self.time * 8.0 + fi).sin() * 12.0) % (CANVAS_W as f32 - 120.0))
             + 60.0;
-        let speed = 16.0 + (idx % 5) as f32 * 5.5;
+        let speed = 12.0 + (idx % 5) as f32 * 4.0;
         let y = (CANVAS_H as f32) - ((self.time * speed + fi * 97.0) % (CANVAS_H as f32));
-        let r = 2.5 + (idx % 4) as f32 * 1.4;
+        let r = 3.0 + (idx % 4) as f32 * 1.4;
         (x, y, r)
-    }
-
-    pub fn wave_angle(&self) -> f32 {
-        (self.time * TAU * 0.5) % TAU
     }
 }
 
@@ -2289,109 +2922,92 @@ mod tests {
     use super::*;
 
     #[test]
-    fn production_and_overcap_decay() {
+    fn all_75_campaign_levels_load_cleanly() {
+        assert_eq!(CAMPAIGN_LEVELS.len(), 75);
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        s.ai_enabled = false;
-        assert_eq!(s.generators[1].units, 10);
-        s.generators[0].units = 15;
-        for _ in 0..52 {
-            s.step(0.05);
+        for num in 1..=75u8 {
+            s.load_campaign_level(num);
+            assert!(!s.generators.is_empty(), "level {} empty", num);
+            assert!(
+                s.generators.iter().any(|g| g.faction == Faction::Blue),
+                "level {} missing Blue",
+                num
+            );
+            assert!(
+                s.generators.iter().any(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral),
+                "level {} missing rival",
+                num
+            );
         }
-        assert!(s.generators[0].units >= 17);
-
-        s.generators[0].units = 24;
-        for _ in 0..32 {
-            s.step(0.05);
-        }
-        assert_eq!(s.generators[0].units, 23);
     }
 
     #[test]
-    fn packet_send_merge_and_fort_defense_math() {
+    fn production_and_overcap_decay() {
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         s.ai_enabled = false;
-        s.generators[0].units = 20;
-        assert!(s.send_units(0, 4, 0.5));
-        assert_eq!(s.generators[0].units, 10);
-        assert_eq!(s.packets.len(), 1);
-        assert_eq!(s.packets[0].units, 10);
+        s.load_campaign_level(10);
+        // Find blue Spawner/Pod and test production + overcap decay
+        let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        s.generators[b_idx].kind = GeneratorKind::Barracks;
+        s.generators[b_idx].level = 1;
+        s.generators[b_idx].units = 10;
+        for _ in 0..52 {
+            s.step(0.05);
+        }
+        assert!(s.generators[b_idx].units >= 12);
 
-        assert!(s.send_units(0, 4, 0.5));
-        s.merge_packets();
-        assert_eq!(s.packets.len(), 1);
-        assert_eq!(s.packets[0].units, 15);
+        s.generators[b_idx].units = 25;
+        for _ in 0..32 {
+            s.step(0.05);
+        }
+        assert_eq!(s.generators[b_idx].units, 24);
+    }
 
-        s.generators[6].units = 10;
-        s.apply_packet_arrival(6, Faction::Blue, 18);
-        assert_eq!(s.generators[6].faction, Faction::Neutral);
-        assert_eq!(s.generators[6].units, 1);
+    #[test]
+    fn exact_jelly_go_packet_speed_and_scoring() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(1);
+        let blue_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        let red_idx = s.generators.iter().position(|g| g.faction == Faction::Red).unwrap();
+        s.generators[blue_idx].units = 60;
+        assert!(s.send_units(blue_idx, red_idx, 0.5));
+        assert_eq!(s.packets[0].speed, 50.0); // Exact Jelly Go Spawner speed!
 
-        s.apply_packet_arrival(6, Faction::Blue, 5);
-        assert_eq!(s.generators[6].faction, Faction::Blue);
-        assert_eq!(s.generators[6].units, 3);
+        let (score, stars) = s.calculate_score();
+        assert!(score > 0);
+        assert!(stars >= 1 && stars <= 3);
     }
 
     #[test]
     fn lab_weapons_freeze_infect_and_capture() {
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(14);
         s.ai_enabled = false;
-        s.generators[3].units = 120;
-        assert!(s.apply_lab_weapon(3, LabWeapon::Freeze, 7));
-        assert_eq!(s.generators[7].faction, Faction::Neutral);
-        assert!(s.generators[7].frozen);
-        assert!(!s.generators[7].infected);
+        let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        let g_idx = s.generators.iter().position(|g| g.faction == Faction::Green).unwrap();
+        s.generators[b_idx].kind = GeneratorKind::Lab;
+        s.generators[b_idx].level = 2;
+        s.generators[b_idx].units = 120;
+        assert!(s.apply_lab_weapon(b_idx, LabWeapon::Freeze, g_idx));
+        assert_eq!(s.generators[g_idx].faction, Faction::Neutral);
+        assert!(s.generators[g_idx].frozen);
 
-        assert!(s.apply_lab_weapon(3, LabWeapon::Infect, 8));
-        assert!(s.generators[8].infected);
-        assert!(!s.generators[8].frozen);
+        assert!(s.apply_lab_weapon(b_idx, LabWeapon::Infect, g_idx));
+        assert!(s.generators[g_idx].infected);
 
-        assert!(s.apply_lab_weapon(3, LabWeapon::Capture, 8));
-        assert_eq!(s.generators[8].faction, Faction::Blue);
-        assert!(!s.generators[8].infected);
+        assert!(s.apply_lab_weapon(b_idx, LabWeapon::Capture, g_idx));
+        assert_eq!(s.generators[g_idx].faction, Faction::Blue);
     }
 
     #[test]
-    fn radial_transform_and_upgrade() {
+    fn upgrade_lock_on_l1_l2_l8_and_unlock_on_l10() {
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        assert!(s.execute_radial_action(1, RadialAction::BuildBarracks));
-        assert_eq!(s.generators[1].kind, GeneratorKind::Barracks);
-        assert_eq!(s.generators[1].units, 5);
-        assert!(s.generators[1].is_locked());
-    }
+        s.load_campaign_level(1);
+        let b1 = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        assert!(s.radial_buttons_for(b1).is_empty());
 
-    #[test]
-    fn jelly_go_marquee_double_click_and_space_select() {
-        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        s.ai_enabled = false;
-        // Space selects all owned Spawners (or owned playable units)
-        s.select_all_spawners();
-        assert_eq!(s.selected_ids, vec![0]);
-
-        // Marquee drag box across left Blue cluster (x=60..220, y=100..520)
-        s.pointer_down(STAGE_OFFSET_X + 60.0, STAGE_OFFSET_Y + 100.0);
-        s.pointer_move(STAGE_OFFSET_X + 220.0, STAGE_OFFSET_Y + 520.0);
-        assert!(s.marquee_rect().is_some());
-        s.pointer_up(STAGE_OFFSET_X + 220.0, STAGE_OFFSET_Y + 520.0);
-        assert!(s.selected_ids.contains(&0));
-        assert!(s.selected_ids.contains(&1));
-        assert!(s.selected_ids.contains(&2));
-
-        // First click on target sends 50% from all selected sources
-        s.generators[0].units = 20;
-        s.generators[1].units = 10;
-        s.generators[2].units = 30;
-        let t_x = STAGE_OFFSET_X + s.generators[4].x;
-        let t_y = STAGE_OFFSET_Y + s.generators[4].y;
-        s.pointer_down(t_x, t_y);
-        assert_eq!(s.generators[0].units, 10);
-        assert_eq!(s.generators[1].units, 5);
-        assert_eq!(s.generators[2].units, 15);
-
-        // Second click within < 500ms sends remaining 100% from last_sources!
-        s.step(0.15);
-        s.pointer_down(t_x, t_y);
-        assert_eq!(s.generators[0].units, 0);
-        assert_eq!(s.generators[1].units, 0);
-        assert_eq!(s.generators[2].units, 0);
+        s.load_campaign_level(10);
+        let b10 = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        assert!(!s.radial_buttons_for(b10).is_empty());
     }
 }

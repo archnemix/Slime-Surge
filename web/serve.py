@@ -13,6 +13,8 @@ class SlimeHandler(http.server.SimpleHTTPRequestHandler):
         ".wasm": "application/wasm",
         ".html": "text/html; charset=utf-8",
         ".js": "application/javascript; charset=utf-8",
+        ".jpg": "image/jpeg",
+        ".png": "image/png",
     }
 
     def translate_path(self, path):
@@ -21,6 +23,8 @@ class SlimeHandler(http.server.SimpleHTTPRequestHandler):
             return os.path.join(ROOT, "web", "index.html")
         if clean == "/slime_surge.wasm":
             return os.path.join(ROOT, "ci-out", "web", "slime_surge.wasm")
+        if clean.startswith("/assets/"):
+            return os.path.join(ROOT, clean.lstrip("/"))
         return os.path.join(ROOT, "web", clean.lstrip("/"))
 
     def end_headers(self):

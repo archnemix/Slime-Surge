@@ -3,254 +3,854 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Slime-Surge · Example Level &amp; Unit Animation Tester</title>
+  <title>Slime Surge</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; user-select: none; }
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: #071117;
-      color: #d9f4fa;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #e9f3ee;
+      color: #1d2c36;
+      font-family: "Trebuchet MS", "Nunito", system-ui, -apple-system, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-    .shell {
-      width: min(1048px, 98vw);
-      padding: 8px 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      align-items: center;
+    .stage-frame {
+      position: relative;
+      width: min(1024px, 98vw);
+      aspect-ratio: 1024 / 640;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #2b3c48;
+      box-shadow: 0 18px 46px rgba(26, 44, 58, 0.22);
+      background: #d8ece0;
     }
-    .bar {
-      width: 100%;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: rgba(13, 32, 44, 0.92);
-      border: 1px solid rgba(110, 210, 232, 0.28);
-      border-radius: 10px;
-      padding: 6px 10px;
-    }
-    .tester-bar {
+    .screen {
+      position: absolute;
+      inset: 0;
       display: none;
-      width: 100%;
-      flex-direction: column;
-      gap: 6px;
-      background: rgba(11, 28, 39, 0.94);
-      border: 1px solid rgba(116, 224, 245, 0.34);
-      border-radius: 10px;
-      padding: 7px 10px;
     }
-    .tester-bar.visible { display: flex; }
-    .tester-row {
-      display: flex;
-      flex-wrap: wrap;
+    .screen.active { display: flex; }
+
+    /* ---- Main Menu ---- */
+    #screen-menu {
+      background: url('/assets/ui/hero_menu.jpg') center / cover no-repeat;
+      flex-direction: column;
       align-items: center;
       justify-content: space-between;
+      padding: 20px 26px 26px;
+    }
+    .menu-top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
       gap: 8px;
     }
-    .group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px;
-    }
-    .lbl {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #7cc9db;
-      margin-right: 3px;
-    }
-    button {
-      appearance: none;
-      border: 1px solid rgba(120, 218, 240, 0.32);
-      background: rgba(22, 54, 70, 0.92);
-      color: #daf6fc;
-      border-radius: 7px;
-      padding: 4px 9px;
-      font-size: 12px;
-      font-weight: 600;
+    .pill-btn {
+      border: 2px solid #223542;
+      background: rgba(255, 255, 255, 0.90);
+      color: #1c3140;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      box-shadow: 0 3px 0 rgba(34, 53, 66, 0.35);
+      transition: transform 0.08s, background 0.12s;
     }
-    button:hover { background: rgba(36, 86, 112, 0.96); border-color: #7ee8ff; }
-    button:active { transform: translateY(1px); }
-    button.active {
-      background: linear-gradient(180deg, #27a9de, #116da0);
-      border-color: #9bf1ff;
+    .pill-btn:hover { background: #ffffff; transform: translateY(-1px); }
+    .pill-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(34, 53, 66, 0.35); }
+    .pill-btn.on { background: #dff4ff; border-color: #1672c6; color: #0b4a8a; }
+
+    .logo-wrap {
+      margin-top: -12px;
+      margin-left: 160px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .logo-title {
+      font-size: clamp(38px, 6.4vw, 66px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1.02;
       color: #ffffff;
+      -webkit-text-stroke: 3px #163954;
+      text-shadow: 0 6px 0 #163954, 0 12px 24px rgba(14, 38, 56, 0.30);
     }
-    button.anim-btn {
-      background: rgba(24, 68, 76, 0.95);
-      border-color: rgba(125, 244, 198, 0.42);
+    .logo-title span.blue { color: #5cc8ff; }
+    .logo-title span.lime { color: #b7f55a; }
+    .logo-sub {
+      margin-top: 6px;
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid #1b3a50;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1b3a50;
+      letter-spacing: 0.08em;
     }
-    button.anim-btn:hover { background: rgba(34, 102, 108, 0.98); border-color: #94ffdb; }
-    .canvas-wrap {
+    .menu-bottom {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .start-btn {
+      border: 3px solid #15344d;
+      background: linear-gradient(180deg, #4db4ff 0%, #1b73d8 100%);
+      color: #ffffff;
+      font-size: clamp(20px, 2.8vw, 28px);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      padding: 13px 46px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 6px 0 #123352, 0 12px 24px rgba(0, 0, 0, 0.28);
+      transition: transform 0.1s;
+    }
+    .start-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .start-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #123352; }
+
+    /* ---- Level Select ---- */
+    #screen-levels {
+      background: linear-gradient(180deg, #eff8f2 0%, #d8ecdf 100%);
+      flex-direction: column;
+      padding: 16px 22px;
+      gap: 12px;
+    }
+    .ls-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ls-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 2px solid #29404f;
+      background: rgba(255, 255, 255, 0.78);
+      color: #213745;
+      border-radius: 12px;
+      padding: 6px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #2383e8;
+      color: #ffffff;
+      border-color: #134478;
+      box-shadow: 0 3px 0 #134478;
+    }
+    .ls-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .meta-pill {
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #2b4252;
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+    .ls-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .lvl-card {
       position: relative;
-      width: 100%;
-      max-width: 1024px;
-      aspect-ratio: 1024 / 640;
+      border: 2.5px solid #2a3e4d;
       border-radius: 12px;
       overflow: hidden;
-      border: 2px solid rgba(116, 216, 238, 0.35);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
-      background: #0a1821;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 0 rgba(36, 56, 70, 0.25);
+      transition: transform 0.1s, border-color 0.12s;
     }
-    canvas {
+    .lvl-card:hover { transform: translateY(-2px); border-color: #1778de; }
+    .lvl-card.locked { opacity: 0.62; cursor: pointer; filter: grayscale(0.45); }
+    .lvl-card canvas {
+      width: 100%;
+      flex: 1;
+      display: block;
+    }
+    .lvl-num {
+      position: absolute;
+      top: 5px;
+      left: 7px;
+      background: rgba(24, 38, 50, 0.84);
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .lvl-boss-tag {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      background: #d92b3a;
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .lvl-stars {
+      height: 22px;
+      background: rgba(245, 250, 248, 0.94);
+      border-top: 1.5px solid rgba(40, 60, 74, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+    .star-on { color: #f6b418; text-shadow: 0 1px 0 #986100; }
+    .star-off { color: #c4cfd6; }
+    .ls-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ---- Game Screen ---- */
+    #screen-game {
+      background: #d4e8db;
+    }
+    #game-canvas {
       width: 100%;
       height: 100%;
       display: block;
       cursor: pointer;
       touch-action: none;
     }
-    .foot {
-      width: 100%;
+    .game-corner-bar {
+      position: absolute;
+      top: 11px;
+      right: 98px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: #94cedb;
-      padding: 0 4px;
+      gap: 6px;
+      z-index: 4;
     }
-    input[type="range"] { accent-color: #36c9f5; cursor: pointer; vertical-align: middle; }
-    #status { font-variant-numeric: tabular-nums; color: #79e5ff; font-weight: 700; }
+    .mini-icon-btn {
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      background: rgba(24, 38, 50, 0.80);
+      color: #ffffff;
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mini-icon-btn:hover { background: rgba(34, 58, 78, 0.96); }
+
+    /* ---- Sandbox Bar (only visible inside Unit Lab) ---- */
+    .lab-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(24, 38, 50, 0.90);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      padding: 6px 10px;
+      z-index: 5;
+      width: 94%;
+    }
+    .lab-bar.visible { display: flex; }
+
+    /* ---- Modals ---- */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 30, 40, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(440px, 90%);
+      background: #f6fbf8;
+      border: 3px solid #223544;
+      border-radius: 18px;
+      padding: 20px 24px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .modal-card.wide {
+      width: min(760px, 92%);
+      max-height: 86%;
+      overflow-y: auto;
+      text-align: left;
+    }
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 900;
+      color: #163750;
+    }
+    .big-stars {
+      font-size: 38px;
+      margin: 8px 0 12px;
+      letter-spacing: 6px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .hat-grid, .ach-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .item-tile {
+      border: 2px solid #2a3e4d;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .item-tile.unlocked { border-color: #1d9a48; background: #eefbf2; }
+    .item-tile.equipped { border-color: #1875d8; background: #e3f2ff; }
+    .foot-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #46606e;
+      font-weight: 700;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="bar">
-      <div class="group" id="modes">
-        <span class="lbl">View</span>
-        <button data-mode="0" class="active">Example Level</button>
-        <button data-mode="1">Unit &amp; Anim Lab</button>
-        <button data-mode="2">Factions &amp; Boss</button>
-        <button data-mode="3">Menu</button>
-        <button data-mode="4">Victory</button>
+  <div class="stage-frame">
+    <!-- 1. MAIN MENU -->
+    <div id="screen-menu" class="screen active">
+      <div class="menu-top-bar">
+        <button id="btn-sound" class="pill-btn on">Sound: On</button>
+        <button id="btn-music" class="pill-btn">Music: Off</button>
+        <button id="btn-wardrobe" class="pill-btn">Hats &amp; Badges</button>
+        <button id="btn-unit-lab" class="pill-btn">Unit Lab</button>
       </div>
-      <div class="group" id="themes">
-        <span class="lbl">Shade</span>
-        <button data-theme="0" class="active">Easy Emerald</button>
-        <button data-theme="1">Easy Aqua</button>
-        <button data-theme="2">Mid Sea</button>
-        <button data-theme="3">Hard Violet</button>
-        <button data-theme="4">Hard Red</button>
+      <div class="logo-wrap">
+        <div class="logo-title"><span class="blue">SLIME</span> <span class="lime">SURGE</span></div>
+        <div class="logo-sub">75-LEVEL TACTICAL JELLY CAMPAIGN</div>
       </div>
-      <div class="group" id="bgs">
-        <span class="lbl">Bg</span>
-        <button data-bg="0" class="active">Vat 1</button>
-        <button data-bg="1">Vat 2</button>
-      </div>
-      <div class="group">
-        <button id="pause-btn">Pause</button>
-        <button id="speed-btn">1x</button>
-        <button id="reset-btn">Reset</button>
+      <div class="menu-bottom">
+        <button id="btn-play" class="start-btn">START</button>
       </div>
     </div>
 
-    <div class="tester-bar" id="tester-bar">
-      <div class="tester-row">
-        <div class="group" id="unit-focus">
-          <span class="lbl">Unit</span>
-          <button data-focus="-1" class="active">All Matrix</button>
-          <button data-focus="0">Pod</button>
-          <button data-focus="1">Spawner</button>
-          <button data-focus="2">Fort</button>
-          <button data-focus="3">Lab</button>
-          <button data-focus="4">Boss</button>
+    <!-- 2. 5-PAGE LEVEL SELECT -->
+    <div id="screen-levels" class="screen">
+      <div class="ls-header">
+        <div class="ls-tabs" id="chapter-tabs">
+          <button class="tab-btn active" data-ch="0">Easy 1-15</button>
+          <button class="tab-btn" data-ch="1">Normal 16-30</button>
+          <button class="tab-btn" data-ch="2">Hard 31-45</button>
+          <button class="tab-btn" data-ch="3">Crazy 46-60</button>
+          <button class="tab-btn" data-ch="4">Insane 61-75</button>
         </div>
-        <div class="group" id="tester-faction">
-          <span class="lbl">Team</span>
-          <button data-fac="0" class="active">Blue</button>
-          <button data-fac="2">Red</button>
-          <button data-fac="3">Green</button>
-          <button data-fac="4">Amber</button>
-          <button data-fac="5">Obsidian</button>
-          <button data-fac="1">Neutral</button>
-        </div>
-        <div class="group" id="tester-level">
-          <span class="lbl">Tier</span>
-          <button data-lvl="0">L0</button>
-          <button data-lvl="1">L1</button>
-          <button data-lvl="2" class="active">L2</button>
-          <button data-lvl="3">L3</button>
-          <button data-lvl="4">L4</button>
+        <div class="ls-meta">
+          <span class="meta-pill" id="stars-total">&#9733; 0 / 225</span>
+          <span class="meta-pill" id="skips-total">Skips: 5</span>
         </div>
       </div>
-      <div class="tester-row">
-        <div class="group" id="tester-weapon">
-          <span class="lbl">Lab Fumes</span>
-          <button data-w="0" class="active">Cryo</button>
-          <button data-w="1">Toxic</button>
-          <button data-w="2">Surge</button>
+      <div class="ls-grid" id="level-grid"></div>
+      <div class="ls-footer">
+        <div style="display:flex;gap:8px;">
+          <button id="btn-ls-back" class="pill-btn">Back</button>
+          <button id="btn-ls-hats" class="pill-btn">Hats &amp; Badges</button>
         </div>
-        <div class="group">
-          <span class="lbl">Fill</span>
-          <input id="fill-slider" type="range" min="0" max="150" value="72" />
-          <span id="fill-val" style="min-width:34px;font-weight:700;">72%</span>
-          <button id="fill-auto" style="padding:3px 7px;font-size:11px;">Preset Mix</button>
-        </div>
-        <div class="group" id="anim-triggers">
-          <span class="lbl">Anims</span>
-          <button class="anim-btn" data-anim="1">Launch Surge</button>
-          <button class="anim-btn" data-anim="2">Fort Bolt</button>
-          <button class="anim-btn" data-anim="3">Lab Fumes</button>
-          <button class="anim-btn" data-anim="4">Upgrade</button>
-          <button class="anim-btn" data-anim="5">Capture</button>
-          <button class="anim-btn" data-anim="6">Freeze/Infect</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btn-unlock-all" class="pill-btn">Unlock All 75</button>
         </div>
       </div>
     </div>
 
-    <div class="canvas-wrap">
-      <canvas id="screen" width="1024" height="640"></canvas>
+    <!-- 3. GAMEPLAY CANVAS -->
+    <div id="screen-game" class="screen">
+      <canvas id="game-canvas" width="1024" height="640"></canvas>
+      <div class="game-corner-bar">
+        <button id="g-pause" class="mini-icon-btn">Pause</button>
+        <button id="g-speed" class="mini-icon-btn">1x</button>
+        <button id="g-restart" class="mini-icon-btn">Restart</button>
+        <button id="g-levels" class="mini-icon-btn">Levels</button>
+      </div>
+      <div id="lab-bar" class="lab-bar">
+        <button class="mini-icon-btn" data-lab-focus="-1">Matrix</button>
+        <button class="mini-icon-btn" data-lab-focus="0">Pod</button>
+        <button class="mini-icon-btn" data-lab-focus="1">Spawner</button>
+        <button class="mini-icon-btn" data-lab-focus="2">Fort</button>
+        <button class="mini-icon-btn" data-lab-focus="3">Lab</button>
+        <button class="mini-icon-btn" data-lab-focus="4">Boss</button>
+        <button class="mini-icon-btn" data-lab-fac="0">Blue</button>
+        <button class="mini-icon-btn" data-lab-fac="2">Red</button>
+        <button class="mini-icon-btn" data-lab-fac="3">Green</button>
+        <button class="mini-icon-btn" data-lab-fac="4">Amber</button>
+        <button class="mini-icon-btn" data-lab-fac="5">Obsidian</button>
+        <button class="mini-icon-btn" data-lab-lvl="next">Tier +</button>
+        <button class="mini-icon-btn" data-lab-anim="1">Send</button>
+        <button class="mini-icon-btn" data-lab-anim="2">Bolt</button>
+        <button class="mini-icon-btn" data-lab-anim="3">Lab FX</button>
+        <button class="mini-icon-btn" data-lab-anim="4">Morph</button>
+      </div>
     </div>
 
-    <div class="foot">
-      <span id="hint">Click/Drag unit &rarr; target = 50% | Dbl-Click &lt;0.5s = 100% | Empty Drag = Marquee | Space = All Spawners</span>
-      <span id="status">Loading WASM...</span>
+    <!-- 4. RESULT MODAL (VICTORY / DEFEAT / SKIP) -->
+    <div id="modal-result" class="modal-backdrop">
+      <div class="modal-card">
+        <h2 id="res-title" class="modal-title">Level Complete!</h2>
+        <div id="res-stars" class="big-stars">&#9733;&#9733;&#9733;</div>
+        <div id="res-info" style="font-size:14px;font-weight:700;color:#355162;"></div>
+        <div class="modal-actions">
+          <button id="res-next" class="pill-btn on">Next Level</button>
+          <button id="res-retry" class="pill-btn">Replay</button>
+          <button id="res-skip" class="pill-btn">Skip Level</button>
+          <button id="res-levels" class="pill-btn">Level Select</button>
+        </div>
+      </div>
     </div>
+
+    <!-- 5. HATS & ACHIEVEMENTS MODAL -->
+    <div id="modal-meta" class="modal-backdrop">
+      <div class="modal-card wide">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 class="modal-title" style="margin:0;">Hats &amp; Achievements</h2>
+          <button id="meta-close" class="pill-btn">Close</button>
+        </div>
+        <h3 style="margin:12px 0 4px;font-size:15px;">Wearable Slime Hats (16)</h3>
+        <div id="hat-grid" class="hat-grid"></div>
+        <h3 style="margin:16px 0 4px;font-size:15px;">Achievements (18)</h3>
+        <div id="ach-grid" class="ach-grid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot-note">
+    Click or Drag: Send 50% &middot; Double-Click Target: Send 100% &middot; Drag Empty Ground / Spacebar: Multi-Select &middot; P: Pause &middot; R: Restart
   </div>
 
   <script>
     (async function () {
-      const canvas = document.getElementById('screen');
-      const ctx = canvas.getContext('2d', { alpha: false });
-      const statusEl = document.getElementById('status');
-      const testerBar = document.getElementById('tester-bar');
-      const fillSlider = document.getElementById('fill-slider');
-      const fillVal = document.getElementById('fill-val');
+      const HATS = [
+        "No Hat", "Royal Crown", "Wizard Hat", "Golden Halo",
+        "Top Hat", "Cozy Beanie", "Viking Crest", "Sprout Leaf",
+        "Ribbon Bow", "Party Cone", "Headphones", "Star Crest",
+        "Knight Crest", "Emerald Gem", "Sunburst", "Master Crown", "Champion Star"
+      ];
+      const ACHS = [
+        { id: "bonuses", name: "Bonus Hunter", desc: "Pick up 3 arena bonuses", max: 3 },
+        { id: "barracks", name: "Spawner Builder", desc: "Create 30 Spawners", max: 30 },
+        { id: "forts", name: "Fortress Maker", desc: "Create 5 Forts", max: 5 },
+        { id: "labs", name: "Mad Scientist", desc: "Create 10 Labs", max: 10 },
+        { id: "neutral", name: "Pioneer", desc: "Capture 70 neutral jellies", max: 70 },
+        { id: "captured", name: "Conqueror", desc: "Capture 300 jellies total", max: 300 },
+        { id: "freezes", name: "Cryo Master", desc: "Freeze 10 buildings", max: 10 },
+        { id: "captures", name: "Lab Surge", desc: "Capture 20 buildings via Lab", max: 20 },
+        { id: "infects", name: "Biohazard", desc: "Infect 15 buildings", max: 15 },
+        { id: "produced", name: "Jelly Factory", desc: "Produce 30,000 jellies", max: 30000 },
+        { id: "fort_kills", name: "Sharp Shooter", desc: "Shoot down 1,000 jellies", max: 1000 },
+        { id: "upgrades", name: "Investor", desc: "Spend 5,000 jellies upgrading", max: 5000 },
+        { id: "max_b", name: "Elite Economy", desc: "Hold 5 maxed Spawners in one level", max: 5 },
+        { id: "max_f", name: "Iron Bastion", desc: "Hold 3 maxed Forts in one level", max: 3 },
+        { id: "max_l", name: "Research Hub", desc: "Hold 2 maxed Labs in one level", max: 2 },
+        { id: "lvl10", name: "Graduate", desc: "Complete Level 10", max: 1 },
+        { id: "lvl45", name: "Boss Slayer", desc: "Defeat the Red Boss (Level 45)", max: 1 },
+        { id: "lvl75", name: "Grand Champion", desc: "Defeat the Final Boss (Level 75)", max: 1 }
+      ];
+
+      const SAVE_KEY = "slime_surge_save_v1";
+      let save = {
+        unlocked: 1,
+        unlockAll: false,
+        skipsLeft: 5,
+        stars: {},
+        scores: {},
+        skipped: {},
+        hat: 0,
+        sound: true,
+        music: false,
+        totals: { bonuses:0, barracks:0, forts:0, labs:0, neutral:0, captured:0, freezes:0, captures:0, infects:0, produced:0, fort_kills:0, upgrades:0, max_b:0, max_f:0, max_l:0, lvl10:0, lvl45:0, lvl75:0 }
+      };
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) save = { ...save, ...JSON.parse(raw), totals: { ...save.totals, ...(JSON.parse(raw).totals || {}) } };
+      } catch (_) {}
+      function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+      // Lightweight WebAudio Synthesizer (bubble plops, chimes, optional calm music pad)
+      let actx = null;
+      let musicTimer = null;
+      function ensureAudio() {
+        if (!actx && (save.sound || save.music)) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          if (C) actx = new C();
+        }
+        if (actx && actx.state === 'suspended') actx.resume();
+      }
+      function playTone(freq, dur, type = 'sine', vol = 0.08, slide = 1.0) {
+        if (!save.sound) return;
+        ensureAudio();
+        if (!actx) return;
+        const t0 = actx.currentTime;
+        const osc = actx.createOscillator();
+        const g = actx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (slide !== 1.0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t0 + dur);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(g); g.connect(actx.destination);
+        osc.start(t0); osc.stop(t0 + dur);
+      }
+      function handleSoundEvents(mask) {
+        if (!mask || !save.sound) return;
+        if (mask & (1 << 8)) playTone(520, 0.05, 'sine', 0.05, 1.15);
+        if (mask & (1 << 0)) playTone(320, 0.11, 'sine', 0.07, 1.5);
+        if (mask & (1 << 1)) { playTone(440, 0.14, 'triangle', 0.09, 1.25); setTimeout(() => playTone(660, 0.16, 'sine', 0.07, 1.0), 60); }
+        if (mask & (1 << 2)) playTone(587, 0.16, 'triangle', 0.08, 1.35);
+        if (mask & (1 << 3)) playTone(760, 0.06, 'sine', 0.04, 0.65);
+        if (mask & (1 << 4)) playTone(260, 0.24, 'triangle', 0.09, 1.7);
+        if (mask & (1 << 5)) playTone(659, 0.20, 'sine', 0.09, 1.25);
+        if (mask & (1 << 6)) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.09), i * 85)); }
+        if (mask & (1 << 7)) { [392, 349, 293].forEach((f, i) => setTimeout(() => playTone(f, 0.25, 'sine', 0.08), i * 120)); }
+      }
+      function updateMusicLoop() {
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        if (!save.music) return;
+        const notes = [261.6, 329.6, 392.0, 493.9, 392.0, 329.6, 293.7, 392.0];
+        let step = 0;
+        musicTimer = setInterval(() => {
+          if (!save.music) return;
+          ensureAudio();
+          if (!actx) return;
+          const t0 = actx.currentTime;
+          const osc = actx.createOscillator();
+          const g = actx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(notes[step % notes.length], t0);
+          g.gain.setValueAtTime(0.025, t0);
+          g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.85);
+          osc.connect(g); g.connect(actx.destination);
+          osc.start(t0); osc.stop(t0 + 0.88);
+          step++;
+        }, 720);
+      }
 
       const resp = await fetch('./slime_surge.wasm?v=' + Date.now());
       const bytes = await resp.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes, {});
       const api = instance.exports;
-
       const W = api.wasm_width();
       const H = api.wasm_height();
-      canvas.width = W;
-      canvas.height = H;
       api.wasm_init();
+      api.wasm_set_hat(save.hat);
 
-      let currentMode = 0;
+      const screens = {
+        menu: document.getElementById('screen-menu'),
+        levels: document.getElementById('screen-levels'),
+        game: document.getElementById('screen-game')
+      };
+      let activeView = 'menu';
+      let currentChapter = 0;
+      let isLabMode = false;
       let paused = false;
       let speedIdx = 0;
       const speeds = [1.0, 2.0, 0.5];
-      let lastTs = performance.now();
-      let fpsFrames = 0;
-      let fpsAccum = 0;
-      let renderMsSum = 0;
+      let outcomeShown = 0;
+      let matchStatsSnap = null;
+      let labFocus = -1, labFac = 0, labLvl = 1;
 
+      function showScreen(name) {
+        activeView = name;
+        Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
+        if (name === 'levels') renderLevelGrid();
+      }
+
+      function renderLevelGrid() {
+        const grid = document.getElementById('level-grid');
+        grid.innerHTML = '';
+        let totalStars = 0;
+        for (let i = 1; i <= 75; i++) totalStars += (save.stars[i] || 0);
+        document.getElementById('stars-total').innerHTML = `&#9733; ${totalStars} / 225`;
+        document.getElementById('skips-total').textContent = `Skips: ${save.skipsLeft}`;
+
+        const start = currentChapter * 15 + 1;
+        for (let n = start; n < start + 15; n++) {
+          const isUnlocked = save.unlockAll || n <= save.unlocked || Boolean(save.skipped[n]);
+          const card = document.createElement('div');
+          card.className = 'lvl-card' + (isUnlocked ? '' : ' locked');
+
+          const tc = document.createElement('canvas');
+          tc.width = 160; tc.height = 96;
+          const tctx = tc.getContext('2d');
+          const ptr = api.wasm_render_thumb(n, 160, 96);
+          const mem = new Uint8ClampedArray(api.memory.buffer, ptr, 160 * 96 * 4);
+          tctx.putImageData(new ImageData(mem, 160, 96), 0, 0);
+          card.appendChild(tc);
+
+          const num = document.createElement('div');
+          num.className = 'lvl-num';
+          num.textContent = n;
+          card.appendChild(num);
+
+          if (n === 45 || n === 75) {
+            const b = document.createElement('div');
+            b.className = 'lvl-boss-tag';
+            b.textContent = 'BOSS';
+            card.appendChild(b);
+          }
+
+          const starsRow = document.createElement('div');
+          starsRow.className = 'lvl-stars';
+          const earned = save.stars[n] || 0;
+          if (!isUnlocked) {
+            starsRow.innerHTML = `<span style="font-size:11px;color:#556b7a;font-weight:800;">LOCKED</span>`;
+          } else {
+            for (let s = 1; s <= 3; s++) {
+              const sp = document.createElement('span');
+              sp.className = s <= earned ? 'star-on' : 'star-off';
+              sp.innerHTML = '&#9733;';
+              starsRow.appendChild(sp);
+            }
+          }
+          card.appendChild(starsRow);
+
+          card.addEventListener('click', () => {
+            if (!isUnlocked) {
+              if (n !== 45 && n !== 75 && save.skipsLeft > 0 && confirm(`Skip to Level ${n}? (${save.skipsLeft} skips remaining)`)) {
+                save.skipsLeft--;
+                save.skipped[n] = true;
+                save.unlocked = Math.max(save.unlocked, n);
+                persist();
+              } else {
+                return;
+              }
+            }
+            launchLevel(n);
+          });
+          grid.appendChild(card);
+        }
+      }
+
+      function launchLevel(n) {
+        isLabMode = false;
+        paused = false;
+        outcomeShown = 0;
+        document.getElementById('modal-result').classList.remove('open');
+        document.getElementById('lab-bar').classList.remove('visible');
+        document.getElementById('g-pause').textContent = 'Pause';
+        api.wasm_set_hat(save.hat);
+        api.wasm_load_level(n);
+        snapshotPrevStats();
+        showScreen('game');
+      }
+
+      function snapshotPrevStats() {
+        matchStatsSnap = {
+          bonuses: 0, barracks: 0, forts: 0, labs: 0, neutral: 0, captured: 0,
+          freezes: 0, captures: 0, infects: 0, produced: 0, fort_kills: 0, upgrades: 0
+        };
+      }
+
+      function syncAchievementsAfterMatch(won, lvl) {
+        const cur = {
+          bonuses: api.wasm_stat_bonuses_picked(),
+          barracks: api.wasm_stat_created_barracks(),
+          forts: api.wasm_stat_created_forts(),
+          labs: api.wasm_stat_created_labs(),
+          neutral: api.wasm_stat_captured_neutral(),
+          captured: api.wasm_stat_captured_total(),
+          freezes: api.wasm_stat_lab_freezes(),
+          captures: api.wasm_stat_lab_captures(),
+          infects: api.wasm_stat_lab_infects(),
+          produced: api.wasm_stat_jellies_produced(),
+          fort_kills: api.wasm_stat_killed_fort(),
+          upgrades: api.wasm_stat_upgrades_cost()
+        };
+        for (const k of Object.keys(cur)) {
+          save.totals[k] = (save.totals[k] || 0) + cur[k];
+        }
+        save.totals.max_b = Math.max(save.totals.max_b || 0, api.wasm_maxed_barracks());
+        save.totals.max_f = Math.max(save.totals.max_f || 0, api.wasm_maxed_forts());
+        save.totals.max_l = Math.max(save.totals.max_l || 0, api.wasm_maxed_labs());
+        if (won) {
+          if (lvl >= 10) save.totals.lvl10 = 1;
+          if (lvl === 45) save.totals.lvl45 = 1;
+          if (lvl === 75) save.totals.lvl75 = 1;
+        }
+        persist();
+      }
+
+      function openMetaModal() {
+        const unlockedCount = ACHS.filter(a => (save.totals[a.id] || 0) >= a.max).length + 2; // 2 starter hats free!
+        const hg = document.getElementById('hat-grid');
+        hg.innerHTML = '';
+        HATS.forEach((nm, idx) => {
+          const unlocked = idx <= unlockedCount || save.unlockAll;
+          const tile = document.createElement('div');
+          tile.className = 'item-tile' + (save.hat === idx ? ' equipped' : unlocked ? ' unlocked' : '');
+          tile.style.cursor = unlocked ? 'pointer' : 'default';
+          tile.innerHTML = `<strong>${nm}</strong><br><span style="color:#526b7a">${save.hat === idx ? 'Equipped' : unlocked ? 'Click to wear' : `Unlock ${Math.max(1, idx - 2)} badge(s)`}</span>`;
+          if (unlocked) {
+            tile.addEventListener('click', () => {
+              save.hat = idx;
+              api.wasm_set_hat(idx);
+              persist();
+              openMetaModal();
+            });
+          }
+          hg.appendChild(tile);
+        });
+
+        const ag = document.getElementById('ach-grid');
+        ag.innerHTML = '';
+        ACHS.forEach(a => {
+          const val = Math.min(a.max, save.totals[a.id] || 0);
+          const done = val >= a.max;
+          const tile = document.createElement('div');
+          tile.className = 'item-tile' + (done ? ' unlocked' : '');
+          tile.innerHTML = `<strong>${a.name}</strong> (${val}/${a.max})<br><span style="color:#4d6574">${a.desc}</span>`;
+          ag.appendChild(tile);
+        });
+        document.getElementById('modal-meta').classList.add('open');
+      }
+
+      // Wire Menu & Level Select controls
+      document.getElementById('btn-play').addEventListener('click', () => showScreen('levels'));
+      document.getElementById('btn-ls-back').addEventListener('click', () => showScreen('menu'));
+      document.getElementById('btn-wardrobe').addEventListener('click', openMetaModal);
+      document.getElementById('btn-ls-hats').addEventListener('click', openMetaModal);
+      document.getElementById('meta-close').addEventListener('click', () => document.getElementById('modal-meta').classList.remove('open'));
+      document.getElementById('btn-unlock-all').addEventListener('click', () => {
+        save.unlockAll = !save.unlockAll;
+        persist();
+        renderLevelGrid();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        save.sound = !save.sound;
+        e.target.textContent = `Sound: ${save.sound ? 'On' : 'Off'}`;
+        e.target.classList.toggle('on', save.sound);
+        persist();
+      });
+      document.getElementById('btn-music').addEventListener('click', (e) => {
+        save.music = !save.music;
+        e.target.textContent = `Music: ${save.music ? 'On' : 'Off'}`;
+        e.target.classList.toggle('on', save.music);
+        persist();
+        updateMusicLoop();
+      });
+      document.getElementById('btn-sound').textContent = `Sound: ${save.sound ? 'On' : 'Off'}`;
+      document.getElementById('btn-sound').classList.toggle('on', save.sound);
+      document.getElementById('btn-music').textContent = `Music: ${save.music ? 'On' : 'Off'}`;
+      document.getElementById('btn-music').classList.toggle('on', save.music);
+
+      document.getElementById('btn-unit-lab').addEventListener('click', () => {
+        isLabMode = true;
+        api.wasm_set_mode(1);
+        document.getElementById('lab-bar').classList.add('visible');
+        showScreen('game');
+      });
+
+      document.querySelectorAll('#chapter-tabs button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#chapter-tabs button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentChapter = Number(btn.dataset.ch);
+          renderLevelGrid();
+        });
+      });
+
+      document.querySelectorAll('[data-lab-focus]').forEach(b => b.addEventListener('click', () => {
+        labFocus = Number(b.dataset.labFocus);
+        api.wasm_set_unit_focus(labFocus);
+      }));
+      document.querySelectorAll('[data-lab-fac]').forEach(b => b.addEventListener('click', () => {
+        labFac = Number(b.dataset.labFac);
+        api.wasm_set_tester_faction(labFac);
+      }));
+      document.querySelector('[data-lab-lvl]').addEventListener('click', () => {
+        labLvl = (labLvl + 1) % 5;
+        api.wasm_set_tester_level(labLvl);
+      });
+      document.querySelectorAll('[data-lab-anim]').forEach(b => b.addEventListener('click', () => {
+        api.wasm_trigger_anim(Number(b.dataset.labAnim));
+      }));
+
+      // Game Corner Controls
+      document.getElementById('g-pause').addEventListener('click', (e) => {
+        paused = !paused;
+        api.wasm_set_paused(paused ? 1 : 0);
+        e.target.textContent = paused ? 'Resume' : 'Pause';
+      });
+      document.getElementById('g-speed').addEventListener('click', (e) => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        api.wasm_set_speed(speeds[speedIdx]);
+        e.target.textContent = speeds[speedIdx] + 'x';
+      });
+      document.getElementById('g-restart').addEventListener('click', () => {
+        if (isLabMode) api.wasm_set_mode(1);
+        else launchLevel(api.wasm_current_level());
+      });
+      document.getElementById('g-levels').addEventListener('click', () => {
+        document.getElementById('modal-result').classList.remove('open');
+        showScreen('levels');
+      });
+
+      // Result modal buttons
+      document.getElementById('res-next').addEventListener('click', () => {
+        const cur = api.wasm_current_level();
+        if (cur < 75) launchLevel(cur + 1);
+        else showScreen('levels');
+      });
+      document.getElementById('res-retry').addEventListener('click', () => launchLevel(api.wasm_current_level()));
+      document.getElementById('res-levels').addEventListener('click', () => {
+        document.getElementById('modal-result').classList.remove('open');
+        showScreen('levels');
+      });
+      document.getElementById('res-skip').addEventListener('click', () => {
+        const cur = api.wasm_current_level();
+        if (cur !== 45 && cur !== 75 && save.skipsLeft > 0) {
+          save.skipsLeft--;
+          save.skipped[cur] = true;
+          save.unlocked = Math.max(save.unlocked, Math.min(75, cur + 1));
+          persist();
+          if (cur < 75) launchLevel(cur + 1);
+        }
+      });
+
+      // Canvas Input
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
       function toCanvasCoords(ev) {
         const rect = canvas.getBoundingClientRect();
         return [
@@ -258,12 +858,12 @@
           ((ev.clientY - rect.top) / rect.height) * H
         ];
       }
-
       canvas.addEventListener('pointermove', (ev) => {
         const [x, y] = toCanvasCoords(ev);
         api.wasm_pointer_move(x, y);
       });
       canvas.addEventListener('pointerdown', (ev) => {
+        ensureAudio();
         const [x, y] = toCanvasCoords(ev);
         api.wasm_set_shift(ev.shiftKey ? 1 : 0);
         api.wasm_pointer_down(x, y);
@@ -275,129 +875,54 @@
       });
       window.addEventListener('keydown', (ev) => {
         if (ev.key === 'Shift') api.wasm_set_shift(1);
-        if (ev.code === 'Space') {
-          ev.preventDefault();
-          api.wasm_select_all_spawners();
-        }
+        if (activeView !== 'game') return;
+        if (ev.code === 'Space') { ev.preventDefault(); api.wasm_select_all_spawners(); }
+        if (ev.key === 'p' || ev.key === 'P') document.getElementById('g-pause').click();
+        if (ev.key === 'r' || ev.key === 'R') document.getElementById('g-restart').click();
       });
       window.addEventListener('keyup', (ev) => {
         if (ev.key === 'Shift') api.wasm_set_shift(0);
       });
 
-      function activateGroup(selector, activeBtn) {
-        document.querySelectorAll(selector).forEach(b => b.classList.remove('active'));
-        activeBtn.classList.add('active');
-      }
-
-      document.querySelectorAll('#modes button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#modes button', btn);
-          currentMode = Number(btn.dataset.mode);
-          api.wasm_set_mode(currentMode);
-          testerBar.classList.toggle('visible', currentMode === 1);
-        });
-      });
-
-      document.querySelectorAll('#themes button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#themes button', btn);
-          api.wasm_set_theme(Number(btn.dataset.theme));
-        });
-      });
-
-      document.querySelectorAll('#bgs button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#bgs button', btn);
-          api.wasm_set_backdrop(Number(btn.dataset.bg));
-        });
-      });
-
-      document.querySelectorAll('#unit-focus button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#unit-focus button', btn);
-          api.wasm_set_unit_focus(Number(btn.dataset.focus));
-        });
-      });
-
-      document.querySelectorAll('#tester-faction button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#tester-faction button', btn);
-          api.wasm_set_tester_faction(Number(btn.dataset.fac));
-        });
-      });
-
-      document.querySelectorAll('#tester-level button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#tester-level button', btn);
-          api.wasm_set_tester_level(Number(btn.dataset.lvl));
-        });
-      });
-
-      document.querySelectorAll('#tester-weapon button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activateGroup('#tester-weapon button', btn);
-          api.wasm_set_tester_weapon(Number(btn.dataset.w));
-        });
-      });
-
-      document.querySelectorAll('#anim-triggers button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.wasm_trigger_anim(Number(btn.dataset.anim));
-        });
-      });
-
-      document.getElementById('pause-btn').addEventListener('click', (e) => {
-        paused = !paused;
-        api.wasm_set_paused(paused ? 1 : 0);
-        e.target.textContent = paused ? 'Resume' : 'Pause';
-        e.target.classList.toggle('active', paused);
-      });
-
-      document.getElementById('speed-btn').addEventListener('click', (e) => {
-        speedIdx = (speedIdx + 1) % speeds.length;
-        const spd = speeds[speedIdx];
-        api.wasm_set_speed(spd);
-        e.target.textContent = spd + 'x';
-      });
-
-      document.getElementById('reset-btn').addEventListener('click', () => {
-        api.wasm_set_mode(currentMode);
-      });
-
-      fillSlider.addEventListener('input', () => {
-        const pct = Number(fillSlider.value);
-        fillVal.textContent = pct + '%';
-        api.wasm_set_fill_override(pct / 100.0);
-      });
-
-      document.getElementById('fill-auto').addEventListener('click', () => {
-        api.wasm_set_fill_override(-1.0);
-        api.wasm_set_mode(1);
-        fillVal.textContent = 'Mix';
-      });
-
+      let lastTs = performance.now();
       function frame(ts) {
         const dt = Math.min(50, Math.max(0, ts - lastTs));
         lastTs = ts;
-        api.wasm_tick(dt);
-        const r0 = performance.now();
-        const ptr = api.wasm_render();
-        const r1 = performance.now();
-        renderMsSum += (r1 - r0);
+        if (activeView === 'game') {
+          api.wasm_tick(dt);
+          handleSoundEvents(api.wasm_pop_sound_events());
+          const ptr = api.wasm_render();
+          const mem = new Uint8ClampedArray(api.memory.buffer, ptr, W * H * 4);
+          ctx.putImageData(new ImageData(mem, W, H), 0, 0);
 
-        const mem = new Uint8ClampedArray(api.memory.buffer, ptr, W * H * 4);
-        const img = new ImageData(mem, W, H);
-        ctx.putImageData(img, 0, 0);
-
-        fpsFrames++;
-        fpsAccum += dt;
-        if (fpsAccum >= 500) {
-          const fps = Math.round((fpsFrames * 1000) / fpsAccum);
-          const avgRender = (renderMsSum / fpsFrames).toFixed(2);
-          fpsFrames = 0;
-          fpsAccum = 0;
-          renderMsSum = 0;
-          statusEl.textContent = `1024x640 · ${fps} FPS · ${avgRender} ms/frame · WASM`;
+          if (!isLabMode && outcomeShown === 0) {
+            const out = api.wasm_outcome();
+            if (out === 1 || out === 2) {
+              outcomeShown = out;
+              const lvl = api.wasm_current_level();
+              const score = api.wasm_score();
+              const stars = api.wasm_stars();
+              syncAchievementsAfterMatch(out === 1, lvl);
+              if (out === 1) {
+                save.stars[lvl] = Math.max(save.stars[lvl] || 0, stars);
+                save.scores[lvl] = Math.max(save.scores[lvl] || 0, score);
+                save.unlocked = Math.max(save.unlocked, Math.min(75, lvl + 1));
+                persist();
+                document.getElementById('res-title').textContent = `Level ${lvl} Complete!`;
+                document.getElementById('res-stars').innerHTML = [1, 2, 3].map(s => `<span class="${s <= stars ? 'star-on' : 'star-off'}">&#9733;</span>`).join('');
+                document.getElementById('res-info').textContent = `Score: ${score}  ·  Best: ${save.scores[lvl]}  ·  Time: ${api.wasm_time_s().toFixed(1)}s`;
+                document.getElementById('res-next').style.display = lvl < 75 ? '' : 'none';
+                document.getElementById('res-skip').style.display = 'none';
+              } else {
+                document.getElementById('res-title').textContent = `Level ${lvl} Defeated`;
+                document.getElementById('res-stars').innerHTML = `<span class="star-off">&#9733;&#9733;&#9733;</span>`;
+                document.getElementById('res-info').textContent = `Try sending faster reinforcement or capturing neutrals first!`;
+                document.getElementById('res-next').style.display = 'none';
+                document.getElementById('res-skip').style.display = (lvl !== 45 && lvl !== 75 && save.skipsLeft > 0) ? '' : 'none';
+              }
+              document.getElementById('modal-result').classList.add('open');
+            }
+          }
         }
         requestAnimationFrame(frame);
       }
