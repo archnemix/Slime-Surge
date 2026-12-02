@@ -1,4 +1,4 @@
-=== Slime-Surge Build & Test (Wed Dec  2 21:20:00 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 21:21:56 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 215 packages to highest compatible versions
@@ -6,7 +6,7 @@
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 1.14s
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 15.49s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/a7cf9de1c4e0886a/out/slime_app-a7cf9de1c4e0886a)
 
 running 0 tests
@@ -18,20 +18,20 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 8 tests
 test tests::exact_jelly_go_packet_speed_and_scoring ... ok
 test tests::lab_weapons_freeze_infect_and_capture ... ok
-test tests::packets_route_cleanly_around_multi_wall_mazes ... ok
+test tests::headless_campaign_bot_beats_benchmark_levels ... FAILED
 test tests::production_and_overcap_decay ... ok
 test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
+test tests::packets_route_cleanly_around_multi_wall_mazes ... ok
 test tests::all_75_levels_visibility_graph_connected ... ok
 test tests::all_75_campaign_levels_load_cleanly ... ok
-test tests::headless_campaign_bot_beats_benchmark_levels ... FAILED
 
 failures:
 
 ---- tests::headless_campaign_bot_beats_benchmark_levels stdout ----
 
-thread 'tests::headless_campaign_bot_beats_benchmark_levels' (2891) panicked at crates/slime-core/src/lib.rs:3431:13:
-assertion `left == right` failed: bot could not win level 74 (time=14.3s)
-  left: Defeat
+thread 'tests::headless_campaign_bot_beats_benchmark_levels' (2822) panicked at crates/slime-core/src/lib.rs:3440:13:
+assertion `left == right` failed: bot could not win level 3 (time=500.0s)
+  left: Playing
  right: Victory
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -39,6 +39,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     tests::headless_campaign_bot_beats_benchmark_levels
 
-test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
 [1m[91merror[0m: test failed, to rerun pass `-p slime-core --lib`
