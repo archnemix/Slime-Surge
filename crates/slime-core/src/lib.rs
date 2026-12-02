@@ -2922,14 +2922,11 @@ impl SimState {
                             break;
                         }
                     } else if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
-                        // _-Eq upgrades Forts early; _-SD prioritizes Labs up to L2; _-0d upgrades during regenerate()!
                         let want = match kind {
                             LevelAi::Tactical if g.kind == GeneratorKind::Lab => g.units >= cost + 2,
                             LevelAi::Defensive if g.kind == GeneratorKind::Fort => g.units >= cost + 4,
-                            LevelAi::Balanced if self.ais[ai_idx].regen_timer > 0.0 => g.units >= cost + 2,
                             LevelAi::Rush => g.units >= cost + 5,
-                            _ if fac == Faction::Black => g.units >= cost.max((cap as f32 * 0.72) as i32),
-                            _ => g.units >= cost.max((cap as f32 * 0.78) as i32),
+                            _ => g.units >= cost.max((cap as f32 * 0.82) as i32),
                         };
                         if want {
                             let gm = &mut self.generators[idx];
@@ -2943,7 +2940,7 @@ impl SimState {
                     }
                 }
             }
-            if upgraded && matches!(kind, LevelAi::Defensive | LevelAi::Rush) {
+            if upgraded {
                 continue;
             }
             if kind == LevelAi::Balanced && self.ais[ai_idx].regen_timer > 0.0 {
@@ -3007,13 +3004,12 @@ impl SimState {
                 _ => 1,
             };
 
-            let min_src = match (kind, fac) {
-                (LevelAi::Rush, _) => 12,
-                (LevelAi::Expand, _) | (_, Faction::Orange) => 11,
-                (LevelAi::Defensive, _) => 20,
-                (LevelAi::Tactical, _) => 18,
-                (_, Faction::Black) => 18,
-                _ => 14,
+            let min_src = match kind {
+                LevelAi::Rush => 12,
+                LevelAi::Expand => 12,
+                LevelAi::Defensive => 24,
+                LevelAi::Tactical => 20,
+                _ => 15,
             };
 
             // Collect eligible ready sources sorted fullest first
@@ -3038,7 +3034,7 @@ impl SimState {
                 let src = &self.generators[src_id];
                 let cap = src.stats().cap.max(1);
                 // Check _-Ev 60% full requirement for secondary burst waves
-                if waves_sent > 0 && src.units < ((cap as f32) * 0.58) as i32 {
+                if waves_sent > 0 && src.units < ((cap as f32) * 0.60) as i32 {
                     continue;
                 }
 
@@ -3046,13 +3042,13 @@ impl SimState {
                 let under_threat = self.packets.iter().any(|p| p.dst_id == src_id && p.faction != fac);
                 let send_ratio = match (kind, fac) {
                     (LevelAi::Expand, _) => {
-                        if under_threat { 0.4 } else if src.units >= ((cap as f32) * 0.60) as i32 { 0.9 } else { 0.5 }
+                        if under_threat { 0.4 } else if owned_count >= 2 && src.units >= ((cap as f32) * 0.65) as i32 { 0.85 } else { 0.5 }
                     }
                     (LevelAi::Siege, _) => {
-                        if under_threat { 0.5 } else if src.units >= ((cap as f32) * 0.65) as i32 { 0.9 } else { 0.5 }
+                        if under_threat { 0.5 } else if owned_count >= 2 && src.units >= ((cap as f32) * 0.70) as i32 { 0.9 } else { 0.5 }
                     }
                     (LevelAi::Rush, _) => 1.0,
-                    (_, Faction::Black) => if src.units >= ((cap as f32) * 0.72) as i32 { 0.85 } else { 0.5 },
+                    (_, Faction::Black) => if owned_count >= 4 && src.units >= cap - 3 { 0.8 } else { 0.5 },
                     _ => 0.5,
                 };
                 let send_n = ((src.units as f32) * send_ratio).round() as i32;
@@ -3070,11 +3066,9 @@ impl SimState {
                     let dst_def = self.effective_stats(dst).def;
                     let def_cost = ((dst.units as f32) * dst_def).ceil() as i32;
 
-                    // Authentic _-Eq Defensive 3x safety check vs agile Expand/Siege checks
-                    let margin = match (kind, fac) {
-                        (LevelAi::Defensive, _) => (def_cost / 3).max(5),
-                        (LevelAi::Expand, _) | (_, Faction::Orange) => 2,
-                        (_, Faction::Red) => 2,
+                    let margin = match kind {
+                        LevelAi::Expand | LevelAi::Balanced => 3,
+                        LevelAi::Defensive => 6,
                         _ => 4,
                     };
                     let strong_enough = send_n > def_cost + margin;
@@ -3085,12 +3079,12 @@ impl SimState {
                         continue;
                     }
 
-                    let mut priority = 1000.0 / (dist * ((def_cost.max(1) as f32).sqrt()));
+                    let mut priority = 1000.0 / dist;
                     // Neutral expansion bias (highest early game + Amber swarm + Bonus Orb contest!)
                     if dst.faction == Faction::Neutral {
-                        let expand_boost = if owned_count < 3 { 2.2 } else { 1.35 };
+                        let expand_boost = if owned_count < 3 { 2.2 } else { 1.45 };
                         priority *= match (kind, fac) {
-                            (LevelAi::Expand, _) | (_, Faction::Orange) => expand_boost * 1.30,
+                            (LevelAi::Expand, _) | (_, Faction::Orange) => expand_boost * 1.25,
                             (LevelAi::Balanced, _) => expand_boost * 1.15,
                             _ => expand_boost,
                         };
@@ -3098,12 +3092,11 @@ impl SimState {
                             priority *= 1.85; // Race to capture Neutral holding the Power-Up orb!
                         }
                     } else {
-                        // Hostile target preferences per color & archetype
-                        if fac == Faction::Red {
-                            priority *= 1.35;
+                        if fac == Faction::Red && owned_count >= 3 {
+                            priority *= 1.12;
                         }
                         if kind == LevelAi::Defensive {
-                            priority *= 0.55;
+                            priority *= 0.45;
                         }
                     }
                     if best_dst.map_or(true, |b| priority > b.1) {
