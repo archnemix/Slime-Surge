@@ -1,0 +1,82 @@
+name: Slime-Surge CI
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+      - main
+    paths:
+      - '.ci/trigger'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slime-surge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust + wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-v1-${{ hashFiles('**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-v1-
+
+      - name: Install binaryen for wasm-opt (optional tiny size pass)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq binaryen || true
+
+      - name: Run tests, headless visual showcase, and WASM build
+        run: |
+          mkdir -p ci-out/logs ci-out/screenshots ci-out/web
+          {
+            echo "=== Slime-Surge Build & Test ($(date -u)) ==="
+            echo "--- cargo test --workspace ---"
+            cargo test --workspace
+            echo "--- cargo build --release -p slime-app ---"
+            cargo build --release -p slime-app
+            echo "--- render Stage 1 visual screenshots ---"
+            ./target/release/slime-app --render-showcase ci-out/screenshots
+            echo "--- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---"
+            cargo build --release -p slime-wasm --target wasm32-unknown-unknown
+            cp target/wasm32-unknown-unknown/release/slime_wasm.wasm ci-out/web/slime_surge.wasm
+            if command -v wasm-opt >/dev/null 2>&1; then
+              wasm-opt -Oz ci-out/web/slime_surge.wasm -o ci-out/web/slime_surge.wasm
+            fi
+            echo "--- Output Sizes ---"
+            ls -lh ci-out/screenshots/ ci-out/web/ target/release/slime-app
+          } 2>&1 | tee ci-out/logs/build-and-test.log
+
+      - name: Commit CI outputs back to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ci-out/
+          if git diff --cached --quiet; then
+            echo "No changes in ci-out/ to commit."
+            exit 0
+          fi
+          git commit -m "ci: update build logs, screenshots, and wasm bundle [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep 2
+          done

@@ -1,0 +1,5 @@
+/target/
+**/target/
+/Unselected files/
+*.swp
+.DS_Store
