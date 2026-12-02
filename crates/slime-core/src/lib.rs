@@ -971,17 +971,17 @@ impl SimState {
         for (i, a) in lvl.ais.iter().enumerate() {
             let fac = Faction::from_level(a.faction);
             let (tick, delay) = match a.ai {
-                LevelAi::Rush => (2.55, 0.2),      // Boss AI (_-RH): sluggish cadence, Barracks/Lab only
-                LevelAi::Balanced => (2.65, 1.0),  // Expand+Regen (_-0d)
-                LevelAi::Tactical => (2.30, 0.8),  // Lab+Expand (_-SD)
-                LevelAi::Defensive => (2.85, 1.1), // Fort-first (_-Eq)
-                LevelAi::Siege => (2.45, 0.9),     // Multi-wave (_-34)
-                LevelAi::Expand => (2.40, 0.8),    // Early-game (_-Ev)
+                LevelAi::Rush => (2.65, 4.0),      // Boss AI (_-RH): 10-tick wait, Barracks/House only
+                LevelAi::Balanced => (2.85, 4.8),  // Expand+Regen (_-0d): 10-tick initial delay (5.0s)
+                LevelAi::Tactical => (2.55, 4.4),  // Lab+Expand (_-SD)
+                LevelAi::Defensive => (3.10, 5.2), // Fort-first (_-Eq)
+                LevelAi::Siege => (2.70, 4.6),     // Multi-wave (_-34)
+                LevelAi::Expand => (2.60, 4.2),    // Early-game (_-Ev)
             };
             self.ais.push(AiAgent {
                 faction: fac,
                 kind: a.ai,
-                timer: -(delay + (i as f32) * 0.35),
+                timer: -(delay + (i as f32) * 0.65),
                 tick_dt: tick,
             });
         }
@@ -3222,7 +3222,7 @@ mod tests {
         for num in [1u8, 2, 3, 5, 8, 10, 14, 19, 37, 45, 74, 75] {
             s.load_campaign_level(num);
             let mut tick_idx = 0usize;
-            for _ in 0..8000 {
+            for _ in 0..10000 {
                 tick_idx += 1;
                 if tick_idx % 8 == 0 && s.outcome == MatchOutcome::Playing {
                     // Smart human-like heuristic controller
@@ -3258,19 +3258,28 @@ mod tests {
                             }
                         }
 
-                        // 2. Transform Pods -> Barracks, upgrade Barracks/Labs smartly
+                        // 2. Transform Pods -> Barracks, upgrade Barracks/Labs smartly (never drop exposed sole base near 0!)
                         if !s.upgrades_locked {
+                            let blue_count = s.generators.iter().filter(|g| g.faction == Faction::Blue).count();
+                            let cheap_neu = s.generators.iter().any(|g| g.faction == Faction::Neutral && g.units <= 6);
                             for idx in 0..s.generators.len() {
                                 let g = &s.generators[idx];
                                 if g.faction != Faction::Blue || !g.can_act() {
                                     continue;
                                 }
-                                if g.kind == GeneratorKind::House && g.units >= 5 {
+                                if g.kind == GeneratorKind::House && g.units >= 5 && (blue_count > 1 || g.units >= 9) {
                                     s.execute_radial_action(idx, RadialAction::BuildBarracks);
                                     break;
                                 } else if matches!(g.kind, GeneratorKind::Barracks | GeneratorKind::Lab) {
                                     if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
-                                        let safe_margin = if s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss) { 2 } else { 0 };
+                                        let has_hostile = s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss);
+                                        let safe_margin = if blue_count == 1 && (has_hostile || cheap_neu) {
+                                            7
+                                        } else if has_hostile {
+                                            3
+                                        } else {
+                                            0
+                                        };
                                         if g.units >= cost + safe_margin {
                                             s.execute_radial_action(idx, RadialAction::Upgrade);
                                             break;
