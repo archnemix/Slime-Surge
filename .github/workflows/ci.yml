@@ -50,6 +50,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
+          rm -f ci-out/screenshots/*.png
           mkdir -p ci-out/logs ci-out/screenshots ci-out/web
           {
             echo "=== Slime-Surge Build & Test ($(date -u)) ==="

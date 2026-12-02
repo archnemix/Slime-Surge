@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Slime-Surge · Stage 1 Bio-Vat Showcase</title>
+  <title>Slime-Surge · Example Level &amp; Unit Animation Tester</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: #081218;
+      background: #071117;
       color: #d9f4fa;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       display: flex;
@@ -20,10 +20,10 @@
     }
     .shell {
       width: min(1048px, 98vw);
-      padding: 10px 12px 14px;
+      padding: 8px 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
     }
     .bar {
@@ -32,17 +32,35 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: rgba(16, 36, 48, 0.88);
+      gap: 6px;
+      background: rgba(13, 32, 44, 0.92);
       border: 1px solid rgba(110, 210, 232, 0.28);
       border-radius: 10px;
+      padding: 6px 10px;
+    }
+    .tester-bar {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(11, 28, 39, 0.94);
+      border: 1px solid rgba(116, 224, 245, 0.34);
+      border-radius: 10px;
       padding: 7px 10px;
+    }
+    .tester-bar.visible { display: flex; }
+    .tester-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .lbl {
       font-size: 11px;
@@ -50,27 +68,32 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: #7cc9db;
-      margin-right: 4px;
+      margin-right: 3px;
     }
     button {
       appearance: none;
-      border: 1px solid rgba(120, 218, 240, 0.35);
-      background: rgba(24, 58, 74, 0.9);
+      border: 1px solid rgba(120, 218, 240, 0.32);
+      background: rgba(22, 54, 70, 0.92);
       color: #daf6fc;
       border-radius: 7px;
-      padding: 5px 10px;
+      padding: 4px 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.12s, border-color 0.12s, transform 0.08s;
     }
-    button:hover { background: rgba(38, 92, 118, 0.95); border-color: #7ee8ff; }
+    button:hover { background: rgba(36, 86, 112, 0.96); border-color: #7ee8ff; }
     button:active { transform: translateY(1px); }
     button.active {
       background: linear-gradient(180deg, #27a9de, #116da0);
       border-color: #9bf1ff;
       color: #ffffff;
     }
+    button.anim-btn {
+      background: rgba(24, 68, 76, 0.95);
+      border-color: rgba(125, 244, 198, 0.42);
+    }
+    button.anim-btn:hover { background: rgba(34, 102, 108, 0.98); border-color: #94ffdb; }
     .canvas-wrap {
       position: relative;
       width: 100%;
@@ -80,7 +103,7 @@
       overflow: hidden;
       border: 2px solid rgba(116, 216, 238, 0.35);
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
-      background: #0d1d26;
+      background: #0a1821;
     }
     canvas {
       width: 100%;
@@ -100,17 +123,7 @@
       color: #94cedb;
       padding: 0 4px;
     }
-    .slider-wrap {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      background: rgba(16, 36, 48, 0.88);
-      border: 1px solid rgba(110, 210, 232, 0.28);
-      border-radius: 8px;
-      padding: 4px 10px;
-    }
-    .slider-wrap.visible { display: flex; }
-    input[type="range"] { accent-color: #36c9f5; cursor: pointer; }
+    input[type="range"] { accent-color: #36c9f5; cursor: pointer; vertical-align: middle; }
     #status { font-variant-numeric: tabular-nums; color: #79e5ff; font-weight: 700; }
   </style>
 </head>
@@ -119,22 +132,83 @@
     <div class="bar">
       <div class="group" id="modes">
         <span class="lbl">View</span>
-        <button data-mode="0" class="active">Interactive Arena</button>
-        <button data-mode="1">Generator Fill Lab</button>
-        <button data-mode="2">Factions &amp; Combat</button>
-        <button data-mode="3">Menu Art</button>
-        <button data-mode="4">Victory Art</button>
+        <button data-mode="0" class="active">Example Level</button>
+        <button data-mode="1">Unit &amp; Anim Lab</button>
+        <button data-mode="2">Factions &amp; Boss</button>
+        <button data-mode="3">Menu</button>
+        <button data-mode="4">Victory</button>
       </div>
       <div class="group" id="themes">
-        <span class="lbl">Vat</span>
-        <button data-theme="0" class="active">Bio-Slate</button>
-        <button data-theme="1">Emerald</button>
-        <button data-theme="2">Amber</button>
-        <button data-theme="3">Violet</button>
-        <button data-theme="4">Crimson</button>
+        <span class="lbl">Shade</span>
+        <button data-theme="0" class="active">Easy Emerald</button>
+        <button data-theme="1">Easy Aqua</button>
+        <button data-theme="2">Mid Sea</button>
+        <button data-theme="3">Hard Violet</button>
+        <button data-theme="4">Hard Red</button>
+      </div>
+      <div class="group" id="bgs">
+        <span class="lbl">Bg</span>
+        <button data-bg="0" class="active">Vat 1</button>
+        <button data-bg="1">Vat 2</button>
       </div>
       <div class="group">
+        <button id="pause-btn">Pause</button>
+        <button id="speed-btn">1x</button>
         <button id="reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="tester-bar" id="tester-bar">
+      <div class="tester-row">
+        <div class="group" id="unit-focus">
+          <span class="lbl">Unit</span>
+          <button data-focus="-1" class="active">All Matrix</button>
+          <button data-focus="0">Pod</button>
+          <button data-focus="1">Spawner</button>
+          <button data-focus="2">Fort</button>
+          <button data-focus="3">Lab</button>
+          <button data-focus="4">Boss</button>
+        </div>
+        <div class="group" id="tester-faction">
+          <span class="lbl">Team</span>
+          <button data-fac="0" class="active">Blue</button>
+          <button data-fac="2">Red</button>
+          <button data-fac="3">Green</button>
+          <button data-fac="4">Amber</button>
+          <button data-fac="5">Obsidian</button>
+          <button data-fac="1">Neutral</button>
+        </div>
+        <div class="group" id="tester-level">
+          <span class="lbl">Tier</span>
+          <button data-lvl="0">L0</button>
+          <button data-lvl="1">L1</button>
+          <button data-lvl="2" class="active">L2</button>
+          <button data-lvl="3">L3</button>
+          <button data-lvl="4">L4</button>
+        </div>
+      </div>
+      <div class="tester-row">
+        <div class="group" id="tester-weapon">
+          <span class="lbl">Lab Fumes</span>
+          <button data-w="0" class="active">Cryo</button>
+          <button data-w="1">Toxic</button>
+          <button data-w="2">Surge</button>
+        </div>
+        <div class="group">
+          <span class="lbl">Fill</span>
+          <input id="fill-slider" type="range" min="0" max="150" value="72" />
+          <span id="fill-val" style="min-width:34px;font-weight:700;">72%</span>
+          <button id="fill-auto" style="padding:3px 7px;font-size:11px;">Preset Mix</button>
+        </div>
+        <div class="group" id="anim-triggers">
+          <span class="lbl">Anims</span>
+          <button class="anim-btn" data-anim="1">Launch Surge</button>
+          <button class="anim-btn" data-anim="2">Fort Bolt</button>
+          <button class="anim-btn" data-anim="3">Lab Fumes</button>
+          <button class="anim-btn" data-anim="4">Upgrade</button>
+          <button class="anim-btn" data-anim="5">Capture</button>
+          <button class="anim-btn" data-anim="6">Freeze/Infect</button>
+        </div>
       </div>
     </div>
 
@@ -143,13 +217,7 @@
     </div>
 
     <div class="foot">
-      <span id="hint">Click/Drag own generator &rarr; target to send 50% (double-click = 100%). Click own generator to open Build/Upgrade/Lab weapons.</span>
-      <div class="slider-wrap" id="fill-box">
-        <span class="lbl">Fill Test</span>
-        <input id="fill-slider" type="range" min="0" max="150" value="65" />
-        <span id="fill-val">65%</span>
-        <button id="fill-auto" style="padding:3px 8px;font-size:11px;">Preset Mix</button>
-      </div>
+      <span id="hint">Click/Drag unit &rarr; target = 50% | Dbl-Click &lt;0.5s = 100% | Empty Drag = Marquee | Space = All Spawners</span>
       <span id="status">Loading WASM...</span>
     </div>
   </div>
@@ -159,11 +227,11 @@
       const canvas = document.getElementById('screen');
       const ctx = canvas.getContext('2d', { alpha: false });
       const statusEl = document.getElementById('status');
-      const fillBox = document.getElementById('fill-box');
+      const testerBar = document.getElementById('tester-bar');
       const fillSlider = document.getElementById('fill-slider');
       const fillVal = document.getElementById('fill-val');
 
-      const resp = await fetch('./slime_surge.wasm');
+      const resp = await fetch('./slime_surge.wasm?v=' + Date.now());
       const bytes = await resp.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes, {});
       const api = instance.exports;
@@ -175,10 +243,13 @@
       api.wasm_init();
 
       let currentMode = 0;
+      let paused = false;
+      let speedIdx = 0;
+      const speeds = [1.0, 2.0, 0.5];
       let lastTs = performance.now();
       let fpsFrames = 0;
       let fpsAccum = 0;
-      let currentFps = 60;
+      let renderMsSum = 0;
 
       function toCanvasCoords(ev) {
         const rect = canvas.getBoundingClientRect();
@@ -194,29 +265,99 @@
       });
       canvas.addEventListener('pointerdown', (ev) => {
         const [x, y] = toCanvasCoords(ev);
+        api.wasm_set_shift(ev.shiftKey ? 1 : 0);
         api.wasm_pointer_down(x, y);
       });
       canvas.addEventListener('pointerup', (ev) => {
         const [x, y] = toCanvasCoords(ev);
+        api.wasm_set_shift(ev.shiftKey ? 1 : 0);
         api.wasm_pointer_up(x, y);
       });
+      window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Shift') api.wasm_set_shift(1);
+        if (ev.code === 'Space') {
+          ev.preventDefault();
+          api.wasm_select_all_spawners();
+        }
+      });
+      window.addEventListener('keyup', (ev) => {
+        if (ev.key === 'Shift') api.wasm_set_shift(0);
+      });
+
+      function activateGroup(selector, activeBtn) {
+        document.querySelectorAll(selector).forEach(b => b.classList.remove('active'));
+        activeBtn.classList.add('active');
+      }
 
       document.querySelectorAll('#modes button').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('#modes button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
+          activateGroup('#modes button', btn);
           currentMode = Number(btn.dataset.mode);
           api.wasm_set_mode(currentMode);
-          fillBox.classList.toggle('visible', currentMode === 1);
+          testerBar.classList.toggle('visible', currentMode === 1);
         });
       });
 
       document.querySelectorAll('#themes button').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('#themes button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
+          activateGroup('#themes button', btn);
           api.wasm_set_theme(Number(btn.dataset.theme));
         });
+      });
+
+      document.querySelectorAll('#bgs button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateGroup('#bgs button', btn);
+          api.wasm_set_backdrop(Number(btn.dataset.bg));
+        });
+      });
+
+      document.querySelectorAll('#unit-focus button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateGroup('#unit-focus button', btn);
+          api.wasm_set_unit_focus(Number(btn.dataset.focus));
+        });
+      });
+
+      document.querySelectorAll('#tester-faction button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateGroup('#tester-faction button', btn);
+          api.wasm_set_tester_faction(Number(btn.dataset.fac));
+        });
+      });
+
+      document.querySelectorAll('#tester-level button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateGroup('#tester-level button', btn);
+          api.wasm_set_tester_level(Number(btn.dataset.lvl));
+        });
+      });
+
+      document.querySelectorAll('#tester-weapon button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateGroup('#tester-weapon button', btn);
+          api.wasm_set_tester_weapon(Number(btn.dataset.w));
+        });
+      });
+
+      document.querySelectorAll('#anim-triggers button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          api.wasm_trigger_anim(Number(btn.dataset.anim));
+        });
+      });
+
+      document.getElementById('pause-btn').addEventListener('click', (e) => {
+        paused = !paused;
+        api.wasm_set_paused(paused ? 1 : 0);
+        e.target.textContent = paused ? 'Resume' : 'Pause';
+        e.target.classList.toggle('active', paused);
+      });
+
+      document.getElementById('speed-btn').addEventListener('click', (e) => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        const spd = speeds[speedIdx];
+        api.wasm_set_speed(spd);
+        e.target.textContent = spd + 'x';
       });
 
       document.getElementById('reset-btn').addEventListener('click', () => {
@@ -230,8 +371,8 @@
       });
 
       document.getElementById('fill-auto').addEventListener('click', () => {
-        api.wasm_set_mode(1);
         api.wasm_set_fill_override(-1.0);
+        api.wasm_set_mode(1);
         fillVal.textContent = 'Mix';
       });
 
@@ -239,7 +380,11 @@
         const dt = Math.min(50, Math.max(0, ts - lastTs));
         lastTs = ts;
         api.wasm_tick(dt);
+        const r0 = performance.now();
         const ptr = api.wasm_render();
+        const r1 = performance.now();
+        renderMsSum += (r1 - r0);
+
         const mem = new Uint8ClampedArray(api.memory.buffer, ptr, W * H * 4);
         const img = new ImageData(mem, W, H);
         ctx.putImageData(img, 0, 0);
@@ -247,10 +392,12 @@
         fpsFrames++;
         fpsAccum += dt;
         if (fpsAccum >= 500) {
-          currentFps = Math.round((fpsFrames * 1000) / fpsAccum);
+          const fps = Math.round((fpsFrames * 1000) / fpsAccum);
+          const avgRender = (renderMsSum / fpsFrames).toFixed(2);
           fpsFrames = 0;
           fpsAccum = 0;
-          statusEl.textContent = `1024x640 · ${currentFps} FPS · WASM`;
+          renderMsSum = 0;
+          statusEl.textContent = `1024x640 · ${fps} FPS · ${avgRender} ms/frame · WASM`;
         }
         requestAnimationFrame(frame);
       }

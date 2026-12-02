@@ -9,6 +9,6 @@ png-export = ["tiny-skia/png-format"]
 
 [dependencies]
 slime-core = { path = "../slime-core" }
-tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
 fontdue = "0.9"
 zune-jpeg = "0.4"

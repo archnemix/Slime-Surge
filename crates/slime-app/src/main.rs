@@ -1,74 +1,117 @@
 use std::env;
 use std::fs;
 use std::path::PathBuf;
+use std::time::Instant;
 
-use slime_core::{RadialAction, SimState, StageMode, VatTheme, CANVAS_H, CANVAS_W};
+use slime_core::{
+    BackdropKind, Faction, GeneratorKind, LabWeapon, RadialAction, SimState, StageMode, VatTheme,
+    CANVAS_H, CANVAS_W,
+};
 use slime_render::Renderer;
 use tiny_skia::Pixmap;
 
 fn render_png(renderer: &mut Renderer, sim: &SimState, path: &PathBuf) {
     let mut pm = Pixmap::new(CANVAS_W, CANVAS_H).expect("pixmap");
+    let t0 = Instant::now();
     renderer.render_into(sim, pm.data_mut());
+    let ms = t0.elapsed().as_secs_f64() * 1000.0;
     pm.save_png(path).expect("save png");
-    println!("Wrote {}", path.display());
+    println!("Wrote {} (first render {:.2} ms)", path.display(), ms);
 }
 
 fn run_showcase(out_dir: PathBuf) {
     fs::create_dir_all(&out_dir).expect("create out_dir");
     let mut renderer = Renderer::new();
 
-    // 1. Interactive Arena (Bio-Slate) with selected Pod showing radial menu + active packet surge!
+    // 1. Example Level (Easy Emerald, Bg Primary): selected Pod + active surge + Lab Cryo bubbles + barrier
     {
-        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::BioSlate);
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         sim.send_units(0, 4, 0.5);
         sim.send_units(7, 4, 0.5);
-        for _ in 0..22 {
+        for _ in 0..24 {
             sim.step(0.05);
         }
-        sim.selected_id = Some(1); // Blue House Pod with Barracks/Fort/Lab radial ring!
-        sim.pointer_x = 400.0;
-        sim.pointer_y = 130.0;
-        render_png(&mut renderer, &sim, &out_dir.join("01_arena_bio_slate.png"));
+        sim.selected_ids = vec![1];
+        sim.selected_id = Some(1);
+        sim.radial_anim = 1.0;
+        sim.pointer_x = 405.0;
+        sim.pointer_y = 128.0;
+        render_png(&mut renderer, &sim, &out_dir.join("01_example_level_easy.png"));
     }
 
-    // 2. Generator Anatomy & Liquid Fill Lab (all 4 generator types + tiers + Boss + Frozen + Infected)
+    // 2. Example Level (Mid Deep-Sea Blue, Bg Secondary / image-6) with background-matched pedestals!
     {
-        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::BioSlate);
-        for _ in 0..10 {
-            sim.step(0.05);
-        }
-        render_png(&mut renderer, &sim, &out_dir.join("02_generators_fill_lab.png"));
-    }
-
-    // 3. Factions & Combat Showcase in Emerald Mutagen Vat
-    {
-        let mut sim = SimState::new(StageMode::FactionsShowcase, VatTheme::EmeraldMutagen);
-        for _ in 0..6 {
-            sim.step(0.05);
-        }
-        render_png(&mut renderer, &sim, &out_dir.join("03_factions_emerald_combat.png"));
-    }
-
-    // 4. Amber Catalyst & Lab Weapon Showcase
-    {
-        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::AmberCatalyst);
-        sim.execute_radial_action(1, RadialAction::BuildBarracks);
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::MidDeepSea);
+        sim.backdrop = BackdropKind::Secondary;
+        sim.execute_radial_action(1, RadialAction::BuildFort);
         sim.send_units(0, 6, 0.5);
+        for _ in 0..16 {
+            sim.step(0.05);
+        }
+        sim.selected_ids = vec![3];
+        sim.selected_id = Some(3);
+        sim.radial_anim = 1.0;
+        render_png(&mut renderer, &sim, &out_dir.join("02_example_level_mid_bg2.png"));
+    }
+
+    // 3. Complete Unit & Tier Matrix (Pod, Spawner L0-L4, Fort L0-L4, Lab Cryo/Toxic/Surge, Boss)
+    {
+        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::EasyAqua);
+        for _ in 0..18 {
+            sim.step(0.05);
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("03_all_units_matrix.png"));
+    }
+
+    // 4. Isolated Single-Unit 1.85x Zoomed: Crenellated Fort firing Crystal Bolt on Hard Violet
+    {
+        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::HardViolet);
+        sim.set_tester_faction(Faction::Blue);
+        sim.set_tester_level(3);
+        sim.set_unit_focus(Some(GeneratorKind::Fort));
+        sim.trigger_unit_anim(2); // Fort crystal bolt fire
+        for _ in 0..4 {
+            sim.step(0.04);
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("04_isolated_fort_anim.png"));
+    }
+
+    // 5. Isolated Single-Unit 1.85x Zoomed: Red Lab keeping Red liquid while emitting Toxic lime bubbles!
+    {
+        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::EasyEmerald);
+        sim.set_tester_faction(Faction::Red);
+        sim.set_tester_level(2);
+        sim.set_tester_weapon(LabWeapon::Infect);
+        sim.set_unit_focus(Some(GeneratorKind::Lab));
+        sim.trigger_unit_anim(3);
         for _ in 0..8 {
             sim.step(0.05);
         }
-        sim.selected_id = Some(3); // Lab L2 showing Freeze/Infect/Surge radial options
-        render_png(&mut renderer, &sim, &out_dir.join("04_amber_lab_radial.png"));
+        render_png(&mut renderer, &sim, &out_dir.join("05_isolated_lab_bubbles.png"));
     }
 
-    // 5. Menu & Victory Screens
+    // 6. All Factions + Crowned Boss Overlord on Hard Crimson
     {
-        let sim = SimState::new(StageMode::MenuPreview, VatTheme::BioSlate);
-        render_png(&mut renderer, &sim, &out_dir.join("05_menu_preview.png"));
+        let mut sim = SimState::new(StageMode::FactionsShowcase, VatTheme::HardCrimson);
+        for _ in 0..14 {
+            sim.step(0.05);
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("06_factions_hard_crimson_boss.png"));
     }
+
+    // Hot-loop cached-frame benchmark (steady-state 120 frames on cached scene!)
     {
-        let sim = SimState::new(StageMode::VictoryPreview, VatTheme::BioSlate);
-        render_png(&mut renderer, &sim, &out_dir.join("06_victory_preview.png"));
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.send_units(0, 4, 0.5);
+        let mut buf = vec![0u8; (CANVAS_W * CANVAS_H * 4) as usize];
+        renderer.render_into(&sim, &mut buf); // warm bake cache
+        let t0 = Instant::now();
+        for _ in 0..120 {
+            sim.step(0.016);
+            renderer.render_into(&sim, &mut buf);
+        }
+        let avg_ms = (t0.elapsed().as_secs_f64() * 1000.0) / 120.0;
+        println!("Steady-state cached frame benchmark: {:.3} ms / frame", avg_ms);
     }
 }
 
@@ -76,7 +119,6 @@ fn run_showcase(out_dir: PathBuf) {
 fn run_desktop() {
     use std::num::NonZeroU32;
     use std::rc::Rc;
-    use std::time::Instant;
     use winit::application::ApplicationHandler;
     use winit::event::{ElementState, MouseButton, WindowEvent};
     use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -149,9 +191,14 @@ fn run_desktop() {
                             KeyCode::Digit3 => self.sim.load_mode(StageMode::FactionsShowcase),
                             KeyCode::Digit4 => self.sim.load_mode(StageMode::MenuPreview),
                             KeyCode::Digit5 => self.sim.load_mode(StageMode::VictoryPreview),
+                            KeyCode::Space => self.sim.select_all_spawners(),
                             KeyCode::KeyT => {
                                 let next = (self.sim.theme as u32 + 1) % 5;
                                 self.sim.theme = VatTheme::from_u32(next);
+                            }
+                            KeyCode::KeyB => {
+                                let next = (self.sim.backdrop as u32 + 1) % 2;
+                                self.sim.backdrop = BackdropKind::from_u32(next);
                             }
                             KeyCode::KeyR => self.sim.load_mode(self.sim.mode),
                             _ => {}
@@ -192,7 +239,7 @@ fn run_desktop() {
         window: None,
         context: None,
         surface: None,
-        sim: SimState::new(StageMode::InteractiveArena, VatTheme::BioSlate),
+        sim: SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald),
         renderer: Renderer::new(),
         rgba_buf: vec![0u8; (CANVAS_W * CANVAS_H * 4) as usize],
         last_frame: Instant::now(),
@@ -218,7 +265,7 @@ fn main() {
 
     #[cfg(not(feature = "desktop"))]
     {
-        eprintln!("Built without `desktop` feature; running headless showcase into ci-out/screenshots");
+        eprintln!("Running headless showcase into ci-out/screenshots");
         run_showcase(PathBuf::from("ci-out/screenshots"));
     }
 }
