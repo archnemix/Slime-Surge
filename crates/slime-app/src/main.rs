@@ -30,11 +30,11 @@ fn run_showcase(out_dir: PathBuf) {
         for _ in 0..16 {
             sim.step(0.05);
         }
-        sim.selected_ids = vec![1];
-        sim.selected_id = Some(1);
-        sim.radial_anim = 1.0;
-        sim.pointer_x = 660.0;
-        sim.pointer_y = 236.0;
+        let bx = sim.generators[1].x;
+        let by = sim.generators[1].y;
+        sim.pointer_down(bx, by);
+        sim.pointer_up(bx, by);
+        sim.pointer_move(sim.generators[0].x, sim.generators[0].y);
         render_png(&mut renderer, &sim, &out_dir.join("01_level1_tutorial.png"));
     }
 

@@ -44,14 +44,20 @@ impl SpriteRgba {
         let pm = Pixmap::decode_png(bytes).expect("valid embedded PNG sprite");
         let w = pm.width() as usize;
         let h = pm.height() as usize;
-        let px = pm.take();
+        let mut px = pm.take();
         let mut spans = Vec::with_capacity(h);
         for y in 0..h {
             let mut x0 = w as u16;
             let mut x1 = 0u16;
             for x in 0..w {
-                let a = px[(y * w + x) * 4 + 3];
-                if a > 2 {
+                let idx = (y * w + x) * 4;
+                let a = px[idx + 3];
+                if a < 14 {
+                    px[idx] = 0;
+                    px[idx + 1] = 0;
+                    px[idx + 2] = 0;
+                    px[idx + 3] = 0;
+                } else {
                     if (x as u16) < x0 {
                         x0 = x as u16;
                     }
@@ -68,7 +74,6 @@ struct ChamberMask {
     w: usize,
     h: usize,
     alpha: Vec<u8>,
-    spans: Vec<(u16, u16)>,
     y_min: usize,
     y_max: usize,
 }
@@ -80,32 +85,20 @@ impl ChamberMask {
         let h = pm.height() as usize;
         let raw = pm.data();
         let mut alpha = vec![0u8; w * h];
-        let mut spans = Vec::with_capacity(h);
         let mut y_min = h;
         let mut y_max = 0usize;
 
         for y in 0..h {
-            let mut x0 = w as u16;
-            let mut x1 = 0u16;
             for x in 0..w {
                 let v = raw[(y * w + x) * 4];
                 alpha[y * w + x] = v;
                 if v > 4 {
-                    if (x as u16) < x0 {
-                        x0 = x as u16;
+                    if y < y_min {
+                        y_min = y;
                     }
-                    x1 = (x + 1) as u16;
-                }
-            }
-            if x0 >= x1 {
-                spans.push((0, 0));
-            } else {
-                spans.push((x0, x1));
-                if y < y_min {
-                    y_min = y;
-                }
-                if y > y_max {
-                    y_max = y;
+                    if y > y_max {
+                        y_max = y;
+                    }
                 }
             }
         }
@@ -117,7 +110,6 @@ impl ChamberMask {
             w,
             h,
             alpha,
-            spans,
             y_min,
             y_max,
         }
@@ -596,36 +588,36 @@ impl Renderer {
             stroke_circle_aa(dst, g.x, g.y, 29.0 * scale_x, 2.2, [125, 232, 42, 215]);
         }
 
-        // 7. Upgrade Level Stars / Pips + Clean Jelly Go Pill Counter
+        // 7. Clean Jelly Go Pill Counter + Upgrade Level Stars tucked cleanly below pill
         let count_y = if g.kind == GeneratorKind::Boss {
             g.y + 42.0 * scale_y
         } else {
             g.y + 30.0 * scale_y
         };
-        if g.kind.max_level() > 0 && g.level > 0 {
-            let pip_y = count_y - 13.0;
-            let n_pips = g.level as usize;
-            let spacing = 7.0;
-            let start_x = g.x - ((n_pips as f32 - 1.0) * spacing) * 0.5;
-            for k in 0..n_pips {
-                let px = start_x + (k as f32) * spacing;
-                fill_circle_aa(dst, px, pip_y, 2.6, [34, 42, 50, 220]);
-                fill_circle_aa(dst, px, pip_y, 1.7, [255, 215, 75, 255]);
-            }
-        }
-
         let pill_w = if g.units >= 100 { 38 } else { 30 };
         let pill_h = 16;
         let px0 = (g.x as i32) - pill_w / 2;
         let py0 = (count_y as i32) - pill_h / 2;
-        fill_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 6, [24, 34, 44, 210]);
+        fill_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 6, [24, 34, 44, 215]);
         let fc = g.faction.palette().1;
-        stroke_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 6, [fc[0], fc[1], fc[2], 210]);
+        stroke_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 6, [fc[0], fc[1], fc[2], 215]);
         let num_txt = g.units.to_string();
         self.draw_text_centered(dst, &num_txt, g.x, count_y + 4.5, 13, [255, 255, 255, 255], false);
 
+        if g.kind.max_level() > 0 && g.level > 0 {
+            let pip_y = count_y + 13.5;
+            let n_pips = g.level as usize;
+            let spacing = 7.2;
+            let start_x = g.x - ((n_pips as f32 - 1.0) * spacing) * 0.5;
+            for k in 0..n_pips {
+                let px = start_x + (k as f32) * spacing;
+                fill_circle_aa(dst, px, pip_y, 2.7, [26, 34, 42, 230]);
+                fill_circle_aa(dst, px, pip_y, 1.8, [255, 218, 72, 255]);
+            }
+        }
+
         if let Some(lbl) = g.label {
-            let lbl_y = if is_single_zoom { g.y + 104.0 } else { count_y + 20.0 };
+            let lbl_y = if is_single_zoom { g.y + 104.0 } else { count_y + 27.0 };
             self.draw_text_centered(
                 dst,
                 lbl,
@@ -1019,13 +1011,16 @@ fn composite_jelly_creature(
             let below = ((fy - (yc - 1.5)) / 2.2).clamp(0.0, 1.0);
             let crest = (1.0 - ((fy - yc).abs() / 2.2)).clamp(0.0, 1.0);
 
-            // Empty translucent upper dome tinted subtly toward backdrop + jelly glass sheen
+            // Empty translucent upper dome softly tinted by owning faction hue for instant low-HP readability!
             let bg_r = dst[di] as f32;
             let bg_g = dst[di + 1] as f32;
             let bg_b = dst[di + 2] as f32;
-            let empty_r = (bg_r * 0.50 + 235.0 * 0.50) * (0.45 + 0.55 * l);
-            let empty_g = (bg_g * 0.50 + 240.0 * 0.50) * (0.45 + 0.55 * l);
-            let empty_b = (bg_b * 0.50 + 245.0 * 0.50) * (0.45 + 0.55 * l);
+            let glass_r = base[0] as f32 * 0.40 + 245.0 * 0.60;
+            let glass_g = base[1] as f32 * 0.40 + 245.0 * 0.60;
+            let glass_b = base[2] as f32 * 0.40 + 245.0 * 0.60;
+            let empty_r = (bg_r * 0.34 + glass_r * 0.66) * (0.48 + 0.52 * l);
+            let empty_g = (bg_g * 0.34 + glass_g * 0.66) * (0.48 + 0.52 * l);
+            let empty_b = (bg_b * 0.34 + glass_b * 0.66) * (0.48 + 0.52 * l);
 
             // Filled jelly liquid with smooth luminance shading + bright meniscus crest
             let fill_shade = 0.35 + 0.65 * l;
@@ -1094,7 +1089,6 @@ fn composite_jelly_creature_scaled(
             continue;
         }
         let v = ty as f32 * sy_r;
-        let my = (v.round() as usize).min(mask.h - 1);
         let dy_u = dy as usize;
         for tx in 0..sw {
             let dx = ox + tx;
@@ -1107,10 +1101,20 @@ fn composite_jelly_creature_scaled(
             if sa == 0 {
                 continue;
             }
-            let mx = (u.round() as usize).min(mask.w - 1);
-            let ma = mask.alpha[my * mask.w + mx] as u32;
+            let mx = (u.clamp(0.0, (mask.w - 1) as f32)).floor() as usize;
+            let my = (v.clamp(0.0, (mask.h - 1) as f32)).floor() as usize;
+            let mx1 = (mx + 1).min(mask.w - 1);
+            let my1 = (my + 1).min(mask.h - 1);
+            let fx = u - mx as f32;
+            let fy = v - my as f32;
+            let m00 = mask.alpha[my * mask.w + mx] as f32;
+            let m10 = mask.alpha[my * mask.w + mx1] as f32;
+            let m01 = mask.alpha[my1 * mask.w + mx] as f32;
+            let m11 = mask.alpha[my1 * mask.w + mx1] as f32;
+            let ma_f = (m00 * (1.0 - fx) * (1.0 - fy) + m10 * fx * (1.0 - fy) + m01 * (1.0 - fx) * fy + m11 * fx * fy).round();
+            let ma = ma_f as u32;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
-            if ma == 0 {
+            if ma <= 2 {
                 let ia = 255 - sa;
                 dst[di] = (p[0] + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
                 dst[di + 1] = (p[1] + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
@@ -1129,9 +1133,12 @@ fn composite_jelly_creature_scaled(
             let bg_r = dst[di] as f32;
             let bg_g = dst[di + 1] as f32;
             let bg_b = dst[di + 2] as f32;
-            let empty_r = (bg_r * 0.50 + 235.0 * 0.50) * (0.45 + 0.55 * l);
-            let empty_g = (bg_g * 0.50 + 240.0 * 0.50) * (0.45 + 0.55 * l);
-            let empty_b = (bg_b * 0.50 + 245.0 * 0.50) * (0.45 + 0.55 * l);
+            let glass_r = base[0] as f32 * 0.40 + 245.0 * 0.60;
+            let glass_g = base[1] as f32 * 0.40 + 245.0 * 0.60;
+            let glass_b = base[2] as f32 * 0.40 + 245.0 * 0.60;
+            let empty_r = (bg_r * 0.34 + glass_r * 0.66) * (0.48 + 0.52 * l);
+            let empty_g = (bg_g * 0.34 + glass_g * 0.66) * (0.48 + 0.52 * l);
+            let empty_b = (bg_b * 0.34 + glass_b * 0.66) * (0.48 + 0.52 * l);
 
             let fill_shade = 0.35 + 0.65 * l;
             let mut fr = (base[0] as f32 * fill_shade + shade[0] as f32 * (1.0 - l) * 0.35).min(255.0);
@@ -1174,14 +1181,30 @@ fn composite_jelly_creature_scaled(
 fn draw_hat(dst: &mut [u8], cx: f32, top_y: f32, s: f32, hat_id: u8) {
     match hat_id {
         1 => {
-            // Royal Gold Crown
-            for row in 0..10 {
-                let y = top_y - (row as f32) * s;
-                let w = 13.0 * s;
-                fill_rect_blend(dst, (cx - w) as i32, y as i32, (w * 2.0) as i32, 2, [255, 206, 48, 250]);
+            // Crisp Royal 3-Point Gold Crown with dark outline
+            let bw = 13.0 * s;
+            for py in 0..(13.0 * s) as i32 {
+                let pf = py as f32 / (12.0 * s).max(1.0);
+                let y = top_y - (py as f32);
+                for px in (-bw as i32 - 2)..=(bw as i32 + 2) {
+                    let xf = px as f32 / bw.max(1.0);
+                    let peak = if pf < 0.45 {
+                        1.0
+                    } else {
+                        let t = (pf - 0.45) / 0.55;
+                        let side_ok = xf.abs() > 0.42 && xf.abs() < 1.0 - t * 0.25;
+                        let mid_ok = xf.abs() < (1.0 - t) * 0.36;
+                        if side_ok || mid_ok { 1.0 } else { 0.0 }
+                    };
+                    if peak > 0.0 {
+                        let rim = xf.abs() > 0.88 || pf < 0.14 || pf > 0.88;
+                        let col = if rim { [28, 34, 42, 245] } else { [255, 212, 54, 255] };
+                        blend_px(dst, cx as i32 + px, y as i32, col[0], col[1], col[2], col[3]);
+                    }
+                }
             }
-            for &px in &[-9.0, 0.0, 9.0] {
-                fill_circle_aa(dst, cx + px * s, top_y - 10.0 * s, 3.0 * s, [255, 224, 96, 255]);
+            for &jx in &[-8.5, 0.0, 8.5] {
+                fill_circle_aa(dst, cx + jx * s, top_y - 12.0 * s, 2.2 * s, [255, 232, 92, 255]);
             }
         }
         2 => {
