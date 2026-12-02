@@ -1,23 +1,18 @@
-=== Slime-Surge Build & Test (Wed Dec  2 19:29:35 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 19:32:25 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 217 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m fontdue v0.9.5
-[1m[91merror[E0499][0m[1m: cannot borrow `*self` as mutable more than once at a time[0m
-    [1m[94m--> [0mcrates/slime-core/src/lib.rs:1623:17
-     [1m[94m|[0m
-[1m[94m1600[0m [1m[94m|[0m         let g = &mut self.generators[dst_id];
-     [1m[94m|[0m                      [1m[94m---------------[0m [1m[94mfirst mutable borrow occurs here[0m
-[1m[94m...[0m
-[1m[94m1623[0m [1m[94m|[0m                 self.sync_selected_primary();
-     [1m[94m|[0m                 [1m[91m^^^^[0m [1m[91msecond mutable borrow occurs here[0m
-[1m[94m...[0m
-[1m[94m1626[0m [1m[94m|[0m                 x: g.x,
-     [1m[94m|[0m                    [1m[94m---[0m [1m[94mfirst borrow later used here[0m
+[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[91merror[E0689][0m[1m: can't call method `abs` on ambiguous numeric type `{float}`[0m
+   [1m[94m--> [0mcrates/slime-render/src/lib.rs:368:35
+    [1m[94m|[0m
+[1m[94m368[0m [1m[94m|[0m             if (unit_scale - 1.0).abs() < 0.01 {
+    [1m[94m|[0m                                   [1m[91m^^^[0m
 
-[1mFor more information about this error, try `rustc --explain E0499`.[0m
-[1m[91merror[0m: could not compile `slime-core` (lib test) due to 1 previous error
+[1mFor more information about this error, try `rustc --explain E0689`.[0m
+[1m[91merror[0m: could not compile `slime-render` (lib) due to 1 previous error
 [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-[1m[91merror[0m: could not compile `slime-core` (lib) due to 1 previous error
+[1m[91merror[0m: could not compile `slime-render` (lib test) due to 1 previous error
