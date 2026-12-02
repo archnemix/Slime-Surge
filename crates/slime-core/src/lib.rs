@@ -3343,20 +3343,27 @@ mod tests {
                                 s.send_units(sid, tid, 0.5);
                                 sent = true;
                             }
-                            // Multi-source coordinated strike when total half-power overwhelms a target (e.g. L3/L5/Boss!)
-                            if !sent && s.packets.iter().filter(|p| p.faction == Faction::Blue).count() < 2 {
+                            // Multi-source / double-click strike when single 50% isn't enough (e.g. L2, L3, L5, L10, Boss!)
+                            if !sent && s.packets.iter().filter(|p| p.faction == Faction::Blue).count() == 0 {
                                 let total_half: i32 = blue_srcs.iter().map(|&id| s.generators[id].units / 2).sum();
                                 if let Some(tid) = s
                                     .generators
                                     .iter()
                                     .filter(|g| g.faction != Faction::Blue)
-                                    .min_by_key(|g| ((g.units as f32 * g.stats().def) as i32, if g.kind == GeneratorKind::Boss { 1 } else { 0 }))
+                                    .min_by_key(|g| (if g.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 { 1 } else { 0 }, (g.units as f32 * g.stats().def) as i32))
                                     .map(|g| g.id)
                                 {
                                     let dst = &s.generators[tid];
-                                    let need = ((dst.units as f32) * dst.stats().def).ceil() as i32 + 12;
-                                    if total_half > need {
+                                    let def_hp = ((dst.units as f32) * dst.stats().def).ceil() as i32;
+                                    if total_half > def_hp + 2 {
                                         s.send_from_sources(&blue_srcs, tid, 0.5);
+                                    } else if let Some(&big_id) = blue_srcs.iter().max_by_key(|&&id| s.generators[id].units) {
+                                        let big = &s.generators[big_id];
+                                        if big.units >= big.stats().cap - 2 && big.units > def_hp + 3 {
+                                            s.send_units(big_id, tid, 1.0);
+                                        } else if blue_srcs.iter().all(|&id| s.generators[id].units >= s.generators[id].stats().cap - 2) && total_half >= 14 {
+                                            s.send_from_sources(&blue_srcs, tid, 0.5);
+                                        }
                                     }
                                 }
                             }
