@@ -2665,17 +2665,25 @@ impl SimState {
             let owned_count = self.generators.iter().filter(|g| g.faction == fac).count();
 
             // Authentic Jelly Go Boss AI (_-RH on L45 & L75):
-            // 65% skip gate, max 1 in-flight packet, NEVER attacks directly out of Boss!
+            // 75% skip gate, max 1 in-flight packet, NEVER attacks directly out of Boss!
             if kind == LevelAi::Rush {
-                if self.next_rand() < 0.65 || in_flight >= 1 {
+                if self.next_rand() < 0.75 || in_flight >= 1 {
                     continue;
                 }
             } else {
                 let max_in_flight = match kind {
                     LevelAi::Siege => 3,
+                    LevelAi::Defensive => 1,
                     _ => 2,
                 };
                 if in_flight >= max_in_flight {
+                    continue;
+                }
+                // Authentic _-0d (`Math.random() < 0.3`) pause and _-8p slowdown once owning >= 3 buildings
+                if owned_count >= 3 {
+                    self.ais[ai_idx].timer = -(self.ais[ai_idx].tick_dt * 0.60);
+                }
+                if kind == LevelAi::Balanced && self.next_rand() < 0.30 {
                     continue;
                 }
             }
@@ -3274,7 +3282,7 @@ mod tests {
                                     continue;
                                 }
                                 let has_hostile = s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss);
-                                if g.kind == GeneratorKind::House && g.units >= 5 && (!has_hostile || g.units >= 8 || blue_count > 2) {
+                                if g.kind == GeneratorKind::House && g.units >= 6 && (!has_hostile || g.units >= 8 || blue_count > 2) {
                                     s.execute_radial_action(idx, RadialAction::BuildBarracks);
                                     break;
                                 } else if matches!(g.kind, GeneratorKind::Barracks | GeneratorKind::Lab) {
