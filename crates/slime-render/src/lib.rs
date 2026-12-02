@@ -977,9 +977,9 @@ impl Renderer {
     }
 
     fn draw_hud(&self, dst: &mut [u8], sim: &SimState, is_single_zoom: bool) {
-        // Polished top-left stage badge
+        // Polished top-left stage badge (compact so center Inspector Pill never collides)
         let badge = match sim.mode {
-            StageMode::InteractiveArena => format!("STAGE {} / 75 · {}", sim.current_level, sim.theme.name()),
+            StageMode::InteractiveArena => format!("STAGE {}/75 · {}", sim.current_level, sim.theme.name()),
             StageMode::GeneratorFillLab if is_single_zoom => format!(
                 "UNIT LAB · {} {} L{}",
                 sim.tester_faction.name(),
@@ -990,12 +990,12 @@ impl Renderer {
             StageMode::FactionsShowcase => "ALL FACTIONS & BOSS".to_string(),
             _ => "SLIME SURGE".to_string(),
         };
-        let bw = (self.measure_text(&badge, 12) + 26.0).round().max(190.0) as i32;
+        let bw = (self.measure_text(&badge, 12) + 22.0).round().max(168.0) as i32;
         fill_rounded_rect_aa(dst, 14, 12, bw, 28, 11, [16, 28, 42, 210]);
         stroke_rounded_rect_aa(dst, 14, 12, bw, 28, 11, [255, 255, 255, 150]);
-        self.draw_text_left(dst, &badge, 26.0, 30.0, 12, [245, 252, 255, 255]);
+        self.draw_text_left(dst, &badge, 24.0, 30.0, 12, [245, 252, 255, 255]);
 
-        // Compact Top-Center Inspector Pill when hovering or single-selecting a building!
+        // Compact Top-Center Inspector Pill placed cleanly inside the open gap between Stage Badge & Timer!
         let inspect_id = sim.hovered_id.or_else(|| {
             if sim.selected_ids.len() == 1 { sim.selected_id } else { None }
         });
@@ -1017,7 +1017,7 @@ impl Renderer {
                         }
                     };
                     let txt = format!(
-                        "{} {} L{}  ·  +{}/s  ·  Cap {}/{}  ·  Def x{:.1}{}",
+                        "{} {} L{} · +{}/s · {}/{} · x{:.1}{}",
                         g.faction.name(),
                         g.kind.label(),
                         g.level,
@@ -1027,12 +1027,15 @@ impl Renderer {
                         st.def,
                         extra
                     );
-                    let iw = (self.measure_text(&txt, 11) + 24.0).round().max(320.0) as i32;
-                    let ix = (W_USIZE as i32 - iw) / 2;
+                    let left_lim = 14 + bw + 10;
+                    let right_lim = 922;
+                    let avail = (right_lim - left_lim).max(240);
+                    let iw = (self.measure_text(&txt, 11) + 22.0).round().clamp(280.0, avail as f32) as i32;
+                    let ix = left_lim + (avail - iw) / 2;
                     fill_rounded_rect_aa(dst, ix, 12, iw, 26, 10, [16, 28, 42, 222]);
                     let fc = g.faction.palette().1;
                     stroke_rounded_rect_aa(dst, ix, 12, iw, 26, 10, [fc[0], fc[1], fc[2], 200]);
-                    self.draw_text_centered(dst, &txt, 512.0, 29.0, 11, [245, 252, 255, 255], false);
+                    self.draw_text_centered(dst, &txt, ix as f32 + iw as f32 * 0.5, 29.0, 11, [245, 252, 255, 255], false);
                 }
             }
 
