@@ -333,12 +333,13 @@ impl Renderer {
             return;
         }
 
-        // Harmonize Boss's lower slime throne (y >= 84) with the current difficulty shade once per bake!
+        // Harmonize Boss's lower slime throne (y >= 98, feathered across 98..108) with local backdrop!
         let boss_base = &self.units[4].shell;
-        let theme_tint = sample_local_tint(&self.bg_baked, 512, 480);
+        let boss_tint = sample_local_tint(&self.bg_baked, 760, 470);
         self.boss_shell_themed.px.copy_from_slice(&boss_base.px);
         if sim.theme != VatTheme::EasyEmerald {
-            for y in 84..boss_base.h {
+            for y in 98..boss_base.h {
+                let mix = if y < 108 { (y - 98) * 18 } else { 180 };
                 for x in 0..boss_base.w {
                     let i = (y * boss_base.w + x) * 4;
                     let a = boss_base.px[i + 3] as u32;
@@ -348,13 +349,12 @@ impl Renderer {
                     let r0 = boss_base.px[i] as u32;
                     let g0 = boss_base.px[i + 1] as u32;
                     let b0 = boss_base.px[i + 2] as u32;
-                    let lum = (77 * r0 + 150 * g0 + 29 * b0) >> 8;
-                    let tr = ((lum * theme_tint[0] as u32) / 185).min(a);
-                    let tg = ((lum * theme_tint[1] as u32) / 185).min(a);
-                    let tb = ((lum * theme_tint[2] as u32) / 185).min(a);
-                    self.boss_shell_themed.px[i] = ((r0 * 90 + tr * 166) >> 8).min(a) as u8;
-                    self.boss_shell_themed.px[i + 1] = ((g0 * 90 + tg * 166) >> 8).min(a) as u8;
-                    self.boss_shell_themed.px[i + 2] = ((b0 * 90 + tb * 166) >> 8).min(a) as u8;
+                    let (tr, tg, tb) = tint_pedestal_px(r0, g0, b0, a, boss_tint);
+                    let keep = 256 - mix as u32;
+                    let m = mix as u32;
+                    self.boss_shell_themed.px[i] = ((r0 * keep + tr * m) >> 8).min(a) as u8;
+                    self.boss_shell_themed.px[i + 1] = ((g0 * keep + tg * m) >> 8).min(a) as u8;
+                    self.boss_shell_themed.px[i + 2] = ((b0 * keep + tb * m) >> 8).min(a) as u8;
                 }
             }
         }
@@ -613,12 +613,18 @@ impl Renderer {
             let cx = STAGE_OFFSET_X + bolt.x;
             let cy = STAGE_OFFSET_Y + bolt.y;
             let stamp = &self.bolt_stamps[bolt.faction as usize];
-            blit_sprite_raw(
-                dst,
-                stamp,
-                cx as i32 - (stamp.w as i32) / 2,
-                cy as i32 - (stamp.h as i32) / 2,
-            );
+            if is_single_zoom {
+                let sw = (stamp.w as f32 * 1.45).round() as i32;
+                let sh = (stamp.h as f32 * 1.45).round() as i32;
+                blit_sprite_scaled_raw(dst, stamp, cx as i32 - sw / 2, cy as i32 - sh / 2, sw, sh);
+            } else {
+                blit_sprite_raw(
+                    dst,
+                    stamp,
+                    cx as i32 - (stamp.w as i32) / 2,
+                    cy as i32 - (stamp.h as i32) / 2,
+                );
+            }
         }
 
         for sp in &sim.splashes {

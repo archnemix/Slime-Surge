@@ -70,7 +70,7 @@ fn run_showcase(out_dir: PathBuf) {
         sim.set_tester_level(3);
         sim.set_unit_focus(Some(GeneratorKind::Fort));
         sim.trigger_unit_anim(2); // Fort crystal bolt fire
-        for _ in 0..7 {
+        for _ in 0..4 {
             sim.step(0.045);
         }
         render_png(&mut renderer, &sim, &out_dir.join("04_isolated_fort_anim.png"));
