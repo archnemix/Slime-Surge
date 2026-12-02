@@ -2948,12 +2948,13 @@ impl SimState {
                 continue;
             }
 
-            // 3. Support & Feeding (_-SD feeds Labs, _-Eq feeds depleted Forts, _-RH feeds Labs 80%)
-            if kind == LevelAi::Tactical || kind == LevelAi::Rush {
+            // 3. Support & Feeding (_-SD feeds Labs, _-Eq feeds depleted Forts, _-RH occasionally feeds low Lab)
+            if kind == LevelAi::Tactical || (kind == LevelAi::Rush && self.next_rand() < 0.30) {
+                let target_thresh = if kind == LevelAi::Rush { LabWeapon::Freeze.cost() } else { LabWeapon::Capture.cost() };
                 if let Some(lab_dst) = self
                     .generators
                     .iter()
-                    .filter(|g| g.faction == fac && g.kind == GeneratorKind::Lab && g.units < LabWeapon::Capture.cost() && g.lab_ready.is_none())
+                    .filter(|g| g.faction == fac && g.kind == GeneratorKind::Lab && g.units < target_thresh && g.lab_ready.is_none())
                     .min_by_key(|g| g.units)
                     .map(|g| g.id)
                 {
@@ -2993,13 +2994,11 @@ impl SimState {
 
             // 4. Multi-Wave vs Precision Strikes by Archetype & Color
             //    _-Ev (Expand) & _-34 (Siege) can dispatch from MULTIPLE full buildings in one cycle!
+            let rush_surge = kind == LevelAi::Rush && self.ais[ai_idx].boss_rush_cd <= 0.0;
             let max_waves_this_tick: usize = match (kind, fac) {
                 (LevelAi::Expand, _) => 2,
                 (LevelAi::Siege, _) => 2,
-                (LevelAi::Rush, _) if self.ais[ai_idx].boss_rush_cd <= 0.0 => {
-                    self.ais[ai_idx].boss_rush_cd = 30.0;
-                    2
-                }
+                (LevelAi::Rush, _) => 1,
                 (_, Faction::Orange) => 2,
                 _ => 1,
             };
@@ -3047,7 +3046,9 @@ impl SimState {
                     (LevelAi::Siege, _) => {
                         if under_threat { 0.5 } else if owned_count >= 2 && src.units >= ((cap as f32) * 0.70) as i32 { 0.9 } else { 0.5 }
                     }
-                    (LevelAi::Rush, _) => 1.0,
+                    (LevelAi::Rush, _) => {
+                        if rush_surge && src.units >= ((cap as f32) * 0.75) as i32 { 0.85 } else { 0.5 }
+                    }
                     (_, Faction::Black) => if owned_count >= 4 && src.units >= cap - 3 { 0.8 } else { 0.5 },
                     _ => 0.5,
                 };
@@ -3106,6 +3107,9 @@ impl SimState {
 
                 if let Some((dst_id, _)) = best_dst {
                     if self.send_units(src_id, dst_id, send_ratio) {
+                        if rush_surge {
+                            self.ais[ai_idx].boss_rush_cd = 30.0;
+                        }
                         waves_sent += 1;
                     }
                 }
