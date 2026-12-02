@@ -837,7 +837,7 @@ impl Renderer {
         }
 
         if let Some(lbl) = g.label {
-            let lbl_y = if is_single_zoom { g.y + 106.0 } else { ped_lip_y + 23.0 };
+            let lbl_y = if is_single_zoom { g.y + 108.0 } else { ped_lip_y + 29.0 };
             self.draw_text_outlined(
                 dst,
                 lbl,
