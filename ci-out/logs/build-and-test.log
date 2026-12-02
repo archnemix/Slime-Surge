@@ -1,0 +1,123 @@
+=== Slime-Surge Build & Test (Wed Dec  2 18:07:54 UTC 2026) ===
+--- cargo test --workspace ---
+[1m[92m    Updating[0m crates.io index
+[1m[92m     Locking[0m 217 packages to highest compatible versions
+[1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
+[1m[92m Downloading[0m crates ...
+[1m[92m  Downloaded[0m arrayref v0.3.9
+[1m[92m  Downloaded[0m adler2 v2.0.1
+[1m[92m  Downloaded[0m arrayvec v0.7.9
+[1m[92m  Downloaded[0m allocator-api2 v0.2.22
+[1m[92m  Downloaded[0m bitflags v2.13.2
+[1m[92m  Downloaded[0m cfg-if v1.0.5
+[1m[92m  Downloaded[0m equivalent v1.0.3
+[1m[92m  Downloaded[0m strict-num v0.1.1
+[1m[92m  Downloaded[0m core_maths v0.1.1
+[1m[92m  Downloaded[0m simd-adler32 v0.3.10
+[1m[92m  Downloaded[0m zune-core v0.4.12
+[1m[92m  Downloaded[0m fdeflate v0.3.7
+[1m[92m  Downloaded[0m foldhash v0.1.5
+[1m[92m  Downloaded[0m tiny-skia-path v0.12.0
+[1m[92m  Downloaded[0m bytemuck v1.25.2
+[1m[92m  Downloaded[0m log v0.4.35
+[1m[92m  Downloaded[0m zune-jpeg v0.4.21
+[1m[92m  Downloaded[0m miniz_oxide v0.9.1
+[1m[92m  Downloaded[0m crc32fast v1.5.6
+[1m[92m  Downloaded[0m miniz_oxide v0.8.9
+[1m[92m  Downloaded[0m flate2 v1.1.11
+[1m[92m  Downloaded[0m png v0.18.1
+[1m[92m  Downloaded[0m fontdue v0.9.5
+[1m[92m  Downloaded[0m hashbrown v0.15.5
+[1m[92m  Downloaded[0m libm v0.2.16
+[1m[92m  Downloaded[0m zlib-rs v0.6.9
+[1m[92m  Downloaded[0m ttf-parser v0.25.1
+[1m[92m  Downloaded[0m tiny-skia v0.12.0
+[1m[92m   Compiling[0m simd-adler32 v0.3.10
+[1m[92m   Compiling[0m adler2 v2.0.1
+[1m[92m   Compiling[0m libm v0.2.16
+[1m[92m   Compiling[0m crc32fast v1.5.6
+[1m[92m   Compiling[0m cfg-if v1.0.5
+[1m[92m   Compiling[0m miniz_oxide v0.9.1
+[1m[92m   Compiling[0m fdeflate v0.3.7
+[1m[92m   Compiling[0m miniz_oxide v0.8.9
+[1m[92m   Compiling[0m bytemuck v1.25.2
+[1m[92m   Compiling[0m allocator-api2 v0.2.22
+[1m[92m   Compiling[0m strict-num v0.1.1
+[1m[92m   Compiling[0m bitflags v2.13.2
+[1m[92m   Compiling[0m equivalent v1.0.3
+[1m[92m   Compiling[0m foldhash v0.1.5
+[1m[92m   Compiling[0m arrayref v0.3.9
+[1m[92m   Compiling[0m tiny-skia-path v0.12.0
+[1m[92m   Compiling[0m hashbrown v0.15.5
+[1m[92m   Compiling[0m log v0.4.35
+[1m[92m   Compiling[0m flate2 v1.1.11
+[1m[92m   Compiling[0m zune-core v0.4.12
+[1m[92m   Compiling[0m arrayvec v0.7.9
+[1m[92m   Compiling[0m png v0.18.1
+[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
+[1m[92m   Compiling[0m zune-jpeg v0.4.21
+[1m[33mwarning[0m[1m: unnecessary parentheses around function argument[0m
+   [1m[94m--> [0mcrates/slime-core/src/lib.rs:612:25
+    [1m[94m|[0m
+[1m[94m612[0m [1m[94m|[0m                         ((lvl as i32 + 1) * 16),
+    [1m[94m|[0m                         [1m[33m^[0m                     [1m[33m^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+[1m[96mhelp[0m: remove these parentheses
+    [1m[94m|[0m
+[1m[94m612[0m [91m- [0m                        [91m([0m(lvl as i32 + 1) * 16[91m)[0m,
+[1m[94m612[0m [92m+ [0m                        (lvl as i32 + 1) * 16,
+    [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: unnecessary parentheses around function argument[0m
+   [1m[94m--> [0mcrates/slime-core/src/lib.rs:634:25
+    [1m[94m|[0m
+[1m[94m634[0m [1m[94m|[0m                         ((lvl as i32 + 1) * 35),
+    [1m[94m|[0m                         [1m[33m^[0m                     [1m[33m^[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: remove these parentheses
+    [1m[94m|[0m
+[1m[94m634[0m [91m- [0m                        [91m([0m(lvl as i32 + 1) * 35[91m)[0m,
+[1m[94m634[0m [92m+ [0m                        (lvl as i32 + 1) * 35,
+    [1m[94m|[0m
+
+[1m[91merror[E0689][0m[1m: can't call method `cos` on ambiguous numeric type `{float}`[0m
+    [1m[94m--> [0mcrates/slime-core/src/lib.rs:1250:38
+     [1m[94m|[0m
+[1m[94m1247[0m [1m[94m|[0m                 for (act, ang, cost, title) in specs {
+     [1m[94m|[0m                           [1m[94m---[0m [1m[94myou must specify a type for this binding, like `f32`[0m
+[1m[94m...[0m
+[1m[94m1250[0m [1m[94m|[0m                         x: g.x + ang.cos() * ring_r,
+     [1m[94m|[0m                                      [1m[91m^^^[0m
+
+[1m[92m   Compiling[0m core_maths v0.1.1
+[1m[91merror[E0689][0m[1m: can't call method `sin` on ambiguous numeric type `{float}`[0m
+    [1m[94m--> [0mcrates/slime-core/src/lib.rs:1251:38
+     [1m[94m|[0m
+[1m[94m1247[0m [1m[94m|[0m                 for (act, ang, cost, title) in specs {
+     [1m[94m|[0m                           [1m[94m---[0m [1m[94myou must specify a type for this binding, like `f32`[0m
+[1m[94m...[0m
+[1m[94m1251[0m [1m[94m|[0m                         y: g.y + ang.sin() * ring_r,
+     [1m[94m|[0m                                      [1m[91m^^^[0m
+
+[1m[92m   Compiling[0m ttf-parser v0.25.1
+[1m[92m   Compiling[0m tiny-skia v0.12.0
+[1m[91merror[E0502][0m[1m: cannot borrow `*self` as mutable because it is also borrowed as immutable[0m
+    [1m[94m--> [0mcrates/slime-core/src/lib.rs:1478:24
+     [1m[94m|[0m
+[1m[94m1465[0m [1m[94m|[0m             let hit_gen = &self.generators[hit_id];
+     [1m[94m|[0m                            [1m[94m---------------[0m [1m[94mimmutable borrow occurs here[0m
+[1m[94m...[0m
+[1m[94m1478[0m [1m[94m|[0m                     if self.send_units(sel, hit_id, ratio) {
+     [1m[94m|[0m                        [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[91mmutable borrow occurs here[0m
+[1m[94m...[0m
+[1m[94m1486[0m [1m[94m|[0m             if hit_gen.faction.is_playable() && hit_gen.can_act() {
+     [1m[94m|[0m                [1m[94m---------------[0m [1m[94mimmutable borrow later used here[0m
+
+[1mSome errors have detailed explanations: E0502, E0689.[0m
+[1mFor more information about an error, try `rustc --explain E0502`.[0m
+[1m[33mwarning[0m: `slime-core` (lib) generated 2 warnings
+[1m[91merror[0m: could not compile `slime-core` (lib) due to 3 previous errors; 2 warnings emitted
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+[1m[33mwarning[0m: `slime-core` (lib test) generated 2 warnings (2 duplicates)
+[1m[91merror[0m: could not compile `slime-core` (lib test) due to 3 previous errors; 2 warnings emitted
