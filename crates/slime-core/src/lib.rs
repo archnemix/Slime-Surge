@@ -3431,8 +3431,17 @@ mod tests {
                                 {
                                     let dst = &s.generators[tid];
                                     let def_hp = ((dst.units as f32) * dst.stats().def).ceil() as i32;
+                                    let all_blue: Vec<usize> = s
+                                        .generators
+                                        .iter()
+                                        .filter(|g| g.faction == Faction::Blue && g.can_act() && g.units >= 12)
+                                        .map(|g| g.id)
+                                        .collect();
+                                    let all_sum: i32 = all_blue.iter().map(|&id| s.generators[id].units).sum();
                                     if total_half > def_hp + 2 {
                                         s.send_from_sources(&blue_srcs, tid, 0.5);
+                                    } else if all_blue.len() >= 4 && dst.kind != GeneratorKind::Boss && all_sum > def_hp + 90 {
+                                        s.send_from_sources(&all_blue, tid, 1.0);
                                     } else if let Some(&big_id) = blue_srcs.iter().max_by_key(|&&id| s.generators[id].units) {
                                         let big = &s.generators[big_id];
                                         if big.units >= big.stats().cap - 2 && big.units > def_hp + 3 {
