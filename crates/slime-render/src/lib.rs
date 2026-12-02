@@ -214,6 +214,23 @@ pub struct Renderer {
     wave_scratch: Vec<f32>,
 }
 
+fn pick_unit_spec<'a>(
+    pod: &'a UnitSprites,
+    spawners: &'a [UnitSprites; 5],
+    forts: &'a [UnitSprites; 5],
+    labs: &'a [UnitSprites; 3],
+    boss: &'a UnitSprites,
+    g: &Generator,
+) -> &'a UnitSprites {
+    match g.kind {
+        GeneratorKind::House => pod,
+        GeneratorKind::Barracks => &spawners[(g.level as usize).min(4)],
+        GeneratorKind::Fort => &forts[(g.level as usize).min(4)],
+        GeneratorKind::Lab => &labs[(g.level as usize).min(2)],
+        GeneratorKind::Boss => boss,
+    }
+}
+
 impl Renderer {
     pub fn new() -> Self {
         let pedestal = SpriteRgba::from_png(SPR_PEDESTAL);
@@ -635,7 +652,14 @@ impl Renderer {
         let scale_x = scale * sq_x * ((swell - 1.0) * 0.45 + 1.0);
         let scale_y = scale * sq_y * ((swell - 1.0) * 0.45 + 1.0);
 
-        let spec = self.unit_spec(g);
+        let spec = pick_unit_spec(
+            &self.pod,
+            &self.spawners,
+            &self.forts,
+            &self.labs,
+            &self.boss,
+            g,
+        );
         let ox = (g.x - (spec.anchor_x as f32) * scale_x).round() as i32;
         let oy = (g.y - (spec.anchor_y as f32) * scale_y).round() as i32;
 
