@@ -3661,9 +3661,17 @@ mod tests {
                                     if dst.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 {
                                         continue;
                                     }
-                                    let need = ((dst.units as f32) * dst.stats().def).ceil() as i32 + 1;
+                                    let need = ((dst.units as f32) * s.effective_stats(dst).def).ceil() as i32 + 1;
+                                    let fort_guard = dst.faction != Faction::Neutral
+                                        && s.generators.iter().any(|f| {
+                                            f.faction != Faction::Blue
+                                                && f.faction != Faction::Neutral
+                                                && f.kind == GeneratorKind::Fort
+                                                && !f.frozen
+                                                && (f.x - dst.x).hypot(f.y - dst.y) <= FORT_RANGE + 30.0
+                                        });
                                     let chip_fort = dst.kind == GeneratorKind::Fort && enemy_non_neutral.len() == 1 && src.units >= src.stats().cap - 6 && half >= 12;
-                                    if half >= need || chip_fort {
+                                    if (half >= need + if fort_guard { 16 } else { 0 }) || chip_fort {
                                         let d = s.path_distance(sid, dst.id).max(30.0);
                                         let neu_w = if dst.faction == Faction::Neutral { 1.8 } else { 1.0 };
                                         let prod_w = if dst.kind == GeneratorKind::Barracks { 1.4 } else { 1.0 };
@@ -3685,11 +3693,20 @@ mod tests {
                                     .generators
                                     .iter()
                                     .filter(|g| g.faction != Faction::Blue)
-                                    .min_by_key(|g| (if g.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 { 1 } else { 0 }, (g.units as f32 * g.stats().def) as i32))
+                                    .min_by_key(|g| (if g.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 { 1 } else { 0 }, (g.units as f32 * s.effective_stats(g).def) as i32))
                                     .map(|g| g.id)
                                 {
                                     let dst = &s.generators[tid];
-                                    let def_hp = ((dst.units as f32) * dst.stats().def).ceil() as i32;
+                                    let def_hp = ((dst.units as f32) * s.effective_stats(dst).def).ceil() as i32;
+                                    let fort_guard = dst.faction != Faction::Neutral
+                                        && s.generators.iter().any(|f| {
+                                            f.faction != Faction::Blue
+                                                && f.faction != Faction::Neutral
+                                                && f.kind == GeneratorKind::Fort
+                                                && !f.frozen
+                                                && (f.x - dst.x).hypot(f.y - dst.y) <= FORT_RANGE + 30.0
+                                        });
+                                    let guard_pad = if fort_guard { 45 } else { 2 };
                                     let all_blue: Vec<usize> = s
                                         .generators
                                         .iter()
@@ -3697,7 +3714,7 @@ mod tests {
                                         .map(|g| g.id)
                                         .collect();
                                     let all_sum: i32 = all_blue.iter().map(|&id| s.generators[id].units).sum();
-                                    if total_half > def_hp + 2 {
+                                    if total_half > def_hp + guard_pad {
                                         s.send_from_sources(&blue_srcs, tid, 0.5);
                                     } else if all_blue.len() >= 4 && dst.kind != GeneratorKind::Boss && all_sum > def_hp + 90 {
                                         s.send_from_sources(&all_blue, tid, 1.0);
