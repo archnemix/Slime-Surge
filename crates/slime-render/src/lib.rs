@@ -1473,15 +1473,15 @@ fn draw_creature_eyes(dst: &mut [u8], g: &Generator, sx: f32, sy: f32, time: f32
             let ey = g.y - 11.5 * sy;
             let sep = 5.4 * sx;
             let r = 3.9 * sx;
-            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { 1 } else { 0 });
-            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { -1 } else { 0 });
+            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { -1 } else { 0 });
+            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { 1 } else { 0 });
         }
         GeneratorKind::Barracks => {
             let ey = g.y - (10.5 + g.level as f32 * 0.8) * sy;
             let sep = (5.6 + g.level as f32 * 0.45) * sx;
             let r = (3.9 + g.level as f32 * 0.22) * sx;
-            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { 1 } else { 0 });
-            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { -1 } else { 0 });
+            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { -1 } else { 0 });
+            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { 1 } else { 0 });
         }
         GeneratorKind::Fort => {
             let ey = g.y - (12.5 + g.level as f32 * 1.2) * sy;
@@ -1501,8 +1501,8 @@ fn draw_creature_eyes(dst: &mut [u8], g: &Generator, sx: f32, sy: f32, time: f32
             let ey = g.y - 19.5 * sy;
             let sep = 10.5 * sx;
             let r = 6.1 * sx;
-            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, 1);
-            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, -1);
+            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, -1);
+            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, 1);
         }
     }
 }
