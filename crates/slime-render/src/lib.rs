@@ -355,7 +355,7 @@ impl Renderer {
         // Bake background-matched dripping slime pedestals under every non-Boss unit!
         let is_single_zoom =
             sim.mode == StageMode::GeneratorFillLab && sim.unit_focus.is_some();
-        let unit_scale = if is_single_zoom { 1.85 } else { 1.0 };
+        let unit_scale: f32 = if is_single_zoom { 1.85 } else { 1.0 };
 
         for g in &sim.generators {
             if g.kind == GeneratorKind::Boss {
