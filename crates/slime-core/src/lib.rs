@@ -971,12 +971,12 @@ impl SimState {
         for (i, a) in lvl.ais.iter().enumerate() {
             let fac = Faction::from_level(a.faction);
             let (tick, delay) = match a.ai {
-                LevelAi::Rush => (2.65, 4.0),      // Boss AI (_-RH): 10-tick wait, Barracks/House only
-                LevelAi::Balanced => (2.85, 4.8),  // Expand+Regen (_-0d): 10-tick initial delay (5.0s)
-                LevelAi::Tactical => (2.55, 4.4),  // Lab+Expand (_-SD)
-                LevelAi::Defensive => (3.10, 5.2), // Fort-first (_-Eq)
-                LevelAi::Siege => (2.70, 4.6),     // Multi-wave (_-34)
-                LevelAi::Expand => (2.60, 4.2),    // Early-game (_-Ev)
+                LevelAi::Rush => (5.0, 5.0),      // Boss AI (_-RH): 10-tick (5.0s) think cycle
+                LevelAi::Balanced => (5.2, 5.0),  // Expand+Regen (_-0d): 10-tick (5.0s) cycle
+                LevelAi::Tactical => (4.6, 4.6),  // Lab+Expand (_-SD)
+                LevelAi::Defensive => (5.6, 5.4), // Fort-first (_-Eq)
+                LevelAi::Siege => (4.8, 4.8),     // Multi-wave (_-34)
+                LevelAi::Expand => (4.5, 4.5),    // Early-game (_-Ev)
             };
             self.ais.push(AiAgent {
                 faction: fac,
