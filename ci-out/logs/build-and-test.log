@@ -1,12 +1,12 @@
-=== Slime-Surge Build & Test (Wed Dec  2 21:26:12 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 21:27:54 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 215 packages to highest compatible versions
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 10.13s
+[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 1.16s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/a7cf9de1c4e0886a/out/slime_app-a7cf9de1c4e0886a)
 
 running 0 tests
@@ -29,8 +29,8 @@ failures:
 
 ---- tests::headless_campaign_bot_beats_benchmark_levels stdout ----
 
-thread 'tests::headless_campaign_bot_beats_benchmark_levels' (2817) panicked at crates/slime-core/src/lib.rs:3440:13:
-assertion `left == right` failed: bot could not win level 74 (time=161.5s, blue_cnt=0, enemy_cnt=20, blue_units=0, enemy_units=505)
+thread 'tests::headless_campaign_bot_beats_benchmark_levels' (2849) panicked at crates/slime-core/src/lib.rs:3446:13:
+assertion `left == right` failed: bot could not win level 74 (time=136.3s, blue_cnt=0, enemy_cnt=20, blue_units=0, enemy_units=335)
   left: Defeat
  right: Victory
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
