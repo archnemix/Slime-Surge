@@ -986,20 +986,8 @@ impl SimState {
             });
         }
 
-        // If a non-L1 level has enemies with no explicit AI symbol, attach Balanced AI
-        if lvl.num > 1 && self.ais.is_empty() {
-            for fac in [Faction::Red, Faction::Green, Faction::Orange, Faction::Black] {
-                if self.generators.iter().any(|g| g.faction == fac) {
-                    self.ais.push(AiAgent {
-                        faction: fac,
-                        kind: LevelAi::Balanced,
-                        timer: -0.9,
-                        tick_dt: 2.65,
-                    });
-                }
-            }
-        }
-
+        // Tutorial levels 1, 2, 3, 5, 8, 10 intentionally have ais=[] in Jelly Go;
+        // every other level (4, 6, 7, 9, 11..75) carries its own SWF AI list.
         self.update_hud_shares(1.0);
     }
 
@@ -3338,8 +3326,9 @@ mod tests {
                                     if dst.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 {
                                         continue;
                                     }
-                                    let need = ((dst.units as f32) * dst.stats().def).ceil() as i32 + 2;
-                                    if half >= need {
+                                    let need = ((dst.units as f32) * dst.stats().def).ceil() as i32 + 1;
+                                    let chip_fort = dst.kind == GeneratorKind::Fort && enemy_non_neutral.len() == 1 && src.units >= src.stats().cap - 6 && half >= 12;
+                                    if half >= need || chip_fort {
                                         let d = s.path_distance(sid, dst.id).max(30.0);
                                         let neu_w = if dst.faction == Faction::Neutral { 1.8 } else { 1.0 };
                                         let prod_w = if dst.kind == GeneratorKind::Barracks { 1.4 } else { 1.0 };
