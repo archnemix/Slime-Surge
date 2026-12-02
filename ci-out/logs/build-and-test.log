@@ -1,4 +1,4 @@
-=== Slime-Surge Build & Test (Wed Dec  2 19:38:41 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 19:41:04 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 217 packages to highest compatible versions
@@ -7,7 +7,7 @@
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 1.01s
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 6.85s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/8e299ec13097065b/out/slime_app-8e299ec13097065b)
 
 running 0 tests
@@ -17,11 +17,11 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-core/452d6d5966ed4e81/out/slime_core-452d6d5966ed4e81)
 
 running 5 tests
-test tests::packet_send_merge_and_fort_defense_math ... ok
 test tests::jelly_go_marquee_double_click_and_space_select ... ok
+test tests::packet_send_merge_and_fort_defense_math ... ok
 test tests::lab_weapons_freeze_infect_and_capture ... ok
-test tests::radial_transform_and_upgrade ... ok
 test tests::production_and_overcap_decay ... ok
+test tests::radial_transform_and_upgrade ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -53,32 +53,32 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.28s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.93s
 --- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_example_level_easy.png (first render 6.55 ms)
-Wrote ci-out/screenshots/02_example_level_mid_bg2.png (first render 5.63 ms)
-Wrote ci-out/screenshots/03_all_units_matrix.png (first render 4.38 ms)
-Wrote ci-out/screenshots/04_isolated_fort_anim.png (first render 5.03 ms)
-Wrote ci-out/screenshots/05_isolated_lab_bubbles.png (first render 4.56 ms)
-Wrote ci-out/screenshots/06_factions_hard_crimson_boss.png (first render 5.00 ms)
-Steady-state cached frame benchmark: 0.817 ms / frame
+Wrote ci-out/screenshots/01_example_level_easy.png (first render 5.86 ms)
+Wrote ci-out/screenshots/02_example_level_mid_bg2.png (first render 5.19 ms)
+Wrote ci-out/screenshots/03_all_units_matrix.png (first render 4.09 ms)
+Wrote ci-out/screenshots/04_isolated_fort_anim.png (first render 4.66 ms)
+Wrote ci-out/screenshots/05_isolated_lab_bubbles.png (first render 4.08 ms)
+Wrote ci-out/screenshots/06_factions_hard_crimson_boss.png (first render 4.68 ms)
+Steady-state cached frame benchmark: 0.811 ms / frame
 --- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 3.05s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 3.28s
 --- Output Sizes ---
--rwxr-xr-x 2 runner runner 1.6M Dec  2 19:38 target/release/slime-app
+-rwxr-xr-x 2 runner runner 1.6M Dec  2 19:41 target/release/slime-app
 
 ci-out/screenshots/:
 total 4.3M
--rw-r--r-- 1 runner runner 812K Dec  2 19:38 01_example_level_easy.png
--rw-r--r-- 1 runner runner 593K Dec  2 19:38 02_example_level_mid_bg2.png
--rw-r--r-- 1 runner runner 867K Dec  2 19:38 03_all_units_matrix.png
--rw-r--r-- 1 runner runner 661K Dec  2 19:38 04_isolated_fort_anim.png
--rw-r--r-- 1 runner runner 659K Dec  2 19:38 05_isolated_lab_bubbles.png
--rw-r--r-- 1 runner runner 746K Dec  2 19:38 06_factions_hard_crimson_boss.png
+-rw-r--r-- 1 runner runner 812K Dec  2 19:41 01_example_level_easy.png
+-rw-r--r-- 1 runner runner 593K Dec  2 19:41 02_example_level_mid_bg2.png
+-rw-r--r-- 1 runner runner 869K Dec  2 19:41 03_all_units_matrix.png
+-rw-r--r-- 1 runner runner 661K Dec  2 19:41 04_isolated_fort_anim.png
+-rw-r--r-- 1 runner runner 659K Dec  2 19:41 05_isolated_lab_bubbles.png
+-rw-r--r-- 1 runner runner 747K Dec  2 19:41 06_factions_hard_crimson_boss.png
 
 ci-out/web/:
 total 1.3M
--rwxr-xr-x 1 runner runner 1.3M Dec  2 19:38 slime_surge.wasm
+-rwxr-xr-x 1 runner runner 1.3M Dec  2 19:41 slime_surge.wasm
