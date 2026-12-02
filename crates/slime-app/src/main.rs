@@ -58,15 +58,23 @@ fn run_showcase(out_dir: PathBuf) {
         render_png(&mut renderer, &sim, &out_dir.join("02_level14_walls_lab.png"));
     }
 
-    // 3. Level 45 Hard Boss Confrontation + Crown Hat + HUD Power Countdown Clock (MidDeepSea)
+    // 3. Level 45 Hard Boss Confrontation + Crown Hat + HUD Power Clock + Golden Upgrade Radial (MidDeepSea)
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::MidDeepSea);
         sim.load_campaign_level(45);
         sim.hat_id = 1; // Show Crown hat on Blue units!
         sim.boosts[Faction::Blue as usize].prod_rem = 21.0;
         sim.boosts[Faction::Blue as usize].defense_rem = 34.0;
-        for _ in 0..20 {
+        for _ in 0..24 {
             sim.step(0.05);
+        }
+        if let Some(bl) = sim.generators.iter().find(|g| g.faction == Faction::Blue) {
+            let (bx, by) = (bl.x, bl.y);
+            sim.pointer_down(bx, by);
+            sim.pointer_up(bx, by);
+            for _ in 0..6 {
+                sim.step(0.05);
+            }
         }
         if let Some(boss) = sim.generators.iter().find(|g| g.kind == GeneratorKind::Boss) {
             sim.pointer_move(boss.x, boss.y);

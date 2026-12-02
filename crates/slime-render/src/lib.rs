@@ -420,7 +420,17 @@ impl Renderer {
                 (ph as f32) * 0.34,
                 72,
             );
-            blit_sprite_scaled_raw(&mut self.bg_baked, &self.pedestal, ped_x, ped_y, pw, ph);
+            if g.kind == GeneratorKind::Boss {
+                fill_ellipse_glow(
+                    &mut self.bg_baked,
+                    g.x,
+                    (ped_y as f32) + (ph as f32) * 0.45,
+                    (pw as f32) * 0.58,
+                    (ph as f32) * 0.38,
+                    [235, 72, 118, 48],
+                );
+            }
+            blit_pedestal_tinted(&mut self.bg_baked, &self.pedestal, ped_x, ped_y, pw, ph, sim.theme);
         }
     }
 
@@ -486,11 +496,13 @@ impl Renderer {
                         let pts = sim.compute_packet_path(sel, hid);
                         let mut prev = (g.x, g.y);
                         for pt in pts {
-                            draw_dashed_line_aa(dst, prev.0, prev.1, pt.0, pt.1, 3.0, [96, 224, 255, 225], 12.0, sim.time * 28.0);
+                            draw_jelly_dot_line_aa(dst, prev.0, prev.1, pt.0, pt.1, [255, 255, 255, 235], 14.0, sim.time * 32.0);
                             prev = pt;
                         }
+                        let last = prev;
+                        stroke_circle_aa(dst, last.0, last.1, 24.0 + (sim.time * 5.0).sin() * 2.0, 2.2, [255, 255, 255, 210]);
                     } else {
-                        draw_dashed_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, 2.2, [255, 255, 255, 130], 12.0, sim.time * 22.0);
+                        draw_jelly_dot_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, [255, 255, 255, 165], 14.0, sim.time * 24.0);
                     }
                 }
             }
@@ -498,27 +510,29 @@ impl Renderer {
         if let Some((lab_id, weapon)) = sim.pending_weapon {
             if let Some(g) = sim.generators.get(lab_id) {
                 let c = weapon.fume_rgb();
-                draw_dashed_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, 3.0, [c[0], c[1], c[2], 245], 10.0, sim.time * 32.0);
+                draw_jelly_dot_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, [c[0], c[1], c[2], 245], 12.0, sim.time * 36.0);
                 stroke_circle_aa(dst, sim.pointer_x, sim.pointer_y, 17.0 + (sim.time * 6.0).sin() * 2.5, 2.8, [c[0], c[1], c[2], 250]);
             }
         }
 
-        // Tutorial highlight halo
+        // Tutorial highlight halo & floating comic callout
         if let Some(tut) = &sim.tutorial {
             if tut.level == 1 && tut.step == 0 {
                 if let Some(b) = sim.generators.iter().find(|g| g.faction == Faction::Blue) {
                     let pr = b.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
-                    stroke_circle_aa(dst, b.x, b.y, pr, 3.0, [90, 210, 255, 225]);
+                    stroke_circle_aa(dst, b.x, b.y, pr, 3.0, [255, 255, 255, 235]);
                 }
             } else if tut.level == 1 && tut.step == 1 {
                 if let Some(r) = sim.generators.iter().find(|g| g.faction == Faction::Red) {
                     let pr = r.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
-                    stroke_circle_aa(dst, r.x, r.y, pr, 3.0, [255, 92, 102, 225]);
+                    stroke_circle_aa(dst, r.x, r.y, pr, 3.0, [255, 118, 128, 240]);
+                    self.draw_comic_cloud_tag(dst, r.x, r.y - 60.0, "Click to attack!");
                 }
             }
         }
 
-        // Draw all faceless tiered jelly creatures + speed/tier indicators
+        // Draw all living Jelly Go creatures
+        let show_all_stat_pills = sim.mode == StageMode::GeneratorFillLab;
         for g in &sim.generators {
             let eff_prod = if g.faction != Faction::Neutral
                 && sim.boosts[g.faction as usize].prod_rem > 0.0
@@ -539,6 +553,7 @@ impl Renderer {
                 g,
                 g.scale * zoom_scale,
                 is_single_zoom,
+                show_all_stat_pills,
                 sim.hat_id,
                 eff_prod,
                 sim.time,
@@ -648,10 +663,16 @@ impl Renderer {
             self.draw_text_outlined(dst, &txt, p.x, p.y + (fsz as f32) * 0.35, fsz, [255, 255, 255, 255]);
         }
 
-        // Fort Bolts & Capture Splashes
+        // Fort Bolts, Electric Lab Laser Beams, & Capture Splashes
         for bolt in &sim.bolts {
             let stamp = &self.bolt_stamps[bolt.faction as usize];
             blit_sprite_raw(dst, stamp, bolt.x as i32 - (stamp.w as i32) / 2, bolt.y as i32 - (stamp.h as i32) / 2);
+        }
+        for beam in &sim.lab_beams {
+            let p = (beam.t / beam.duration).clamp(0.0, 1.0);
+            let fade = 1.0 - p * p;
+            let c = beam.weapon.fume_rgb();
+            draw_lab_laser_beam(dst, beam.x1, beam.y1, beam.x2, beam.y2, c, fade);
         }
         for sp in &sim.splashes {
             let p = (sp.t / sp.duration).clamp(0.0, 1.0);
@@ -691,6 +712,7 @@ impl Renderer {
         g: &Generator,
         scale: f32,
         is_single_zoom: bool,
+        show_stat_pill: bool,
         hat_id: u8,
         eff_prod: f32,
         time: f32,
@@ -778,6 +800,12 @@ impl Renderer {
             }
         }
 
+        // 2b. Expressive living Jelly Go eyes + pirate Boss character crest!
+        draw_creature_eyes(dst, g, scale_x, scale_y, time, is_focused);
+        if g.kind == GeneratorKind::Boss && matches!(g.faction, Faction::Red | Faction::Black) && !g.frozen {
+            draw_boss_pirate_crest(dst, g.x, g.y + spec.hat_dy * scale_y, scale_x, g.faction);
+        }
+
         // 3. Cosmetic Hat atop Blue player creatures (cleanly positioned on crown)
         if hat_id > 0 && g.faction == Faction::Blue && !g.frozen {
             draw_hat(dst, g.x, g.y + spec.hat_dy * scale_y, scale_x, hat_id);
@@ -842,59 +870,64 @@ impl Renderer {
         };
         self.draw_text_outlined(dst, &num_txt, g.x, belly_y + (num_sz as f32) * 0.36, num_sz, [255, 255, 255, 255]);
 
-        // 9. Pedestal-lip Generation Speed & Tier Pill (always readable at a glance!)
-        let ped_lip_y = g.y + (spec.ped_dy as f32 + 24.0) * scale_y;
-        let st = g.stats();
-        let info_str = match g.kind {
-            GeneratorKind::House | GeneratorKind::Barracks | GeneratorKind::Boss => {
-                if g.faction == Faction::Neutral {
-                    format!("+{}s", fmt_rate(st.prod))
-                } else if g.frozen {
-                    "FROZEN".to_string()
-                } else {
-                    format!("+{}/s", fmt_rate(eff_prod))
-                }
-            }
-            GeneratorKind::Fort => format!("x{:.1} DEF", st.def),
-            GeneratorKind::Lab => {
-                if let Some(w) = g.lab_ready {
-                    format!("{}!", w.label())
-                } else {
-                    format!("SPD {}", st.speed as i32)
-                }
-            }
-        };
-        let pill_w = (self.measure_text(&info_str, 10) + 12.0).round().max(40.0) as i32;
-        let pill_h = 14;
-        let px0 = (g.x as i32) - pill_w / 2;
-        let py0 = (ped_lip_y as i32) - pill_h / 2;
-        let bg_a = if is_focused { 225 } else { 188 };
-        fill_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 5, [18, 26, 36, bg_a]);
-        let badge_col = if boosted_glow {
-            [118, 255, 160, 255]
-        } else if g.kind == GeneratorKind::Barracks || g.kind == GeneratorKind::Boss || g.kind == GeneratorKind::House {
-            if eff_prod >= 1.6 {
-                [130, 245, 165, 255]
-            } else {
-                [215, 240, 255, 245]
-            }
-        } else {
-            [255, 224, 130, 245]
-        };
-        stroke_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 5, [badge_col[0], badge_col[1], badge_col[2], 130]);
-        self.draw_text_centered(dst, &info_str, g.x, ped_lip_y + 3.5, 10, badge_col, false);
-
-        // Tier star pips neatly below the pedestal lip pill
+        // 9. Clean Tier Pips + Contextual Pedestal Pill (full chart in Unit Lab; focused-only in Arena!)
+        let ped_lip_y = g.y + (spec.ped_dy as f32 + 23.0) * scale_y;
         if g.kind.max_level() > 0 && g.level > 0 {
-            let pip_y = ped_lip_y + 11.0;
+            let pip_y = if show_stat_pill || is_focused {
+                ped_lip_y + 11.0
+            } else {
+                g.y + (spec.ped_dy as f32 + 19.0) * scale_y
+            };
             let n_pips = g.level as usize;
-            let spacing = 7.6;
+            let spacing = 8.0 * scale_x.min(1.2);
             let start_x = g.x - ((n_pips as f32 - 1.0) * spacing) * 0.5;
             for k in 0..n_pips {
                 let px = start_x + (k as f32) * spacing;
-                fill_circle_aa(dst, px, pip_y, 2.8, [20, 28, 36, 235]);
-                fill_circle_aa(dst, px, pip_y, 1.9, [255, 218, 66, 255]);
+                fill_circle_aa(dst, px, pip_y, 3.0, [16, 24, 34, 235]);
+                fill_circle_aa(dst, px, pip_y, 2.0, [255, 218, 66, 255]);
             }
+        }
+
+        if show_stat_pill || is_focused {
+            let st = g.stats();
+            let info_str = match g.kind {
+                GeneratorKind::House | GeneratorKind::Barracks | GeneratorKind::Boss => {
+                    if g.faction == Faction::Neutral {
+                        format!("+{}s", fmt_rate(st.prod))
+                    } else if g.frozen {
+                        "FROZEN".to_string()
+                    } else {
+                        format!("+{}/s", fmt_rate(eff_prod))
+                    }
+                }
+                GeneratorKind::Fort => format!("x{:.1} DEF", st.def),
+                GeneratorKind::Lab => {
+                    if let Some(w) = g.lab_ready {
+                        format!("{}!", w.label())
+                    } else {
+                        format!("SPD {}", st.speed as i32)
+                    }
+                }
+            };
+            let pill_w = (self.measure_text(&info_str, 10) + 12.0).round().max(40.0) as i32;
+            let pill_h = 14;
+            let px0 = (g.x as i32) - pill_w / 2;
+            let py0 = (ped_lip_y as i32) - pill_h / 2;
+            let bg_a = if is_focused { 225 } else { 188 };
+            fill_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 5, [18, 26, 36, bg_a]);
+            let badge_col = if boosted_glow {
+                [118, 255, 160, 255]
+            } else if g.kind == GeneratorKind::Barracks || g.kind == GeneratorKind::Boss || g.kind == GeneratorKind::House {
+                if eff_prod >= 1.6 {
+                    [130, 245, 165, 255]
+                } else {
+                    [215, 240, 255, 245]
+                }
+            } else {
+                [255, 224, 130, 245]
+            };
+            stroke_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 5, [badge_col[0], badge_col[1], badge_col[2], 130]);
+            self.draw_text_centered(dst, &info_str, g.x, ped_lip_y + 3.5, 10, badge_col, false);
         }
 
         if let Some(lbl) = g.label {
@@ -910,6 +943,16 @@ impl Renderer {
         }
     }
 
+    fn draw_comic_cloud_tag(&self, dst: &mut [u8], cx: f32, cy: f32, msg: &str) {
+        let tw = (self.measure_text(msg, 11) + 22.0).round() as i32;
+        let x0 = (cx as i32 - tw / 2).clamp(8, W_USIZE as i32 - tw - 8);
+        let y0 = (cy as i32 - 12).max(42);
+        fill_rounded_rect_aa(dst, x0 - 1, y0 + 2, tw + 2, 24, 12, [12, 24, 38, 90]);
+        fill_rounded_rect_aa(dst, x0, y0, tw, 24, 12, [252, 254, 255, 246]);
+        stroke_rounded_rect_aa(dst, x0, y0, tw, 24, 12, [20, 42, 64, 235]);
+        self.draw_text_centered(dst, msg, x0 as f32 + tw as f32 * 0.5, y0 as f32 + 16.0, 11, [16, 48, 86, 255], false);
+    }
+
     fn draw_radial_menu(&self, dst: &mut [u8], sim: &SimState, sel_id: usize) {
         let Some(g) = sim.generators.get(sel_id) else {
             return;
@@ -919,65 +962,75 @@ impl Renderer {
             return;
         }
         let scale = sim.radial_anim.clamp(0.05, 1.0);
-        stroke_circle_aa(dst, g.x, g.y, 56.0 * scale, 1.8, [255, 255, 255, 165]);
+        stroke_circle_aa(dst, g.x, g.y, 56.0 * scale, 1.8, [255, 255, 255, 175]);
 
         for btn in btns {
             let bx = g.x + (btn.x - g.x) * scale;
             let by = g.y + (btn.y - g.y) * scale;
-            let r = (btn.radius + 3.0) * scale;
-            let bg = if btn.enabled {
-                [20, 44, 66, 238]
-            } else {
-                [44, 52, 62, 200]
-            };
-            let rim = match btn.action {
-                RadialAction::ChargeWeapon(w) => {
-                    let c = w.fume_rgb();
-                    [c[0], c[1], c[2], if btn.enabled { 255 } else { 125 }]
-                }
-                _ => {
+            let r = (btn.radius + 3.5) * scale;
+            let (bg, rim) = match btn.action {
+                RadialAction::Upgrade => {
                     if btn.enabled {
-                        [115, 236, 255, 255]
+                        ([248, 184, 34, 248], [255, 244, 175, 255])
                     } else {
-                        [130, 146, 158, 140]
+                        ([76, 68, 48, 210], [160, 145, 108, 165])
                     }
                 }
+                RadialAction::ChargeWeapon(w) => {
+                    let c = w.fume_rgb();
+                    let bg = if btn.enabled { [18, 40, 62, 242] } else { [42, 50, 60, 200] };
+                    (bg, [c[0], c[1], c[2], if btn.enabled { 255 } else { 125 }])
+                }
+                RadialAction::BuildBarracks => {
+                    let bg = if btn.enabled { [24, 86, 162, 242] } else { [44, 52, 62, 200] };
+                    (bg, if btn.enabled { [135, 224, 255, 255] } else { [130, 146, 158, 140] })
+                }
+                RadialAction::BuildFort => {
+                    let bg = if btn.enabled { [176, 102, 24, 242] } else { [44, 52, 62, 200] };
+                    (bg, if btn.enabled { [255, 216, 118, 255] } else { [130, 146, 158, 140] })
+                }
+                RadialAction::BuildLab => {
+                    let bg = if btn.enabled { [26, 134, 88, 242] } else { [44, 52, 62, 200] };
+                    (bg, if btn.enabled { [132, 252, 185, 255] } else { [130, 146, 158, 140] })
+                }
             };
+            fill_circle_aa(dst, bx, by + 1.5, r + 1.5, [12, 20, 30, 140]);
             fill_circle_aa(dst, bx, by, r, bg);
-            stroke_circle_aa(dst, bx, by, r, 2.4, rim);
+            // Glossy top crescent sheen like Jelly Go buttons
+            fill_circle_aa(dst, bx, by - r * 0.34, r * 0.56, [255, 255, 255, if btn.enabled { 56 } else { 20 }]);
+            stroke_circle_aa(dst, bx, by, r, 2.5, rim);
 
             let fg = if btn.enabled {
                 [255, 255, 255, 255]
             } else {
                 [175, 188, 198, 220]
             };
-            let sub = match btn.action {
-                RadialAction::Upgrade => match g.kind {
-                    GeneratorKind::Barracks => "+0.4/s",
-                    GeneratorKind::Fort => "+0.5D",
-                    GeneratorKind::Lab => "+Spd",
-                    _ => "",
-                },
-                RadialAction::BuildBarracks => "+0.4/s",
-                RadialAction::BuildFort => "x2 DEF",
-                RadialAction::BuildLab => "Labs",
-                RadialAction::ChargeWeapon(_) => "",
-            };
-            if sub.is_empty() {
-                self.draw_text_centered(dst, btn.title, bx, by - 1.0, 11, fg, false);
-                let cost_s = format!("-{}", btn.cost);
-                self.draw_text_centered(dst, &cost_s, bx, by + 11.0, 11, [255, 224, 110, fg[3]], false);
+            let cost_s = format!("-{}", btn.cost);
+            if btn.action == RadialAction::Upgrade {
+                // Iconic glossy golden UP-ARROW upgrade disk!
+                self.draw_text_outlined(dst, "\u{2191}", bx, by - 1.0, 17, [255, 255, 255, fg[3]]);
+                self.draw_text_outlined(dst, &cost_s, bx, by + 14.0, 12, [255, 248, 185, fg[3]]);
             } else {
-                self.draw_text_centered(dst, btn.title, bx, by - 5.5, 10, fg, false);
-                let cost_s = format!("-{}", btn.cost);
-                self.draw_text_centered(dst, &cost_s, bx, by + 5.5, 11, [255, 224, 110, fg[3]], false);
-                self.draw_text_centered(dst, sub, bx, by + 15.0, 10, [130, 245, 175, fg[3]], false);
+                let sub = match btn.action {
+                    RadialAction::BuildBarracks => "+0.4/s",
+                    RadialAction::BuildFort => "x2 DEF",
+                    RadialAction::BuildLab => "Labs",
+                    _ => "",
+                };
+                if sub.is_empty() {
+                    self.draw_text_centered(dst, btn.title, bx, by - 1.0, 11, fg, false);
+                    self.draw_text_centered(dst, &cost_s, bx, by + 11.0, 11, [255, 224, 110, fg[3]], false);
+                } else {
+                    self.draw_text_centered(dst, btn.title, bx, by - 5.5, 10, fg, false);
+                    self.draw_text_centered(dst, &cost_s, bx, by + 5.5, 11, [255, 224, 110, fg[3]], false);
+                    self.draw_text_centered(dst, sub, bx, by + 15.0, 10, [160, 252, 198, fg[3]], false);
+                }
             }
         }
     }
 
     fn draw_hud(&self, dst: &mut [u8], sim: &SimState, is_single_zoom: bool) {
-        // Polished top-left stage badge (compact so center Inspector Pill never collides)
+        // Lightweight translucent stage pill top-left
         let badge = match sim.mode {
             StageMode::InteractiveArena => format!("STAGE {}/75 · {}", sim.current_level, sim.theme.name()),
             StageMode::GeneratorFillLab if is_single_zoom => format!(
@@ -990,10 +1043,10 @@ impl Renderer {
             StageMode::FactionsShowcase => "ALL FACTIONS & BOSS".to_string(),
             _ => "SLIME SURGE".to_string(),
         };
-        let bw = (self.measure_text(&badge, 12) + 22.0).round().max(168.0) as i32;
-        fill_rounded_rect_aa(dst, 14, 12, bw, 28, 11, [16, 28, 42, 210]);
-        stroke_rounded_rect_aa(dst, 14, 12, bw, 28, 11, [255, 255, 255, 150]);
-        self.draw_text_left(dst, &badge, 24.0, 30.0, 12, [245, 252, 255, 255]);
+        let bw = (self.measure_text(&badge, 11) + 20.0).round().max(154.0) as i32;
+        fill_rounded_rect_aa(dst, 14, 11, bw, 24, 11, [14, 26, 40, 168]);
+        stroke_rounded_rect_aa(dst, 14, 11, bw, 24, 11, [255, 255, 255, 125]);
+        self.draw_text_left(dst, &badge, 24.0, 27.0, 11, [245, 252, 255, 255]);
 
         // Compact Top-Center Inspector Pill placed cleanly inside the open gap between Stage Badge & Timer!
         let inspect_id = sim.hovered_id.or_else(|| {
@@ -1005,19 +1058,19 @@ impl Renderer {
                     let st = sim.effective_stats(g);
                     let extra = if g.faction != Faction::Blue && g.faction != Faction::Neutral {
                         if let Some(ai_desc) = sim.describe_faction_ai(g.faction) {
-                            format!("  |  AI: {}", ai_desc)
+                            format!("  ·  AI: {}", ai_desc)
                         } else {
                             String::new()
                         }
                     } else {
                         match g.kind.next_upgrade_cost(g.level) {
-                            Some(c) => format!("  |  Next L{} (-{})", g.level + 1, c),
-                            None if g.kind == GeneratorKind::House => "  |  Click to Morph".to_string(),
-                            None => "  |  MAX TIER".to_string(),
+                            Some(c) => format!("  ·  Upgrade -{}", c),
+                            None if g.kind == GeneratorKind::House => "  ·  Click to Morph".to_string(),
+                            None => "  ·  MAX TIER".to_string(),
                         }
                     };
                     let txt = format!(
-                        "{} {} L{} · +{}/s · {}/{} · x{:.1}{}",
+                        "{} {} L{}  ·  +{}/s  ·  {}/{}  ·  x{:.1}{}",
                         g.faction.name(),
                         g.kind.label(),
                         g.level,
@@ -1028,53 +1081,54 @@ impl Renderer {
                         extra
                     );
                     let left_lim = 14 + bw + 10;
-                    let right_lim = 922;
+                    let right_lim = 924;
                     let avail = (right_lim - left_lim).max(240);
-                    let iw = (self.measure_text(&txt, 11) + 22.0).round().clamp(280.0, avail as f32) as i32;
+                    let iw = (self.measure_text(&txt, 11) + 28.0).round().clamp(250.0, avail as f32) as i32;
                     let ix = left_lim + (avail - iw) / 2;
-                    fill_rounded_rect_aa(dst, ix, 12, iw, 26, 10, [16, 28, 42, 222]);
+                    fill_rounded_rect_aa(dst, ix, 11, iw, 24, 11, [14, 26, 40, 196]);
                     let fc = g.faction.palette().1;
-                    stroke_rounded_rect_aa(dst, ix, 12, iw, 26, 10, [fc[0], fc[1], fc[2], 200]);
-                    self.draw_text_centered(dst, &txt, ix as f32 + iw as f32 * 0.5, 29.0, 11, [245, 252, 255, 255], false);
+                    stroke_rounded_rect_aa(dst, ix, 11, iw, 24, 11, [fc[0], fc[1], fc[2], 195]);
+                    fill_circle_aa(dst, ix as f32 + 12.0, 23.0, 4.5, [fc[0], fc[1], fc[2], 255]);
+                    self.draw_text_centered(dst, &txt, ix as f32 + iw as f32 * 0.5 + 5.0, 27.0, 11, [245, 252, 255, 255], false);
                 }
             }
 
             // Compact Par timer badge top-right
             let secs = sim.time as u32;
             let t_str = format!("{:02}:{:02}", secs / 60, secs % 60);
-            fill_rounded_rect_aa(dst, 932, 12, 76, 28, 11, [16, 28, 42, 210]);
-            stroke_rounded_rect_aa(dst, 932, 12, 76, 28, 11, [255, 255, 255, 140]);
-            self.draw_text_centered(dst, &t_str, 970.0, 30.0, 13, [255, 255, 255, 255], false);
+            fill_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [14, 26, 40, 168]);
+            stroke_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [255, 255, 255, 125]);
+            self.draw_text_centered(dst, &t_str, 973.0, 27.0, 12, [255, 255, 255, 255], false);
 
             // Jelly Go Power Countdown Clock(s) below top-right timer whenever any faction holds an active boost
             let active_boosts = sim.active_bonus_badges();
             for (bi, (fac, bkind, rem, dur)) in active_boosts.iter().take(3).enumerate() {
-                let py = 46 + (bi as i32) * 30;
-                let px = 852;
-                let pw = 156;
-                let ph = 24;
+                let py = 42 + (bi as i32) * 28;
+                let px = 856;
+                let pw = 154;
+                let ph = 23;
                 let fcol = fac.palette().1;
                 let bcol = bkind.rgb();
-                fill_rounded_rect_aa(dst, px, py, pw, ph, 10, [16, 28, 42, 224]);
-                stroke_rounded_rect_aa(dst, px, py, pw, ph, 10, [fcol[0], fcol[1], fcol[2], 210]);
+                fill_rounded_rect_aa(dst, px, py, pw, ph, 10, [14, 26, 40, 205]);
+                stroke_rounded_rect_aa(dst, px, py, pw, ph, 10, [fcol[0], fcol[1], fcol[2], 200]);
                 // Radial countdown clock icon on left
                 let cx = px as f32 + 13.0;
-                let cy = py as f32 + 12.0;
-                fill_circle_aa(dst, cx, cy, 7.5, [28, 40, 56, 255]);
-                stroke_arc_aa(dst, cx, cy, 7.2, (*rem / dur.max(1.0)).clamp(0.0, 1.0), [bcol[0], bcol[1], bcol[2], 255]);
-                fill_circle_aa(dst, cx, cy, 3.2, [fcol[0], fcol[1], fcol[2], 255]);
+                let cy = py as f32 + 11.5;
+                fill_circle_aa(dst, cx, cy, 7.2, [24, 38, 54, 255]);
+                stroke_arc_aa(dst, cx, cy, 7.0, (*rem / dur.max(1.0)).clamp(0.0, 1.0), [bcol[0], bcol[1], bcol[2], 255]);
+                fill_circle_aa(dst, cx, cy, 3.0, [fcol[0], fcol[1], fcol[2], 255]);
                 let btxt = format!("{} {}s", bkind.label(), rem.ceil() as i32);
-                self.draw_text_left(dst, &btxt, cx + 12.0, py as f32 + 16.0, 10, [245, 252, 255, 255]);
+                self.draw_text_left(dst, &btxt, cx + 12.0, py as f32 + 15.5, 10, [245, 252, 255, 255]);
             }
         }
 
         // Authentic Jelly Go Bottom Numeric Dominance Power Bar!
         if matches!(sim.mode, StageMode::InteractiveArena | StageMode::FactionsShowcase) {
             let bx = 242i32;
-            let by = 602i32;
+            let by = 604i32;
             let bw = 540i32;
-            let bh = 22i32;
-            fill_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [16, 24, 34, 225]);
+            let bh = 20i32;
+            fill_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [14, 22, 34, 220]);
             let order = [
                 Faction::Blue,
                 Faction::Green,
@@ -1104,7 +1158,7 @@ impl Renderer {
                     let c = fac.palette().0;
                     let hi = fac.palette().1;
                     fill_rect_blend(dst, cur_x, by, seg_w, bh, [c[0], c[1], c[2], 250]);
-                    fill_rect_blend(dst, cur_x, by + 1, seg_w, 6, [hi[0], hi[1], hi[2], 145]);
+                    fill_rect_blend(dst, cur_x, by + 1, seg_w, 6, [hi[0], hi[1], hi[2], 155]);
                     if seg_w >= 28 {
                         let cnt = totals
                             .iter()
@@ -1112,21 +1166,22 @@ impl Renderer {
                             .map(|&(_, v)| v)
                             .unwrap_or(0);
                         let lbl = cnt.to_string();
-                        self.draw_text_outlined(dst, &lbl, cur_x as f32 + seg_w as f32 * 0.5, by as f32 + 15.5, 12, [255, 255, 255, 255]);
+                        self.draw_text_outlined(dst, &lbl, cur_x as f32 + seg_w as f32 * 0.5, by as f32 + 14.5, 12, [255, 255, 255, 255]);
                     }
                     cur_x += seg_w;
                 }
             }
-            stroke_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [255, 255, 255, 185]);
+            stroke_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [255, 255, 255, 210]);
         }
 
-        // Tutorial speech banner positioned cleanly above bottom dominance bar
+        // Friendly Jelly Go ocean-blue Tutorial card cleanly positioned above dominance bar
         if sim.mode == StageMode::InteractiveArena {
             if let Some(tut) = &sim.tutorial {
                 if let Some(msg) = tut.message() {
-                    fill_rounded_rect_aa(dst, 202, 554, 620, 34, 12, [18, 30, 44, 228]);
-                    stroke_rounded_rect_aa(dst, 202, 554, 620, 34, 12, [120, 232, 255, 210]);
-                    self.draw_text_centered(dst, msg, 512.0, 576.0, 13, [255, 255, 255, 255], false);
+                    fill_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [16, 102, 192, 232]);
+                    fill_rounded_rect_aa(dst, 196, 556, 632, 12, 10, [92, 178, 255, 70]);
+                    stroke_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [242, 250, 255, 235]);
+                    self.draw_text_outlined(dst, msg, 512.0, 577.0, 13, [255, 255, 255, 255]);
                 }
             }
         }
@@ -1292,6 +1347,240 @@ fn fill_ellipse_shadow(dst: &mut [u8], cx: f32, cy: f32, rx: f32, ry: f32, max_a
                 blend_px(dst, x, y, 8, 12, 18, ((max_alpha as f32) * falloff) as u8);
             }
         }
+    }
+}
+
+fn fill_ellipse_glow(dst: &mut [u8], cx: f32, cy: f32, rx: f32, ry: f32, rgba: [u8; 4]) {
+    let x0 = (cx - rx - 2.0).floor() as i32;
+    let x1 = (cx + rx + 2.0).ceil() as i32;
+    let y0 = (cy - ry - 2.0).floor() as i32;
+    let y1 = (cy + ry + 2.0).ceil() as i32;
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let nx = (x as f32 - cx) / rx.max(1.0);
+            let ny = (y as f32 - cy) / ry.max(1.0);
+            let d2 = nx * nx + ny * ny;
+            if d2 < 1.0 {
+                let falloff = (1.0 - d2).powf(1.2);
+                blend_px(dst, x, y, rgba[0], rgba[1], rgba[2], ((rgba[3] as f32) * falloff) as u8);
+            }
+        }
+    }
+}
+
+/// Color-grades the olive floating pedestal stone smoothly per biome chapter while retaining full rim/bevel lighting.
+fn blit_pedestal_tinted(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, sw: i32, sh: i32, theme: VatTheme) {
+    if sw <= 0 || sh <= 0 {
+        return;
+    }
+    let tint: [f32; 3] = match theme {
+        VatTheme::EasyEmerald => [0.56, 0.96, 0.68],
+        VatTheme::EasyAqua => [0.46, 0.88, 1.06],
+        VatTheme::MidDeepSea => [0.96, 0.56, 0.90],
+        VatTheme::HardViolet => [1.08, 0.78, 0.44],
+        VatTheme::HardCrimson => [0.78, 0.58, 1.04],
+    };
+    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
+    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
+    for ty in 0..sh {
+        let dy = oy + ty;
+        if dy < 0 || dy >= H_USIZE as i32 {
+            continue;
+        }
+        let v = ty as f32 * sy_r;
+        let dy_u = dy as usize;
+        for tx in 0..sw {
+            let dx = ox + tx;
+            if dx < 0 || dx >= W_USIZE as i32 {
+                continue;
+            }
+            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let a = p[3];
+            if a == 0 {
+                continue;
+            }
+            let lum = (p[0] as f32 * 0.30 + p[1] as f32 * 0.59 + p[2] as f32 * 0.11) / 255.0;
+            let tr = (p[0] as f32 * 0.34 + lum * 255.0 * tint[0] * 0.72).min(a as f32) as u32;
+            let tg = (p[1] as f32 * 0.34 + lum * 255.0 * tint[1] * 0.72).min(a as f32) as u32;
+            let tb = (p[2] as f32 * 0.34 + lum * 255.0 * tint[2] * 0.72).min(a as f32) as u32;
+            let ia = 255 - a;
+            let di = (dy_u * W_USIZE + dx as usize) * 4;
+            dst[di] = (tr + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 1] = (tg + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 2] = (tb + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+        }
+    }
+}
+
+fn draw_single_eye(
+    dst: &mut [u8],
+    ex: f32,
+    ey: f32,
+    r: f32,
+    gx: f32,
+    gy: f32,
+    blink: bool,
+    frozen: bool,
+    infected: bool,
+    hostile_brow: i8,
+) {
+    if blink || frozen {
+        let lid_col = if frozen { [180, 245, 255, 240] } else { [18, 28, 38, 235] };
+        draw_line_aa(dst, ex - r * 0.85, ey, ex + r * 0.85, ey, 2.0, lid_col);
+        return;
+    }
+    // Crisp dark rim + glossy white sclera
+    fill_circle_aa(dst, ex, ey, r + 1.25, [16, 26, 36, 235]);
+    fill_circle_aa(dst, ex, ey, r, [250, 253, 255, 255]);
+    let iris_col = if infected { [112, 224, 38, 255] } else { [14, 22, 32, 255] };
+    let px = ex + gx * (r * 0.32);
+    let py = ey + gy * (r * 0.28);
+    fill_circle_aa(dst, px, py, r * 0.48, iris_col);
+    // Tiny specular catchlight
+    fill_circle_aa(dst, px - r * 0.16, py - r * 0.18, (r * 0.18).max(1.0), [255, 255, 255, 245]);
+
+    if hostile_brow != 0 {
+        let dir = hostile_brow as f32; // -1 left eye, +1 right eye angled down toward center
+        let y_out = ey - r * 0.95;
+        let y_in = ey - r * 0.45;
+        draw_line_aa(
+            dst,
+            ex - dir * r * 0.85,
+            y_in,
+            ex + dir * r * 0.95,
+            y_out,
+            2.1,
+            [18, 26, 36, 235],
+        );
+    }
+}
+
+fn draw_creature_eyes(dst: &mut [u8], g: &Generator, sx: f32, sy: f32, time: f32, is_focused: bool) {
+    let blink = !g.frozen && !is_focused && ((time + (g.id as f32) * 1.73).rem_euclid(4.5) < 0.13);
+    let (gx, gy) = if g.kind == GeneratorKind::Fort {
+        (g.aim_angle.cos(), g.aim_angle.sin() * 0.7)
+    } else if g.faction == Faction::Blue {
+        ((time * 0.9 + g.phase).sin() * 0.35, -0.15)
+    } else if g.faction == Faction::Neutral {
+        (0.0, 0.0)
+    } else {
+        (-(time * 0.8 + g.phase).cos() * 0.35, 0.1)
+    };
+    let fierce = matches!(g.faction, Faction::Red | Faction::Black) && !g.frozen;
+
+    match g.kind {
+        GeneratorKind::House => {
+            let ey = g.y - 11.5 * sy;
+            let sep = 5.4 * sx;
+            let r = 3.9 * sx;
+            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { 1 } else { 0 });
+            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { -1 } else { 0 });
+        }
+        GeneratorKind::Barracks => {
+            let ey = g.y - (10.5 + g.level as f32 * 0.8) * sy;
+            let sep = (5.6 + g.level as f32 * 0.45) * sx;
+            let r = (3.9 + g.level as f32 * 0.22) * sx;
+            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { 1 } else { 0 });
+            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, if fierce { -1 } else { 0 });
+        }
+        GeneratorKind::Fort => {
+            let ey = g.y - (12.5 + g.level as f32 * 1.2) * sy;
+            let r = (5.4 + g.level as f32 * 0.32) * sx;
+            draw_single_eye(dst, g.x, ey, r, gx, gy, blink, g.frozen, g.infected, 0);
+        }
+        GeneratorKind::Lab => {
+            // Mad-scientist goggle strap + bright circular monocular lens around flask neck
+            let ey = g.y - (16.5 + g.level as f32 * 2.0) * sy;
+            let hw = (11.2 + g.level as f32 * 1.1) * sx;
+            draw_line_aa(dst, g.x - hw, ey, g.x + hw, ey, 3.6 * sy, [24, 30, 38, 240]);
+            let r = (5.4 + g.level as f32 * 0.35) * sx;
+            fill_circle_aa(dst, g.x, ey, r + 2.0, [74, 86, 98, 250]);
+            draw_single_eye(dst, g.x, ey, r, gx, gy, blink, g.frozen, g.infected, 0);
+        }
+        GeneratorKind::Boss => {
+            let ey = g.y - 19.5 * sy;
+            let sep = 10.5 * sx;
+            let r = 6.1 * sx;
+            draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, 1);
+            draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, -1);
+        }
+    }
+}
+
+fn draw_boss_pirate_crest(dst: &mut [u8], cx: f32, top_y: f32, s: f32, fac: Faction) {
+    let base_col = if fac == Faction::Black { [32, 34, 42, 255] } else { [46, 28, 34, 255] };
+    let trim_col = if fac == Faction::Black { [245, 200, 72, 255] } else { [255, 86, 86, 255] };
+    // Iconic tricorn pirate crest perched on Boss dome
+    for row in 0..16 {
+        let p = row as f32 / 15.0;
+        let y = top_y - (row as f32) * s + 6.0 * s;
+        let hw = (22.0 * (1.0 - p * 0.65)).max(4.0) * s;
+        fill_rounded_rect_aa(dst, (cx - hw) as i32, y as i32, (hw * 2.0) as i32, (2.2 * s).max(1.5) as i32, 2, base_col);
+    }
+    fill_rounded_rect_aa(dst, (cx - 25.0 * s) as i32, (top_y + 4.0 * s) as i32, (50.0 * s) as i32, (4.0 * s) as i32, 2, trim_col);
+    fill_circle_aa(dst, cx, top_y - 3.0 * s, 4.0 * s, [248, 250, 252, 255]);
+    fill_circle_aa(dst, cx - 1.4 * s, top_y - 3.3 * s, 1.0 * s, [20, 24, 30, 255]);
+    fill_circle_aa(dst, cx + 1.4 * s, top_y - 3.3 * s, 1.0 * s, [20, 24, 30, 255]);
+}
+
+fn draw_lab_laser_beam(dst: &mut [u8], x1: f32, y1: f32, x2: f32, y2: f32, col: [u8; 3], fade: f32) {
+    let a_outer = (fade * 125.0) as u8;
+    let a_mid = (fade * 230.0) as u8;
+    let a_core = (fade * 255.0) as u8;
+    draw_line_aa(dst, x1, y1, x2, y2, 10.5 * fade.max(0.3), [col[0], col[1], col[2], a_outer]);
+    draw_line_aa(dst, x1, y1, x2, y2, 5.2 * fade.max(0.3), [col[0], col[1], col[2], a_mid]);
+    draw_line_aa(dst, x1, y1, x2, y2, 2.2, [255, 255, 255, a_core]);
+    // Starburst impact flare at target
+    for k in 0..6 {
+        let ang = (k as f32) * (std::f32::consts::PI / 3.0);
+        let len = (24.0 + (k % 2) as f32 * 8.0) * fade.max(0.4);
+        draw_line_aa(dst, x2, y2, x2 + ang.cos() * len, y2 + ang.sin() * len, 2.6, [255, 255, 255, a_mid]);
+    }
+    fill_circle_aa(dst, x2, y2, 16.0 * fade.max(0.35), [col[0], col[1], col[2], a_outer]);
+    fill_circle_aa(dst, x2, y2, 7.0 * fade.max(0.35), [255, 255, 255, a_core]);
+}
+
+fn draw_line_aa(dst: &mut [u8], x1: f32, y1: f32, x2: f32, y2: f32, thickness: f32, rgba: [u8; 4]) {
+    let dx = x2 - x1;
+    let dy = y2 - y1;
+    let len = (dx * dx + dy * dy).sqrt();
+    if len < 0.5 {
+        return;
+    }
+    let steps = (len * 1.4).ceil() as i32;
+    let r = (thickness * 0.5).max(0.75);
+    for s in 0..=steps {
+        let t = s as f32 / steps.max(1) as f32;
+        fill_circle_aa(dst, x1 + dx * t, y1 + dy * t, r, rgba);
+    }
+}
+
+fn draw_jelly_dot_line_aa(
+    dst: &mut [u8],
+    x1: f32,
+    y1: f32,
+    x2: f32,
+    y2: f32,
+    rgba: [u8; 4],
+    spacing: f32,
+    phase: f32,
+) {
+    let dx = x2 - x1;
+    let dy = y2 - y1;
+    let len = (dx * dx + dy * dy).sqrt();
+    if len < 14.0 {
+        return;
+    }
+    let ux = dx / len;
+    let uy = dy / len;
+    let offset = phase.rem_euclid(spacing);
+    let mut d = 18.0 + offset;
+    while d < len - 14.0 {
+        let px = x1 + ux * d;
+        let py = y1 + uy * d;
+        fill_circle_aa(dst, px, py, 3.0, [14, 24, 36, (rgba[3] as u32 * 140 / 255) as u8]);
+        fill_circle_aa(dst, px, py, 2.1, rgba);
+        d += spacing;
     }
 }
 
@@ -1722,20 +2011,33 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
         let cy = b.y * sy;
         let fac = Faction::from_level(b.faction);
         let col = fac.palette().1;
-        let r = if b.kind == slime_core::levels::LevelKind::Boss { 6.5 } else { 4.3 };
-        for py in ((cy - r - 1.0) as i32).max(0)..=((cy + r + 1.0) as i32).min(h as i32 - 1) {
-            for px in ((cx - r - 1.0) as i32).max(0)..=((cx + r + 1.0) as i32).min(w as i32 - 1) {
-                let d = ((px as f32 - cx).powi(2) + (py as f32 - cy).powi(2)).sqrt();
+        let hi = fac.palette().0;
+        let r = if b.kind == slime_core::levels::LevelKind::Boss { 6.8 } else { 4.5 };
+        for py in ((cy - r - 1.5) as i32).max(0)..=((cy + r + 1.5) as i32).min(h as i32 - 1) {
+            for px in ((cx - r - 1.5) as i32).max(0)..=((cx + r + 1.5) as i32).min(w as i32 - 1) {
+                let dx = px as f32 - cx;
+                let dy = py as f32 - cy;
+                let d = (dx * dx + dy * dy).sqrt();
                 if d <= r + 1.0 {
                     let i = (py as usize * wu + px as usize) * 4;
-                    if d > r - 0.8 {
-                        out_rgba[i] = 18;
-                        out_rgba[i + 1] = 24;
-                        out_rgba[i + 2] = 32;
+                    if d > r - 0.85 {
+                        if fac == Faction::Blue {
+                            out_rgba[i] = 225;
+                            out_rgba[i + 1] = 248;
+                            out_rgba[i + 2] = 255;
+                        } else {
+                            out_rgba[i] = 18;
+                            out_rgba[i + 1] = 24;
+                            out_rgba[i + 2] = 32;
+                        }
+                    } else if dx + dy < -r * 0.35 {
+                        out_rgba[i] = ((col[0] as u16 + 255) / 2) as u8;
+                        out_rgba[i + 1] = ((col[1] as u16 + 255) / 2) as u8;
+                        out_rgba[i + 2] = ((col[2] as u16 + 255) / 2) as u8;
                     } else {
-                        out_rgba[i] = col[0];
-                        out_rgba[i + 1] = col[1];
-                        out_rgba[i + 2] = col[2];
+                        out_rgba[i] = ((col[0] as u16 * 2 + hi[0] as u16) / 3) as u8;
+                        out_rgba[i + 1] = ((col[1] as u16 * 2 + hi[1] as u16) / 3) as u8;
+                        out_rgba[i + 2] = ((col[2] as u16 * 2 + hi[2] as u16) / 3) as u8;
                     }
                 }
             }
@@ -2142,33 +2444,6 @@ fn stroke_arc_aa(dst: &mut [u8], cx: f32, cy: f32, r: f32, frac: f32, rgba: [u8;
                     blend_px(dst, x, y, rgba[0], rgba[1], rgba[2], (rgba[3] as f32 * cov) as u8);
                 }
             }
-        }
-    }
-}
-
-fn draw_dashed_line_aa(
-    dst: &mut [u8],
-    x1: f32,
-    y1: f32,
-    x2: f32,
-    y2: f32,
-    thickness: f32,
-    rgba: [u8; 4],
-    dash_len: f32,
-    phase: f32,
-) {
-    let dx = x2 - x1;
-    let dy = y2 - y1;
-    let len = (dx * dx + dy * dy).sqrt();
-    if len < 2.0 {
-        return;
-    }
-    let steps = (len / 2.0) as i32;
-    for s in 0..=steps {
-        let t = s as f32 / steps.max(1) as f32;
-        let dist = t * len;
-        if ((dist - phase).rem_euclid(dash_len * 2.0)) < dash_len {
-            fill_circle_aa(dst, x1 + dx * t, y1 + dy * t, thickness * 0.5, rgba);
         }
     }
 }

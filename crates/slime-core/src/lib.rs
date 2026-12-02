@@ -693,6 +693,17 @@ pub struct SplashEffect {
 }
 
 #[derive(Clone, Debug)]
+pub struct LabBeam {
+    pub x1: f32,
+    pub y1: f32,
+    pub x2: f32,
+    pub y2: f32,
+    pub weapon: LabWeapon,
+    pub t: f32,
+    pub duration: f32,
+}
+
+#[derive(Clone, Debug)]
 pub struct WeaponBubble {
     pub x: f32,
     pub y: f32,
@@ -764,6 +775,7 @@ pub struct SimState {
     pub packets: Vec<Packet>,
     pub bolts: Vec<TurretBolt>,
     pub splashes: Vec<SplashEffect>,
+    pub lab_beams: Vec<LabBeam>,
     pub weapon_bubbles: Vec<WeaponBubble>,
     pub tags: Vec<FloatingTag>,
     pub walls: Vec<WallObstacle>,
@@ -827,6 +839,7 @@ impl SimState {
             packets: Vec::new(),
             bolts: Vec::new(),
             splashes: Vec::new(),
+            lab_beams: Vec::new(),
             weapon_bubbles: Vec::new(),
             tags: Vec::new(),
             walls: Vec::new(),
@@ -906,6 +919,7 @@ impl SimState {
         self.packets.clear();
         self.bolts.clear();
         self.splashes.clear();
+        self.lab_beams.clear();
         self.weapon_bubbles.clear();
         self.tags.clear();
         self.walls.clear();
@@ -1983,6 +1997,10 @@ impl SimState {
             s.t += dt;
             s.t < s.duration
         });
+        self.lab_beams.retain_mut(|b| {
+            b.t += dt;
+            b.t < b.duration
+        });
         self.weapon_bubbles.retain_mut(|b| {
             b.t += dt;
             b.x += b.vx * dt;
@@ -2461,8 +2479,19 @@ impl SimState {
         self.generators[lab_id].units -= cost;
         self.generators[lab_id].lab_ready = None;
         self.generators[lab_id].bounce_t = 0.9;
+        let lx = self.generators[lab_id].x;
+        let ly = self.generators[lab_id].y - 14.0 * self.generators[lab_id].scale;
         let tx = self.generators[target_id].x;
         let ty = self.generators[target_id].y;
+        self.lab_beams.push(LabBeam {
+            x1: lx,
+            y1: ly,
+            x2: tx,
+            y2: ty,
+            weapon,
+            t: 0.0,
+            duration: 0.55,
+        });
         self.sound_events |= SFX_WEAPON;
         match weapon {
             LabWeapon::Freeze => {
