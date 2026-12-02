@@ -1257,6 +1257,7 @@ impl SimState {
         }
 
         let mut spawned_bubbles = Vec::new();
+        let mut spawned_tags = Vec::new();
         for g in &mut self.generators {
             g.phase += dt * 3.1;
             if g.morph_timer > 0.0 {
@@ -1315,7 +1316,7 @@ impl SimState {
                         if self.mode == StageMode::InteractiveArena {
                             g.lab_charge = None;
                             g.lab_ready = Some(weapon);
-                            self.tags.push(FloatingTag {
+                            spawned_tags.push(FloatingTag {
                                 x: g.x,
                                 y: g.y - 48.0,
                                 text: format!("{} Ready!", weapon.label()),
@@ -1374,6 +1375,7 @@ impl SimState {
             }
         }
         self.weapon_bubbles.extend(spawned_bubbles);
+        self.tags.extend(spawned_tags);
 
         // Fort crystal targeting & firing (fires from crystal crest tip!)
         if self.mode == StageMode::InteractiveArena {
@@ -1597,54 +1599,63 @@ impl SimState {
     }
 
     pub fn apply_packet_arrival(&mut self, dst_id: usize, fac: Faction, units: i32) {
-        let g = &mut self.generators[dst_id];
-        g.bounce_t = g.bounce_t.max(0.55);
-        if g.faction == fac {
-            g.units = (g.units + units).min(PACKET_MAX_UNITS);
-            g.capture_splash = 0.22;
-            g.splash_faction = Some(fac);
-            return;
-        }
-        let def = g.stats().def;
+        let (gx, gy, def, cur_fac, cur_units) = {
+            let g = &mut self.generators[dst_id];
+            g.bounce_t = g.bounce_t.max(0.55);
+            if g.faction == fac {
+                g.units = (g.units + units).min(PACKET_MAX_UNITS);
+                g.capture_splash = 0.22;
+                g.splash_faction = Some(fac);
+                return;
+            }
+            (g.x, g.y, g.stats().def, g.faction, g.units)
+        };
         let effective_atk = (units as f32) / def;
-        if (g.units == 0 && units > 0) || effective_atk > g.units as f32 {
-            let leftover = (units - ((g.units as f32) * def).ceil() as i32).max(1);
-            g.faction = fac;
-            g.units = leftover;
-            g.frozen = false;
-            g.infected = false;
-            g.lab_charge = None;
-            g.lab_ready = None;
-            g.capture_splash = 0.50;
-            g.splash_faction = Some(fac);
-            g.bounce_t = 1.0;
+        if (cur_units == 0 && units > 0) || effective_atk > cur_units as f32 {
+            let leftover = (units - ((cur_units as f32) * def).ceil() as i32).max(1);
+            {
+                let g = &mut self.generators[dst_id];
+                g.faction = fac;
+                g.units = leftover;
+                g.frozen = false;
+                g.infected = false;
+                g.lab_charge = None;
+                g.lab_ready = None;
+                g.capture_splash = 0.50;
+                g.splash_faction = Some(fac);
+                g.bounce_t = 1.0;
+            }
             if !fac.is_playable() {
                 self.selected_ids.retain(|&id| id != dst_id);
                 self.sync_selected_primary();
             }
             self.splashes.push(SplashEffect {
-                x: g.x,
-                y: g.y,
+                x: gx,
+                y: gy,
                 faction: fac,
                 t: 0.0,
                 duration: 0.48,
                 max_radius: 56.0,
             });
             self.tags.push(FloatingTag {
-                x: g.x,
-                y: g.y - 44.0,
+                x: gx,
+                y: gy - 44.0,
                 text: "CAPTURED!".to_string(),
                 color: fac.palette().1,
                 t: 0.0,
                 duration: 1.0,
             });
         } else {
-            g.units = (g.units - (effective_atk.floor() as i32)).max(0);
-            g.capture_splash = 0.18;
-            g.splash_faction = Some(fac);
+            let _ = cur_fac;
+            {
+                let g = &mut self.generators[dst_id];
+                g.units = (g.units - (effective_atk.floor() as i32)).max(0);
+                g.capture_splash = 0.18;
+                g.splash_faction = Some(fac);
+            }
             self.splashes.push(SplashEffect {
-                x: g.x,
-                y: g.y,
+                x: gx,
+                y: gy,
                 faction: fac,
                 t: 0.0,
                 duration: 0.25,

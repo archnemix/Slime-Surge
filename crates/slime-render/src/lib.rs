@@ -499,7 +499,7 @@ impl Renderer {
 
         // Render all dynamic units (Liquid fill + Shell + Crystal/Status FX + Level pips + Number pill)
         for g in &sim.generators {
-            self.draw_generator(dst, sim, g, base_scale, is_single_zoom);
+            self.draw_generator(dst, g, base_scale, is_single_zoom);
         }
 
         // Rising Lab weapon-colored bubbles/fumes!
@@ -620,7 +620,6 @@ impl Renderer {
     fn draw_generator(
         &mut self,
         dst: &mut [u8],
-        sim: &SimState,
         g: &Generator,
         base_scale: f32,
         is_single_zoom: bool,
