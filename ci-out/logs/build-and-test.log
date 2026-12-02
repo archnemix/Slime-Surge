@@ -1,21 +1,21 @@
-=== Slime-Surge Build & Test (Wed Dec  2 21:12:36 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 21:13:38 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 215 packages to highest compatible versions
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[91merror[E0502][0m[1m: cannot borrow `*self` as mutable because it is also borrowed as immutable[0m
-    [1m[94m--> [0mcrates/slime-core/src/lib.rs:2747:49
-     [1m[94m|[0m
-[1m[94m2743[0m [1m[94m|[0m                     let g = &self.generators[idx];
-     [1m[94m|[0m                              [1m[94m---------------[0m [1m[94mimmutable borrow occurs here[0m
+[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[91merror[E0502][0m[1m: cannot borrow `self.wave_scratch` as mutable because it is also borrowed as immutable[0m
+   [1m[94m--> [0mcrates/slime-render/src/lib.rs:663:17
+    [1m[94m|[0m
+[1m[94m638[0m [1m[94m|[0m         let spec = self.unit_spec(g);
+    [1m[94m|[0m                    [1m[94m----[0m [1m[94mimmutable borrow occurs here[0m
 [1m[94m...[0m
-[1m[94m2747[0m [1m[94m|[0m                     if kind == LevelAi::Rush && self.next_rand() > 0.25 {
-     [1m[94m|[0m                                                 [1m[91m^^^^^^^^^^^^^^^^[0m [1m[91mmutable borrow occurs here[0m
+[1m[94m663[0m [1m[94m|[0m                 &mut self.wave_scratch,
+    [1m[94m|[0m                 [1m[91m^^^^^^^^^^^^^^^^^^^^^^[0m [1m[91mmutable borrow occurs here[0m
 [1m[94m...[0m
-[1m[94m2750[0m [1m[94m|[0m                     let cap = g.stats().cap;
-     [1m[94m|[0m                               [1m[94m-[0m [1m[94mimmutable borrow later used here[0m
+[1m[94m708[0m [1m[94m|[0m             draw_hat(dst, g.x, g.y + spec.hat_dy * scale_y, scale_x, hat_id);
+    [1m[94m|[0m                                      [1m[94m-----------[0m [1m[94mimmutable borrow later used here[0m
 
 [1mFor more information about this error, try `rustc --explain E0502`.[0m
-[1m[91merror[0m: could not compile `slime-core` (lib test) due to 1 previous error
+[1m[91merror[0m: could not compile `slime-render` (lib) due to 1 previous error
 [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-[1m[91merror[0m: could not compile `slime-core` (lib) due to 1 previous error
