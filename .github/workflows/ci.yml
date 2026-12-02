@@ -63,7 +63,12 @@ jobs:
             cargo build --release -p slime-wasm --target wasm32-unknown-unknown
             cp target/wasm32-unknown-unknown/release/slime_wasm.wasm ci-out/web/slime_surge.wasm
             if command -v wasm-opt >/dev/null 2>&1; then
-              wasm-opt -Oz ci-out/web/slime_surge.wasm -o ci-out/web/slime_surge.wasm
+              wasm-opt -Oz \
+                --enable-bulk-memory \
+                --enable-nontrapping-float-to-int \
+                --enable-sign-ext \
+                --enable-mutable-globals \
+                ci-out/web/slime_surge.wasm -o ci-out/web/slime_surge.wasm
             fi
             echo "--- Output Sizes ---"
             ls -lh ci-out/screenshots/ ci-out/web/ target/release/slime-app

@@ -53,7 +53,7 @@ impl Faction {
             Faction::Red => ([0xD9, 0x1E, 0x2A], [0xFF, 0x72, 0x78], [0x82, 0x0A, 0x13]),
             Faction::Green => ([0x14, 0xAA, 0x38], [0x6F, 0xEA, 0x82], [0x0A, 0x5E, 0x1E]),
             Faction::Orange => ([0xFF, 0x8A, 0x00], [0xFF, 0xC6, 0x55], [0xA8, 0x4D, 0x00]),
-            Faction::Black => ([0x24, 0x28, 0x36], [0x5B, 0x64, 0x80], [0x0E, 0x10, 0x18]),
+            Faction::Black => ([0x2F, 0x35, 0x4C], [0x6D, 0x7A, 0xA8], [0x12, 0x15, 0x20]),
         }
     }
 }
@@ -579,6 +579,9 @@ impl SimState {
                 self.generators.push(h);
 
                 for lvl in 0..=4u8 {
+                    let cap = GeneratorKind::Barracks.stats(lvl).cap;
+                    let pcts = [0.30f32, 0.50, 0.75, 1.0, 1.25];
+                    let units = (cap as f32 * pcts[lvl as usize]).round() as i32;
                     let mut g = Generator::new(
                         (lvl + 1) as usize,
                         230.0 + (lvl as f32) * 116.0,
@@ -586,7 +589,7 @@ impl SimState {
                         Faction::Blue,
                         GeneratorKind::Barracks,
                         lvl,
-                        ((lvl as i32 + 1) * 7).min(GeneratorKind::Barracks.stats(lvl).cap),
+                        units,
                     );
                     g.label = Some(match lvl {
                         0 => "Spawn L0",
@@ -601,6 +604,9 @@ impl SimState {
                 // Row 2: Fort L0..L4
                 let row2_y = 305.0;
                 for lvl in 0..=4u8 {
+                    let cap = GeneratorKind::Fort.stats(lvl).cap;
+                    let pcts = [0.25f32, 0.50, 0.75, 1.0, 1.20];
+                    let units = (cap as f32 * pcts[lvl as usize]).round() as i32;
                     let mut g = Generator::new(
                         (lvl + 6) as usize,
                         130.0 + (lvl as f32) * 135.0,
@@ -608,7 +614,7 @@ impl SimState {
                         Faction::Red,
                         GeneratorKind::Fort,
                         lvl,
-                        (lvl as i32 + 1) * 16,
+                        units,
                     );
                     g.label = Some(match lvl {
                         0 => "Fort L0",
@@ -644,7 +650,7 @@ impl SimState {
                 }
 
                 let mut boss = Generator::new(
-                    14, 470.0, 474.0, Faction::Black, GeneratorKind::Boss, 0, 260,
+                    14, 470.0, 474.0, Faction::Black, GeneratorKind::Boss, 0, 210,
                 );
                 boss.label = Some("Overlord");
                 self.generators.push(boss);
@@ -1284,15 +1290,15 @@ impl SimState {
                     }
                 }
                 let n = items.len() as f32;
-                let span = 0.62 * (n - 1.0).max(1.0);
+                let span = 0.68 * (n - 1.0).max(1.0);
                 for (idx, (act, cost, title, enabled)) in items.into_iter().enumerate() {
                     let ang = -std::f32::consts::FRAC_PI_2
                         - span * 0.5
                         + (idx as f32) * (span / (n - 1.0).max(1.0));
                     out.push(RadialButton {
                         action: act,
-                        x: g.x + ang.cos() * (ring_r + 4.0),
-                        y: g.y + ang.sin() * (ring_r + 4.0),
+                        x: g.x + ang.cos() * (ring_r + 14.0),
+                        y: g.y + ang.sin() * (ring_r + 14.0),
                         radius: 20.0,
                         cost,
                         enabled,

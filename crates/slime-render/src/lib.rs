@@ -814,28 +814,28 @@ fn build_generator_body(g: &Generator, phase: f32) -> Path {
             pb.close();
         }
         GeneratorKind::Barracks => {
-            // Plump powerhouse dome with 2..6 swaying slime-emitter tentacles along crown
+            // Plump powerhouse dome with 2..6 distinct, non-overlapping swaying slime-emitter tentacles
             let tent_count = (g.level as usize) + 2;
-            let base_r = 27.0 + (g.level as f32) * 1.4;
+            let base_r = 27.0 + (g.level as f32) * 1.6;
             pb.move_to(-base_r, 12.0);
-            pb.cubic_to(-base_r - 3.0, -8.0, -base_r * 0.85, -24.0, -base_r * 0.65, -28.0);
+            pb.cubic_to(-base_r - 3.0, -8.0, -base_r * 0.90, -22.0, -base_r * 0.78, -27.0);
 
-            let span_start = -base_r * 0.65;
-            let span_end = base_r * 0.65;
+            let span_start = -base_r * 0.78;
+            let span_end = base_r * 0.78;
             let step = (span_end - span_start) / (tent_count as f32);
             for i in 0..tent_count {
                 let x0 = span_start + i as f32 * step;
                 let x1 = x0 + step;
                 let xm = (x0 + x1) * 0.5;
-                let h = 16.0 + ((i as f32 - (tent_count as f32 - 1.0) * 0.5).abs() * -2.0)
-                    + (g.level as f32) * 1.6;
-                let sway = (phase * 1.2 + i as f32 * 1.1).sin() * 4.5;
-                let tip_y = -29.0 - h;
-                pb.cubic_to(x0 - 2.0, -34.0, xm - 5.0 + sway, tip_y, xm + sway, tip_y);
-                pb.cubic_to(xm + 5.0 + sway, tip_y, x1 + 2.0, -34.0, x1, -28.0);
+                let norm = (i as f32 - (tent_count as f32 - 1.0) * 0.5) / ((tent_count as f32).max(2.0) * 0.5);
+                let h = 15.0 + (1.0 - norm.abs()) * 5.0 + (g.level as f32) * 0.9;
+                let sway = (phase * 1.15 + i as f32 * 0.85).sin() * 2.4 + norm * 3.5;
+                let tip_y = -28.0 - h;
+                pb.cubic_to(x0 + 0.5, -32.0, xm - step * 0.28 + sway, tip_y, xm + sway, tip_y);
+                pb.cubic_to(xm + step * 0.28 + sway, tip_y, x1 - 0.5, -32.0, x1, -27.0);
             }
 
-            pb.cubic_to(base_r * 0.85, -24.0, base_r + 3.0, -8.0, base_r, 12.0);
+            pb.cubic_to(base_r * 0.90, -22.0, base_r + 3.0, -8.0, base_r, 12.0);
             pb.cubic_to(base_r - 2.0, 21.0, 12.0, 23.0, 0.0, 23.0);
             pb.cubic_to(-12.0, 23.0, -base_r + 2.0, 21.0, -base_r, 12.0);
             pb.close();
@@ -885,22 +885,23 @@ fn build_generator_body(g: &Generator, phase: f32) -> Path {
             pb.close();
         }
         GeneratorKind::Boss => {
-            // Massive 7-tentacle Sovereign Slime Overlord
+            // Massive 6-tentacle Sovereign Slime Overlord with crisp fanned crown
             let w = 36.0;
             pb.move_to(-w, 13.0);
-            pb.cubic_to(-w - 5.0, -8.0, -w + 1.0, -25.0, -26.0, -31.0);
+            pb.cubic_to(-w - 4.0, -8.0, -w + 0.0, -23.0, -29.0, -30.0);
             let tent = 6usize;
-            let step = 52.0 / tent as f32;
+            let step = 58.0 / tent as f32;
             for i in 0..tent {
-                let x0 = -26.0 + i as f32 * step;
+                let x0 = -29.0 + i as f32 * step;
                 let x1 = x0 + step;
                 let xm = (x0 + x1) * 0.5;
-                let sway = (phase * 1.1 + i as f32 * 0.95).sin() * 5.0;
-                let tip_y = -58.0 + ((i as f32 - 2.5).abs() * 3.5);
-                pb.cubic_to(x0 - 2.0, -38.0, xm - 4.0 + sway, tip_y, xm + sway, tip_y);
-                pb.cubic_to(xm + 4.0 + sway, tip_y, x1 + 2.0, -38.0, x1, -31.0);
+                let norm = (i as f32 - 2.5) / 2.5;
+                let sway = (phase * 1.05 + i as f32 * 0.9).sin() * 2.5 + norm * 4.0;
+                let tip_y = -55.0 + (norm.abs() * 5.0);
+                pb.cubic_to(x0 + 0.5, -36.0, xm - step * 0.25 + sway, tip_y, xm + sway, tip_y);
+                pb.cubic_to(xm + step * 0.25 + sway, tip_y, x1 - 0.5, -36.0, x1, -30.0);
             }
-            pb.cubic_to(w - 1.0, -25.0, w + 5.0, -8.0, w, 13.0);
+            pb.cubic_to(w - 0.0, -23.0, w + 4.0, -8.0, w, 13.0);
             pb.cubic_to(w - 4.0, 25.0, 16.0, 26.0, 0.0, 26.0);
             pb.cubic_to(-16.0, 26.0, -w + 4.0, 25.0, -w, 13.0);
             pb.close();
@@ -1011,21 +1012,37 @@ fn draw_generator_ornaments(pm: &mut PixmapMut, g: &Generator, time: f32, xf: Tr
                 pm.fill_path(&r, &paint, FillRule::Winding, xf, None);
             }
             if g.level >= 1 {
-                paint.set_color_rgba8(120, 240, 255, 195);
-                let st = Stroke {
-                    width: 2.2,
-                    line_cap: LineCap::Round,
-                    ..Default::default()
-                };
+                // Dark-outlined glowing glass side condenser loops matching cel style
                 let mut pb = PathBuilder::new();
-                pb.move_to(-15.0, -18.0);
-                pb.line_to(-22.0, -14.0);
-                pb.line_to(-22.0, 0.0);
-                pb.move_to(15.0, -18.0);
-                pb.line_to(22.0, -14.0);
-                pb.line_to(22.0, 0.0);
+                pb.move_to(-15.0, -16.0);
+                pb.cubic_to(-26.0, -18.0, -28.0, -2.0, -23.0, 3.0);
+                pb.move_to(15.0, -16.0);
+                pb.cubic_to(26.0, -18.0, 28.0, -2.0, 23.0, 3.0);
                 if let Some(p) = pb.finish() {
-                    pm.stroke_path(&p, &paint, &st, xf, None);
+                    paint.set_color_rgba8(11, 20, 29, 235);
+                    pm.stroke_path(
+                        &p,
+                        &paint,
+                        &Stroke {
+                            width: 5.5,
+                            line_cap: LineCap::Round,
+                            ..Default::default()
+                        },
+                        xf,
+                        None,
+                    );
+                    paint.set_color_rgba8(110, 240, 190, 220);
+                    pm.stroke_path(
+                        &p,
+                        &paint,
+                        &Stroke {
+                            width: 2.5,
+                            line_cap: LineCap::Round,
+                            ..Default::default()
+                        },
+                        xf,
+                        None,
+                    );
                 }
             }
             // Active weapon charge progress arc around collar
