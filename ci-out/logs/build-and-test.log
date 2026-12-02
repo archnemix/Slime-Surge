@@ -1,83 +1,21 @@
-=== Slime-Surge Build & Test (Wed Dec  2 20:33:56 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 21:12:36 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 215 packages to highest compatible versions
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 8.76s
-[1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/a7cf9de1c4e0886a/out/slime_app-a7cf9de1c4e0886a)
+[1m[91merror[E0502][0m[1m: cannot borrow `*self` as mutable because it is also borrowed as immutable[0m
+    [1m[94m--> [0mcrates/slime-core/src/lib.rs:2747:49
+     [1m[94m|[0m
+[1m[94m2743[0m [1m[94m|[0m                     let g = &self.generators[idx];
+     [1m[94m|[0m                              [1m[94m---------------[0m [1m[94mimmutable borrow occurs here[0m
+[1m[94m...[0m
+[1m[94m2747[0m [1m[94m|[0m                     if kind == LevelAi::Rush && self.next_rand() > 0.25 {
+     [1m[94m|[0m                                                 [1m[91m^^^^^^^^^^^^^^^^[0m [1m[91mmutable borrow occurs here[0m
+[1m[94m...[0m
+[1m[94m2750[0m [1m[94m|[0m                     let cap = g.stats().cap;
+     [1m[94m|[0m                               [1m[94m-[0m [1m[94mimmutable borrow later used here[0m
 
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-core/452d6d5966ed4e81/out/slime_core-452d6d5966ed4e81)
-
-running 5 tests
-test tests::exact_jelly_go_packet_speed_and_scoring ... ok
-test tests::lab_weapons_freeze_infect_and_capture ... ok
-test tests::all_75_campaign_levels_load_cleanly ... ok
-test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
-test tests::production_and_overcap_decay ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/30b51040f8d3a61a/out/slime_render-30b51040f8d3a61a)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-wasm/dfeecedc18a67aed/out/slime_wasm-dfeecedc18a67aed)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m   Doc-tests[0m slime_core
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
-
-[1m[92m   Doc-tests[0m slime_render
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
---- cargo build --release -p slime-app ---
-[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.87s
---- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_level1_tutorial.png (first render 7.73 ms)
-Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 10.38 ms)
-Wrote ci-out/screenshots/03_level45_boss.png (first render 11.11 ms)
-Wrote ci-out/screenshots/04_all_units_matrix.png (first render 9.38 ms)
-Wrote ci-out/screenshots/05_factions_boss.png (first render 7.28 ms)
-Wrote ci-out/screenshots/06_isolated_fort.png (first render 7.67 ms)
-Steady-state cached frame benchmark: 4.168 ms / frame
---- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
-[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 3.98s
---- Output Sizes ---
--rwxr-xr-x 2 runner runner 1.5M Dec  2 20:34 target/release/slime-app
-
-ci-out/screenshots/:
-total 1.1M
--rw-r--r-- 1 runner runner 118K Dec  2 20:34 01_level1_tutorial.png
--rw-r--r-- 1 runner runner 177K Dec  2 20:34 02_level14_walls_lab.png
--rw-r--r-- 1 runner runner 241K Dec  2 20:34 03_level45_boss.png
--rw-r--r-- 1 runner runner 240K Dec  2 20:34 04_all_units_matrix.png
--rw-r--r-- 1 runner runner 173K Dec  2 20:34 05_factions_boss.png
--rw-r--r-- 1 runner runner 118K Dec  2 20:34 06_isolated_fort.png
-
-ci-out/web/:
-total 1.1M
--rwxr-xr-x 1 runner runner 1.1M Dec  2 20:34 slime_surge.wasm
+[1mFor more information about this error, try `rustc --explain E0502`.[0m
+[1m[91merror[0m: could not compile `slime-core` (lib test) due to 1 previous error
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+[1m[91merror[0m: could not compile `slime-core` (lib) due to 1 previous error
