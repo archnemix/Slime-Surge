@@ -2740,10 +2740,12 @@ impl SimState {
                     if g.kind == GeneratorKind::House && g.units >= 8 {
                         let new_k = if kind == LevelAi::Defensive {
                             GeneratorKind::Fort
+                        } else if kind == LevelAi::Tactical && !self.generators.iter().any(|b| b.faction == fac && b.kind == GeneratorKind::Lab) && g.units >= 12 {
+                            GeneratorKind::Lab
                         } else {
                             GeneratorKind::Barracks
                         };
-                        let cost = if new_k == GeneratorKind::Fort { 10 } else { 5 };
+                        let cost = if new_k == GeneratorKind::Barracks { 5 } else { 10 };
                         if g.units >= cost + 3 {
                             let gm = &mut self.generators[idx];
                             gm.units -= cost;
@@ -2778,10 +2780,11 @@ impl SimState {
 
             // 3. Pick best source -> target attack / expand / reinforce along real wall-free paths
             let min_src = match kind {
-                LevelAi::Rush => 10,
+                LevelAi::Rush => 12,
                 LevelAi::Expand => 12,
-                LevelAi::Defensive => 18,
-                _ => 14,
+                LevelAi::Defensive => 24,
+                LevelAi::Tactical => 20,
+                _ => 15,
             };
             let mut best_move: Option<(usize, usize, f32, f32)> = None;
             for src in &self.generators {
@@ -2816,6 +2819,7 @@ impl SimState {
                     let def_cost = ((dst.units as f32) * dst.stats().def).ceil() as i32;
                     let margin = match kind {
                         LevelAi::Expand | LevelAi::Balanced => 3,
+                        LevelAi::Defensive => 6,
                         _ => 4,
                     };
                     let can_take_half = half > def_cost + margin;
@@ -2832,6 +2836,8 @@ impl SimState {
                             LevelAi::Balanced => expand_boost * 1.15,
                             _ => expand_boost,
                         };
+                    } else if kind == LevelAi::Defensive {
+                        priority *= 0.45;
                     }
                     if best_move.map_or(true, |b| priority > b.3) {
                         best_move = Some((src.id, dst.id, ratio, priority));
