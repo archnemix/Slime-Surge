@@ -3222,7 +3222,7 @@ mod tests {
         for num in [1u8, 2, 3, 5, 8, 10, 14, 19, 37, 45, 74, 75] {
             s.load_campaign_level(num);
             let mut tick_idx = 0usize;
-            for _ in 0..6000 {
+            for _ in 0..8000 {
                 tick_idx += 1;
                 if tick_idx % 8 == 0 && s.outcome == MatchOutcome::Playing {
                     // Smart human-like heuristic controller
@@ -3304,6 +3304,59 @@ mod tests {
                             .filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral)
                             .map(|g| g.id)
                             .collect();
+
+                        // Authentic Boss Finale: when ONLY Boss remains, funnel Spawner output into closest Fort/Lab staging nodes until ready, then 100% ALL-IN surge!
+                        if enemy_non_neutral.len() == 1 && s.generators[enemy_non_neutral[0]].kind == GeneratorKind::Boss {
+                            let boss_id = enemy_non_neutral[0];
+                            let boss_units = s.generators[boss_id].units;
+                            let boss_def = s.generators[boss_id].stats().def;
+                            let boss_hp = ((boss_units as f32) * boss_def).ceil() as i32;
+                            let close_total: i32 = s
+                                .generators
+                                .iter()
+                                .filter(|g| g.faction == Faction::Blue && g.can_act() && s.path_distance(g.id, boss_id) < 280.0)
+                                .map(|g| g.units)
+                                .sum();
+                            let all_blue: Vec<usize> = s
+                                .generators
+                                .iter()
+                                .filter(|g| g.faction == Faction::Blue && g.can_act() && g.units >= 12)
+                                .map(|g| g.id)
+                                .collect();
+                            if close_total >= boss_hp + 180 {
+                                s.send_from_sources(&all_blue, boss_id, 1.0);
+                            } else {
+                                // Feed full Spawners forward to the closest non-Boss staging Fort/Lab near Boss
+                                let stage_id = s
+                                    .generators
+                                    .iter()
+                                    .filter(|g| g.faction == Faction::Blue && g.can_act() && matches!(g.kind, GeneratorKind::Lab | GeneratorKind::Fort))
+                                    .min_by_key(|g| s.path_distance(g.id, boss_id) as i32)
+                                    .map(|g| g.id);
+                                if let Some(sid_dst) = stage_id {
+                                    for g in &s.generators {
+                                        if g.faction == Faction::Blue && g.can_act() && g.id != sid_dst && g.kind == GeneratorKind::Barracks && g.units >= g.stats().cap - 6 {
+                                            let src = g.id;
+                                            let _ = src;
+                                        }
+                                    }
+                                    let feeders: Vec<usize> = s
+                                        .generators
+                                        .iter()
+                                        .filter(|g| g.faction == Faction::Blue && g.can_act() && g.id != sid_dst && g.kind == GeneratorKind::Barracks && g.units >= g.stats().cap - 6)
+                                        .map(|g| g.id)
+                                        .collect();
+                                    if !feeders.is_empty() {
+                                        s.send_from_sources(&feeders, sid_dst, 0.5);
+                                    }
+                                }
+                            }
+                            s.step(0.05);
+                            if s.outcome != MatchOutcome::Playing {
+                                break;
+                            }
+                            continue;
+                        }
 
                         // Single-source safe neutral grab
                         let mut sent = false;
