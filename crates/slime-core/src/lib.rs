@@ -982,32 +982,32 @@ impl SimState {
             let fac = Faction::from_level(a.faction);
             let owned_start = self.generators.iter().filter(|g| g.faction == fac).count();
             let base_tick = match a.ai {
-                LevelAi::Expand => 2.8,    // _-Ev: agile multi-wave expansion
-                LevelAi::Balanced => 3.2,  // _-0d: expand + 12s regenerate on stall
-                LevelAi::Tactical => 3.3,  // _-SD: Lab weapon + feed Barracks -> Lab
-                LevelAi::Defensive => 3.6, // _-Eq: build/feed Forts until >= 3
-                LevelAi::Siege => 2.9,     // _-34: coordinated multi-building rage() waves
-                LevelAi::Rush => 3.0,      // _-RH: Boss stage rush (75% skip gate, 30s surge)
+                LevelAi::Expand => 4.2,    // _-Ev: agile multi-wave expansion
+                LevelAi::Siege => 4.4,     // _-34: coordinated multi-building rage() waves
+                LevelAi::Balanced => 4.8,  // _-0d: expand + 12s regenerate on stall
+                LevelAi::Tactical => 4.9,  // _-SD: Lab weapon + feed Barracks -> Lab
+                LevelAi::Rush => 5.0,      // _-RH: Boss stage rush (75% skip gate, 30s surge)
+                LevelAi::Defensive => 5.6, // _-Eq: build/feed Forts until >= 3
             };
             // Per-color distinct tempo personality (Orange swarm fastest, Red aggressive, Green methodical, Obsidian heavy)
             let color_mul = match fac {
-                Faction::Orange => 0.86,
-                Faction::Red => 0.92,
-                Faction::Green => 1.06,
-                Faction::Black => 1.08,
+                Faction::Orange => 0.88,
+                Faction::Red => 0.93,
+                Faction::Green => 1.05,
+                Faction::Black => 1.06,
                 _ => 1.0,
             };
             let tick = base_tick * color_mul;
             self.ais.push(AiAgent {
                 faction: fac,
                 kind: a.ai,
-                timer: -(tick * 0.75 + (i as f32) * 0.55),
+                timer: -(tick + (i as f32) * 0.65),
                 tick_dt: tick,
                 slow_cycles: 0,
                 stall_ticks: 0,
                 prev_owned: owned_start,
                 regen_timer: 0.0,
-                boss_rush_cd: 26.0,
+                boss_rush_cd: 30.0,
             });
         }
 
@@ -2811,19 +2811,19 @@ impl SimState {
 
             // Authentic _-8p slowdown once AI controls >= 3 nodes (keeps waves breathable & natural!)
             if owned_count >= 3 && kind != LevelAi::Rush {
-                self.ais[ai_idx].timer = -(self.ais[ai_idx].tick_dt * 0.42);
+                self.ais[ai_idx].timer = -(self.ais[ai_idx].tick_dt * 0.60);
             }
 
             // Authentic _-RH Boss AI (L45 Red / L75 Obsidian): 75% cautious pause per think cycle
             if kind == LevelAi::Rush {
-                if self.next_rand() < 0.75 || in_flight >= 2 {
+                if self.next_rand() < 0.75 || in_flight >= 1 {
                     continue;
                 }
             } else {
                 let max_in_flight = match (kind, fac) {
-                    (LevelAi::Siege, _) => 4,
-                    (LevelAi::Expand, _) | (_, Faction::Orange) => 3,
-                    (LevelAi::Defensive, _) => 2,
+                    (LevelAi::Siege, _) => 3,
+                    (LevelAi::Expand, _) | (_, Faction::Orange) => 2,
+                    (LevelAi::Defensive, _) => 1,
                     _ => 2,
                 };
                 if in_flight >= max_in_flight {
@@ -2834,7 +2834,7 @@ impl SimState {
                     self.ais[ai_idx].regen_timer = 12.0;
                     self.ais[ai_idx].stall_ticks = 0;
                 }
-                if kind == LevelAi::Balanced && self.next_rand() < 0.25 {
+                if kind == LevelAi::Balanced && self.next_rand() < 0.30 {
                     continue;
                 }
             }
@@ -2997,10 +2997,10 @@ impl SimState {
             // 4. Multi-Wave vs Precision Strikes by Archetype & Color
             //    _-Ev (Expand) & _-34 (Siege) can dispatch from MULTIPLE full buildings in one cycle!
             let max_waves_this_tick: usize = match (kind, fac) {
-                (LevelAi::Expand, _) => 3,
-                (LevelAi::Siege, _) => 3,
+                (LevelAi::Expand, _) => 2,
+                (LevelAi::Siege, _) => 2,
                 (LevelAi::Rush, _) if self.ais[ai_idx].boss_rush_cd <= 0.0 => {
-                    self.ais[ai_idx].boss_rush_cd = 28.0;
+                    self.ais[ai_idx].boss_rush_cd = 30.0;
                     2
                 }
                 (_, Faction::Orange) => 2,
