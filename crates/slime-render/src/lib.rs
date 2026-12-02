@@ -1179,7 +1179,7 @@ impl Renderer {
             if let Some(tut) = &sim.tutorial {
                 if let Some(msg) = tut.message() {
                     fill_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [16, 102, 192, 232]);
-                    fill_rounded_rect_aa(dst, 196, 556, 632, 12, 10, [92, 178, 255, 70]);
+                    fill_rounded_rect_aa(dst, 196, 556, 632, 12, 6, [92, 178, 255, 70]);
                     stroke_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [242, 250, 255, 235]);
                     self.draw_text_outlined(dst, msg, 512.0, 577.0, 13, [255, 255, 255, 255]);
                 }
@@ -2468,7 +2468,10 @@ fn stroke_rect_aa(dst: &mut [u8], x0: i32, y0: i32, w: i32, h: i32, rgba: [u8; 4
 }
 
 fn fill_rounded_rect_aa(dst: &mut [u8], x0: i32, y0: i32, w: i32, h: i32, r: i32, rgba: [u8; 4]) {
-    let rf = r as f32;
+    if w <= 0 || h <= 0 {
+        return;
+    }
+    let rf = (r as f32).max(0.0).min(w as f32 * 0.5).min(h as f32 * 0.5);
     let fx0 = x0 as f32;
     let fy0 = y0 as f32;
     let fx1 = (x0 + w) as f32;
@@ -2489,7 +2492,10 @@ fn fill_rounded_rect_aa(dst: &mut [u8], x0: i32, y0: i32, w: i32, h: i32, r: i32
 }
 
 fn stroke_rounded_rect_aa(dst: &mut [u8], x0: i32, y0: i32, w: i32, h: i32, r: i32, rgba: [u8; 4]) {
-    let rf = r as f32;
+    if w <= 0 || h <= 0 {
+        return;
+    }
+    let rf = (r as f32).max(0.0).min(w as f32 * 0.5).min(h as f32 * 0.5);
     let fx0 = x0 as f32;
     let fy0 = y0 as f32;
     let fx1 = (x0 + w) as f32;
