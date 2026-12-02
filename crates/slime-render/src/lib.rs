@@ -1100,17 +1100,17 @@ impl Renderer {
             stroke_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [255, 255, 255, 125]);
             self.draw_text_centered(dst, &t_str, 973.0, 27.0, 12, [255, 255, 255, 255], false);
 
-            // Jelly Go Power Countdown Clock(s) below top-right timer whenever any faction holds an active boost
+            // Jelly Go Power Countdown Clock(s) tucked cleanly in the open bottom-left slot beside Dominance Bar!
             let active_boosts = sim.active_bonus_badges();
-            for (bi, (fac, bkind, rem, dur)) in active_boosts.iter().take(3).enumerate() {
-                let py = 42 + (bi as i32) * 28;
-                let px = 856;
-                let pw = 154;
+            for (bi, (fac, bkind, rem, dur)) in active_boosts.iter().take(2).enumerate() {
+                let py = 602;
+                let px = 14 + (bi as i32) * 112;
+                let pw = 108;
                 let ph = 23;
                 let fcol = fac.palette().1;
                 let bcol = bkind.rgb();
-                fill_rounded_rect_aa(dst, px, py, pw, ph, 10, [14, 26, 40, 205]);
-                stroke_rounded_rect_aa(dst, px, py, pw, ph, 10, [fcol[0], fcol[1], fcol[2], 200]);
+                fill_rounded_rect_aa(dst, px, py, pw, ph, 10, [14, 26, 40, 212]);
+                stroke_rounded_rect_aa(dst, px, py, pw, ph, 10, [fcol[0], fcol[1], fcol[2], 205]);
                 // Radial countdown clock icon on left
                 let cx = px as f32 + 13.0;
                 let cy = py as f32 + 11.5;
@@ -1118,7 +1118,7 @@ impl Renderer {
                 stroke_arc_aa(dst, cx, cy, 7.0, (*rem / dur.max(1.0)).clamp(0.0, 1.0), [bcol[0], bcol[1], bcol[2], 255]);
                 fill_circle_aa(dst, cx, cy, 3.0, [fcol[0], fcol[1], fcol[2], 255]);
                 let btxt = format!("{} {}s", bkind.label(), rem.ceil() as i32);
-                self.draw_text_left(dst, &btxt, cx + 12.0, py as f32 + 15.5, 10, [245, 252, 255, 255]);
+                self.draw_text_left(dst, &btxt, cx + 11.0, py as f32 + 15.5, 10, [245, 252, 255, 255]);
             }
         }
 
@@ -1440,12 +1440,12 @@ fn draw_single_eye(
     fill_circle_aa(dst, px - r * 0.16, py - r * 0.18, (r * 0.18).max(1.0), [255, 255, 255, 245]);
 
     if hostile_brow != 0 {
-        let dir = hostile_brow as f32; // -1 left eye, +1 right eye angled down toward center
-        let y_out = ey - r * 0.95;
-        let y_in = ey - r * 0.45;
+        let dir = hostile_brow as f32; // -1 left eye, +1 right eye angled fiercely on brow ridge
+        let y_out = ey - r * 1.18;
+        let y_in = ey - r * 0.66;
         draw_line_aa(
             dst,
-            ex - dir * r * 0.85,
+            ex - dir * r * 0.90,
             y_in,
             ex + dir * r * 0.95,
             y_out,
@@ -1508,19 +1508,20 @@ fn draw_creature_eyes(dst: &mut [u8], g: &Generator, sx: f32, sy: f32, time: f32
 }
 
 fn draw_boss_pirate_crest(dst: &mut [u8], cx: f32, top_y: f32, s: f32, fac: Faction) {
-    let base_col = if fac == Faction::Black { [32, 34, 42, 255] } else { [46, 28, 34, 255] };
+    let base_col = if fac == Faction::Black { [32, 34, 42, 255] } else { [46, 26, 32, 255] };
     let trim_col = if fac == Faction::Black { [245, 200, 72, 255] } else { [255, 86, 86, 255] };
-    // Iconic tricorn pirate crest perched on Boss dome
-    for row in 0..16 {
-        let p = row as f32 / 15.0;
-        let y = top_y - (row as f32) * s + 6.0 * s;
-        let hw = (22.0 * (1.0 - p * 0.65)).max(4.0) * s;
+    // Iconic tricorn pirate crest resting snugly on the Boss crown
+    let anchor_y = top_y + 11.5 * s;
+    for row in 0..17 {
+        let p = row as f32 / 16.0;
+        let y = anchor_y - (row as f32) * s;
+        let hw = (22.0 * (1.0 - p * 0.68)).max(4.5) * s;
         fill_rounded_rect_aa(dst, (cx - hw) as i32, y as i32, (hw * 2.0) as i32, (2.2 * s).max(1.5) as i32, 2, base_col);
     }
-    fill_rounded_rect_aa(dst, (cx - 25.0 * s) as i32, (top_y + 4.0 * s) as i32, (50.0 * s) as i32, (4.0 * s) as i32, 2, trim_col);
-    fill_circle_aa(dst, cx, top_y - 3.0 * s, 4.0 * s, [248, 250, 252, 255]);
-    fill_circle_aa(dst, cx - 1.4 * s, top_y - 3.3 * s, 1.0 * s, [20, 24, 30, 255]);
-    fill_circle_aa(dst, cx + 1.4 * s, top_y - 3.3 * s, 1.0 * s, [20, 24, 30, 255]);
+    fill_rounded_rect_aa(dst, (cx - 25.0 * s) as i32, (anchor_y - 1.5 * s) as i32, (50.0 * s) as i32, (4.0 * s) as i32, 2, trim_col);
+    fill_circle_aa(dst, cx, anchor_y - 8.5 * s, 4.0 * s, [248, 250, 252, 255]);
+    fill_circle_aa(dst, cx - 1.4 * s, anchor_y - 8.8 * s, 1.0 * s, [20, 24, 30, 255]);
+    fill_circle_aa(dst, cx + 1.4 * s, anchor_y - 8.8 * s, 1.0 * s, [20, 24, 30, 255]);
 }
 
 fn draw_lab_laser_beam(dst: &mut [u8], x1: f32, y1: f32, x2: f32, y2: f32, col: [u8; 3], fade: f32) {

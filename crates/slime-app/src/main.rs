@@ -51,7 +51,16 @@ fn run_showcase(out_dir: PathBuf) {
         for _ in 0..76 {
             sim.step(0.05);
         }
-        // Hover an enemy node so Inspector Pill demonstrates AI style + unit stats
+        // Select Blue Spawner so we also showcase the golden Upgrade Radial Disk (↑ -5) cleanly,
+        // and hover an enemy node so Inspector Pill demonstrates AI style + unit stats
+        if let Some(blue_i) = sim.generators.iter().position(|g| g.faction == Faction::Blue) {
+            let (bx, by) = (sim.generators[blue_i].x, sim.generators[blue_i].y);
+            sim.pointer_down(bx, by);
+            sim.pointer_up(bx, by);
+            for _ in 0..8 {
+                sim.step(0.05);
+            }
+        }
         if let Some(en) = sim.generators.iter().find(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral) {
             sim.pointer_move(en.x, en.y);
         }
