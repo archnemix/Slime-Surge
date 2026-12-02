@@ -38,29 +38,38 @@ fn run_showcase(out_dir: PathBuf) {
         render_png(&mut renderer, &sim, &out_dir.join("01_level1_tutorial.png"));
     }
 
-    // 2. Level 14 Tactical Wall + Green Rival + Lab Maze (Easy Meadow)
+    // 2. Level 14 Tactical Wall + Green Rival + Lab Maze + Contested Neutral Power Orb (EasyEmerald)
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         sim.load_campaign_level(14);
-        // Launch a real blue & green wave routing cleanly around the walls
         if let Some(blue_i) = sim.generators.iter().position(|g| g.faction == Faction::Blue) {
             if let Some(neu_i) = sim.generators.iter().position(|g| g.faction == Faction::Neutral) {
                 sim.send_units(blue_i, neu_i, 0.5);
             }
         }
-        for _ in 0..24 {
+        let _ = sim.spawn_bonus_orb();
+        for _ in 0..76 {
             sim.step(0.05);
+        }
+        // Hover an enemy node so Inspector Pill demonstrates AI style + unit stats
+        if let Some(en) = sim.generators.iter().find(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral) {
+            sim.pointer_move(en.x, en.y);
         }
         render_png(&mut renderer, &sim, &out_dir.join("02_level14_walls_lab.png"));
     }
 
-    // 3. Level 45 Hard Boss Confrontation (Hard Dusk Lavender)
+    // 3. Level 45 Hard Boss Confrontation + Crown Hat + HUD Power Countdown Clock (MidDeepSea)
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::MidDeepSea);
         sim.load_campaign_level(45);
         sim.hat_id = 1; // Show Crown hat on Blue units!
-        for _ in 0..18 {
+        sim.boosts[Faction::Blue as usize].prod_rem = 21.0;
+        sim.boosts[Faction::Blue as usize].defense_rem = 34.0;
+        for _ in 0..20 {
             sim.step(0.05);
+        }
+        if let Some(boss) = sim.generators.iter().find(|g| g.kind == GeneratorKind::Boss) {
+            sim.pointer_move(boss.x, boss.y);
         }
         render_png(&mut renderer, &sim, &out_dir.join("03_level45_boss.png"));
     }

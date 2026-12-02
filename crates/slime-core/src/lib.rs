@@ -402,6 +402,7 @@ pub struct BonusOrb {
     pub y: f32,
     pub target_y: f32,
     pub landed: bool,
+    pub pulse: f32,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -427,6 +428,11 @@ pub struct AiAgent {
     pub kind: LevelAi,
     pub timer: f32,
     pub tick_dt: f32,
+    pub slow_cycles: u8,
+    pub stall_ticks: u8,
+    pub prev_owned: usize,
+    pub regen_timer: f32,
+    pub boss_rush_cd: f32,
 }
 
 #[derive(Clone, Debug)]
@@ -767,6 +773,7 @@ pub struct SimState {
     pub path_dist: Vec<Vec<f32>>,
     pub bonus_orb: Option<BonusOrb>,
     pub bonus_spawn_timer: f32,
+    pub bonus_dispatched: bool,
     pub boosts: [FactionBoosts; 6],
     pub ais: Vec<AiAgent>,
     pub stats: MatchStats,
@@ -828,7 +835,8 @@ impl SimState {
             path_next: Vec::new(),
             path_dist: Vec::new(),
             bonus_orb: None,
-            bonus_spawn_timer: 18.0,
+            bonus_spawn_timer: 42.0,
+            bonus_dispatched: false,
             boosts: [FactionBoosts::default(); 6],
             ais: Vec::new(),
             stats: MatchStats::default(),
@@ -906,7 +914,8 @@ impl SimState {
         self.path_next.clear();
         self.path_dist.clear();
         self.bonus_orb = None;
-        self.bonus_spawn_timer = 16.0;
+        self.bonus_spawn_timer = 30.0 + self.next_rand() * 30.0;
+        self.bonus_dispatched = false;
         self.boosts = [FactionBoosts::default(); 6];
         self.ais.clear();
         self.stats = MatchStats::default();
@@ -935,7 +944,8 @@ impl SimState {
         self.par_time_s = lvl.par_time_s;
         self.three_star_score = lvl.three_star_score;
         self.ai_enabled = true;
-        self.tutorial = if lvl.num <= 10 {
+        // Exact Jelly Go bonus gate (_-Dy = !(stage._-I3 != null)): tutorial overlays only on L1..5, L8..10
+        self.tutorial = if matches!(lvl.num, 1 | 2 | 3 | 4 | 5 | 8 | 9 | 10) {
             Some(TutorialGuide::new(lvl.num))
         } else {
             None
@@ -961,7 +971,7 @@ impl SimState {
                 y1: w.y1,
                 x2: w.x2,
                 y2: w.y2,
-                thickness: 14.0,
+                thickness: 12.0,
             });
         }
 
@@ -970,19 +980,34 @@ impl SimState {
 
         for (i, a) in lvl.ais.iter().enumerate() {
             let fac = Faction::from_level(a.faction);
-            let (tick, delay) = match a.ai {
-                LevelAi::Rush => (5.0, 5.0),      // Boss AI (_-RH): 10-tick (5.0s) think cycle
-                LevelAi::Balanced => (5.2, 5.0),  // Expand+Regen (_-0d): 10-tick (5.0s) cycle
-                LevelAi::Tactical => (4.6, 4.6),  // Lab+Expand (_-SD)
-                LevelAi::Defensive => (5.6, 5.4), // Fort-first (_-Eq)
-                LevelAi::Siege => (4.8, 4.8),     // Multi-wave (_-34)
-                LevelAi::Expand => (4.5, 4.5),    // Early-game (_-Ev)
+            let owned_start = self.generators.iter().filter(|g| g.faction == fac).count();
+            let base_tick = match a.ai {
+                LevelAi::Expand => 2.8,    // _-Ev: agile multi-wave expansion
+                LevelAi::Balanced => 3.2,  // _-0d: expand + 12s regenerate on stall
+                LevelAi::Tactical => 3.3,  // _-SD: Lab weapon + feed Barracks -> Lab
+                LevelAi::Defensive => 3.6, // _-Eq: build/feed Forts until >= 3
+                LevelAi::Siege => 2.9,     // _-34: coordinated multi-building rage() waves
+                LevelAi::Rush => 3.0,      // _-RH: Boss stage rush (75% skip gate, 30s surge)
             };
+            // Per-color distinct tempo personality (Orange swarm fastest, Red aggressive, Green methodical, Obsidian heavy)
+            let color_mul = match fac {
+                Faction::Orange => 0.86,
+                Faction::Red => 0.92,
+                Faction::Green => 1.06,
+                Faction::Black => 1.08,
+                _ => 1.0,
+            };
+            let tick = base_tick * color_mul;
             self.ais.push(AiAgent {
                 faction: fac,
                 kind: a.ai,
-                timer: -(delay + (i as f32) * 0.65),
+                timer: -(tick * 0.75 + (i as f32) * 0.55),
                 tick_dt: tick,
+                slow_cycles: 0,
+                stall_ticks: 0,
+                prev_owned: owned_start,
+                regen_timer: 0.0,
+                boss_rush_cd: 26.0,
             });
         }
 
@@ -1649,13 +1674,16 @@ impl SimState {
             }
         }
 
-        // Bonus orb spawn & descent (skip on intro tutorials L1..L3)
+        // Exact Jelly Go Power-Up ("Giving Powers") algorithm (_-HQ._-BZ & _-0D._-3q):
+        // Fires once per non-tutorial match at 30..60s onto a Neutral building (< 0.9 * maxDefense),
+        // descends at 60 px/s under bonuslight, and grants faction-wide boosts on capture!
         if self.mode == StageMode::InteractiveArena
             && self.outcome == MatchOutcome::Playing
-            && self.current_level > 3
+            && self.tutorial.is_none()
             && !self.generators.is_empty()
         {
             if let Some(orb) = &mut self.bonus_orb {
+                orb.pulse += dt * 4.2;
                 if !orb.landed {
                     orb.y += 60.0 * dt;
                     if orb.y >= orb.target_y {
@@ -1670,30 +1698,13 @@ impl SimState {
                     if fac != Faction::Neutral {
                         self.activate_bonus(fac, kind, tid);
                         self.bonus_orb = None;
-                        self.bonus_spawn_timer = 22.0;
                     }
                 }
-            } else {
+            } else if !self.bonus_dispatched {
                 self.bonus_spawn_timer -= dt;
                 if self.bonus_spawn_timer <= 0.0 {
-                    let r1 = self.next_rand();
-                    let r2 = self.next_rand();
-                    let tid = ((r1 * self.generators.len() as f32) as usize)
-                        .min(self.generators.len() - 1);
-                    let kind = match (r2 * 3.0) as u32 {
-                        0 => BonusKind::Speed,
-                        1 => BonusKind::Defense,
-                        _ => BonusKind::Production,
-                    };
-                    let g = &self.generators[tid];
-                    self.bonus_orb = Some(BonusOrb {
-                        target_id: tid,
-                        kind,
-                        x: g.x,
-                        y: -30.0,
-                        target_y: g.y - 36.0,
-                        landed: false,
-                    });
+                    self.bonus_dispatched = true;
+                    let _ = self.spawn_bonus_orb();
                 }
             }
         }
@@ -1986,6 +1997,108 @@ impl SimState {
         self.update_hud_shares(dt);
     }
 
+    /// Exact Jelly Go _-BZ() selector: only Neutral buildings sorted ascending by ceil(n * def),
+    /// filtered to strength < 0.9 * maxDefense (fallback all neutrals if tied), then random pick.
+    pub fn spawn_bonus_orb(&mut self) -> bool {
+        let mut neutrals: Vec<(usize, i32)> = self
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Neutral)
+            .map(|g| {
+                let eff_def = self.effective_stats(g).def;
+                let strength = ((g.units as f32) * eff_def).ceil() as i32;
+                (g.id, strength)
+            })
+            .collect();
+        if neutrals.is_empty() {
+            return false;
+        }
+        neutrals.sort_by_key(|&(_, s)| s);
+        let max_def = neutrals.last().map(|&(_, s)| s).unwrap_or(0);
+        let cutoff = ((max_def as f32) * 0.9).ceil() as i32;
+        let pool: Vec<usize> = neutrals
+            .iter()
+            .filter(|&&(_, s)| s < cutoff)
+            .map(|&(id, _)| id)
+            .collect();
+        let candidates: Vec<usize> = if pool.is_empty() {
+            neutrals.into_iter().map(|(id, _)| id).collect()
+        } else {
+            pool
+        };
+        let r1 = self.next_rand();
+        let r2 = self.next_rand();
+        let idx = ((r1 * candidates.len() as f32) as usize).min(candidates.len() - 1);
+        let tid = candidates[idx];
+        let kind = match (r2 * 3.0) as u32 {
+            0 => BonusKind::Speed,
+            1 => BonusKind::Defense,
+            _ => BonusKind::Production,
+        };
+        self.spawn_bonus_orb_on(tid, kind);
+        true
+    }
+
+    pub fn spawn_bonus_orb_on(&mut self, tid: usize, kind: BonusKind) {
+        if tid >= self.generators.len() {
+            return;
+        }
+        let g = &self.generators[tid];
+        self.bonus_orb = Some(BonusOrb {
+            target_id: tid,
+            kind,
+            x: g.x,
+            y: -50.0,
+            target_y: g.y - 38.0,
+            landed: false,
+            pulse: 0.0,
+        });
+        self.tags.push(FloatingTag {
+            x: g.x,
+            y: (g.y - 54.0).max(56.0),
+            text: format!("{} Orb!", kind.label()),
+            color: kind.rgb(),
+            t: 0.0,
+            duration: 1.8,
+        });
+    }
+
+    pub fn active_bonus_badges(&self) -> Vec<(Faction, BonusKind, f32, f32)> {
+        let mut out = Vec::new();
+        for fi in 0..6u32 {
+            let fac = Faction::from_u32(fi);
+            if fac == Faction::Neutral {
+                continue;
+            }
+            let b = self.boosts[fi as usize];
+            if b.prod_rem > 0.0 {
+                out.push((fac, BonusKind::Production, b.prod_rem, BonusKind::Production.duration()));
+            }
+            if b.defense_rem > 0.0 {
+                out.push((fac, BonusKind::Defense, b.defense_rem, BonusKind::Defense.duration()));
+            }
+            if b.speed_rem > 0.0 {
+                out.push((fac, BonusKind::Speed, b.speed_rem, BonusKind::Speed.duration()));
+            }
+        }
+        out
+    }
+
+    pub fn describe_faction_ai(&self, fac: Faction) -> Option<&'static str> {
+        let a = self.ais.iter().find(|a| a.faction == fac)?;
+        let desc = match (fac, a.kind) {
+            (Faction::Red, LevelAi::Rush) => "Boss Rush (75% Skip + 30s Surge)",
+            (Faction::Black, LevelAi::Rush) => "Obsidian Boss Rush (30s Surge)",
+            (_, LevelAi::Expand) => "Agile Swarm (Multi-Wave 90%)",
+            (_, LevelAi::Balanced) => "Expand + 12s Regen Cycle",
+            (_, LevelAi::Defensive) => "Fortress First (3x Margin)",
+            (_, LevelAi::Tactical) => "Lab Master (Superweapons + Feed)",
+            (_, LevelAi::Siege) => "Coordinated Siege (Rage Multi-Wave)",
+            (_, LevelAi::Rush) => "Boss Rush (30s Surge)",
+        };
+        Some(desc)
+    }
+
     fn activate_bonus(&mut self, fac: Faction, kind: BonusKind, building_id: usize) {
         let dur = kind.duration();
         let b = &mut self.boosts[fac as usize];
@@ -1999,13 +2112,21 @@ impl SimState {
         }
         self.sound_events |= SFX_BONUS;
         let g = &self.generators[building_id];
+        self.splashes.push(SplashEffect {
+            x: g.x,
+            y: g.y,
+            faction: fac,
+            t: 0.0,
+            duration: 0.65,
+            max_radius: 74.0,
+        });
         self.tags.push(FloatingTag {
             x: g.x,
             y: g.y - 52.0,
-            text: format!("{} Boost!", kind.label()),
+            text: format!("{} {}!", fac.name(), kind.label()),
             color: kind.rgb(),
             t: 0.0,
-            duration: 1.4,
+            duration: 1.6,
         });
     }
 
@@ -2651,44 +2772,74 @@ impl SimState {
 
     fn step_ais(&mut self, dt: f32) {
         let num_ais = self.ais.len();
+        let bonus_target = self.bonus_orb.as_ref().and_then(|o| {
+            if self.generators.get(o.target_id).map_or(false, |g| g.faction == Faction::Neutral) {
+                Some(o.target_id)
+            } else {
+                None
+            }
+        });
+
         for ai_idx in 0..num_ais {
+            let fac = self.ais[ai_idx].faction;
+            let kind = self.ais[ai_idx].kind;
+            if self.ais[ai_idx].regen_timer > 0.0 {
+                self.ais[ai_idx].regen_timer = (self.ais[ai_idx].regen_timer - dt).max(0.0);
+            }
+            if self.ais[ai_idx].boss_rush_cd > 0.0 {
+                self.ais[ai_idx].boss_rush_cd = (self.ais[ai_idx].boss_rush_cd - dt).max(0.0);
+            }
             self.ais[ai_idx].timer += dt;
             if self.ais[ai_idx].timer < self.ais[ai_idx].tick_dt {
                 continue;
             }
             self.ais[ai_idx].timer = 0.0;
-            let fac = self.ais[ai_idx].faction;
-            let kind = self.ais[ai_idx].kind;
 
-            // Count active friendly packets and owned buildings for faithful Jelly Go AI gates
-            let in_flight = self.packets.iter().filter(|p| p.faction == fac).count();
             let owned_count = self.generators.iter().filter(|g| g.faction == fac).count();
+            if owned_count == 0 {
+                continue;
+            }
+            let in_flight = self.packets.iter().filter(|p| p.faction == fac).count();
 
-            // Authentic Jelly Go Boss AI (_-RH on L45 & L75):
-            // 75% skip gate, max 1 in-flight packet, NEVER attacks directly out of Boss!
+            // Track territorial growth for _-0d regenerate() stalls
+            if owned_count != self.ais[ai_idx].prev_owned {
+                self.ais[ai_idx].prev_owned = owned_count;
+                self.ais[ai_idx].stall_ticks = 0;
+            } else {
+                self.ais[ai_idx].stall_ticks = self.ais[ai_idx].stall_ticks.saturating_add(1);
+            }
+
+            // Authentic _-8p slowdown once AI controls >= 3 nodes (keeps waves breathable & natural!)
+            if owned_count >= 3 && kind != LevelAi::Rush {
+                self.ais[ai_idx].timer = -(self.ais[ai_idx].tick_dt * 0.42);
+            }
+
+            // Authentic _-RH Boss AI (L45 Red / L75 Obsidian): 75% cautious pause per think cycle
             if kind == LevelAi::Rush {
-                if self.next_rand() < 0.75 || in_flight >= 1 {
+                if self.next_rand() < 0.75 || in_flight >= 2 {
                     continue;
                 }
             } else {
-                let max_in_flight = match kind {
-                    LevelAi::Siege => 3,
-                    LevelAi::Defensive => 1,
+                let max_in_flight = match (kind, fac) {
+                    (LevelAi::Siege, _) => 4,
+                    (LevelAi::Expand, _) | (_, Faction::Orange) => 3,
+                    (LevelAi::Defensive, _) => 2,
                     _ => 2,
                 };
                 if in_flight >= max_in_flight {
                     continue;
                 }
-                // Authentic _-0d (`Math.random() < 0.3`) pause and _-8p slowdown once owning >= 3 buildings
-                if owned_count >= 3 {
-                    self.ais[ai_idx].timer = -(self.ais[ai_idx].tick_dt * 0.60);
+                if kind == LevelAi::Balanced && self.ais[ai_idx].stall_ticks >= 5 && self.ais[ai_idx].regen_timer <= 0.0 {
+                    // _-0d regenerate(): brief 12s save & upgrade phase before heavy push
+                    self.ais[ai_idx].regen_timer = 12.0;
+                    self.ais[ai_idx].stall_ticks = 0;
                 }
-                if kind == LevelAi::Balanced && self.next_rand() < 0.30 {
+                if kind == LevelAi::Balanced && self.next_rand() < 0.25 {
                     continue;
                 }
             }
 
-            // 1. Lab weapons for AI (never target Boss or self)
+            // 1. Lab Superweapon Dispatch & Charging (_-SD, _-RH, _-34, _-0d)
             let ready_lab = self.generators.iter().find(|g| {
                 g.faction == fac && g.kind == GeneratorKind::Lab && g.can_act() && g.lab_ready.is_some()
             });
@@ -2704,26 +2855,27 @@ impl SimState {
                             && t.kind != GeneratorKind::Boss
                             && !t.frozen
                     })
-                    .max_by_key(|t| t.units)
+                    .max_by_key(|t| ((t.units as f32) * self.effective_stats(t).def) as i32)
                 {
                     let tid = t.id;
                     self.apply_lab_weapon(lab_id, w, tid);
                     continue;
                 }
             } else if matches!(kind, LevelAi::Rush | LevelAi::Tactical | LevelAi::Siege | LevelAi::Balanced) {
+                let lab_thresh = if kind == LevelAi::Tactical { 2 } else { 10 };
                 let chargeable = self.generators.iter().find(|g| {
                     g.faction == fac
                         && g.kind == GeneratorKind::Lab
                         && g.can_act()
                         && g.lab_charge.is_none()
                         && g.lab_ready.is_none()
-                        && g.units >= LabWeapon::Freeze.cost() + 10
+                        && g.units >= LabWeapon::Freeze.cost() + lab_thresh
                 });
                 if let Some(lab) = chargeable {
                     let lid = lab.id;
-                    let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 12 {
+                    let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 4 {
                         LabWeapon::Capture
-                    } else if lab.level >= 1 && lab.units >= LabWeapon::Infect.cost() + 10 {
+                    } else if lab.level >= 1 && lab.units >= LabWeapon::Infect.cost() + 4 {
                         LabWeapon::Infect
                     } else {
                         LabWeapon::Freeze
@@ -2732,24 +2884,29 @@ impl SimState {
                 }
             }
 
-            // 2. Morph Pods or Upgrade owned buildings when safe / ready
+            // 2. Strategic Morphing & Upgrades tuned per archetype + color
             let mut upgraded = false;
             if !self.upgrades_locked {
+                let num_forts = self.generators.iter().filter(|g| g.faction == fac && g.kind == GeneratorKind::Fort).count();
+                let num_labs = self.generators.iter().filter(|g| g.faction == fac && g.kind == GeneratorKind::Lab).count();
+                let fort_target = if kind == LevelAi::Defensive || fac == Faction::Green { 3 } else { 1 };
                 for idx in 0..self.generators.len() {
-                    let rush_roll = if kind == LevelAi::Rush { self.next_rand() } else { 0.0 };
+                    let rush_roll = self.next_rand();
                     let g = &self.generators[idx];
                     if g.faction != fac || !g.can_act() || g.kind == GeneratorKind::Boss {
                         continue;
                     }
-                    if kind == LevelAi::Rush && rush_roll > 0.25 {
+                    if kind == LevelAi::Rush && rush_roll > 0.22 {
                         continue;
                     }
                     let cap = g.stats().cap;
-                    if g.kind == GeneratorKind::House && g.units >= 8 {
-                        let new_k = if kind == LevelAi::Defensive {
+                    if g.kind == GeneratorKind::House && g.units >= 7 {
+                        let new_k = if kind == LevelAi::Defensive && num_forts < fort_target {
                             GeneratorKind::Fort
-                        } else if kind == LevelAi::Tactical && !self.generators.iter().any(|b| b.faction == fac && b.kind == GeneratorKind::Lab) && g.units >= 12 {
+                        } else if kind == LevelAi::Tactical && num_labs == 0 && g.units >= 12 {
                             GeneratorKind::Lab
+                        } else if fac == Faction::Green && num_forts < 2 && g.units >= 12 {
+                            GeneratorKind::Fort
                         } else {
                             GeneratorKind::Barracks
                         };
@@ -2765,12 +2922,16 @@ impl SimState {
                             break;
                         }
                     } else if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
-                        let thresh = match kind {
-                            LevelAi::Defensive => cost + 6,
-                            LevelAi::Rush => cost + 5,
-                            _ => (cap as f32 * 0.82) as i32,
+                        // _-Eq upgrades Forts early; _-SD prioritizes Labs up to L2; _-0d upgrades during regenerate()!
+                        let want = match kind {
+                            LevelAi::Tactical if g.kind == GeneratorKind::Lab => g.units >= cost + 2,
+                            LevelAi::Defensive if g.kind == GeneratorKind::Fort => g.units >= cost + 4,
+                            LevelAi::Balanced if self.ais[ai_idx].regen_timer > 0.0 => g.units >= cost + 2,
+                            LevelAi::Rush => g.units >= cost + 5,
+                            _ if fac == Faction::Black => g.units >= cost.max((cap as f32 * 0.72) as i32),
+                            _ => g.units >= cost.max((cap as f32 * 0.78) as i32),
                         };
-                        if g.units >= cost.max(thresh) {
+                        if want {
                             let gm = &mut self.generators[idx];
                             gm.units -= cost;
                             gm.level += 1;
@@ -2782,78 +2943,179 @@ impl SimState {
                     }
                 }
             }
-            if upgraded {
+            if upgraded && matches!(kind, LevelAi::Defensive | LevelAi::Rush) {
+                continue;
+            }
+            if kind == LevelAi::Balanced && self.ais[ai_idx].regen_timer > 0.0 {
+                // While regenerating, hold non-full troops and charge stronger bases
                 continue;
             }
 
-            // 3. Pick best source -> target attack / expand / reinforce along real wall-free paths
-            let min_src = match kind {
-                LevelAi::Rush => 12,
-                LevelAi::Expand => 12,
-                LevelAi::Defensive => 24,
-                LevelAi::Tactical => 20,
-                _ => 15,
-            };
-            let mut best_move: Option<(usize, usize, f32, f32)> = None;
-            for src in &self.generators {
-                if src.faction != fac || !src.can_act() || src.units < min_src {
-                    continue;
-                }
-                // Authentic _-RH Boss AI: NEVER sends waves straight from Boss!
-                if kind == LevelAi::Rush
-                    && !matches!(src.kind, GeneratorKind::Barracks | GeneratorKind::House)
+            // 3. Support & Feeding (_-SD feeds Labs, _-Eq feeds depleted Forts, _-RH feeds Labs 80%)
+            if kind == LevelAi::Tactical || kind == LevelAi::Rush {
+                if let Some(lab_dst) = self
+                    .generators
+                    .iter()
+                    .filter(|g| g.faction == fac && g.kind == GeneratorKind::Lab && g.units < LabWeapon::Capture.cost() && g.lab_ready.is_none())
+                    .min_by_key(|g| g.units)
+                    .map(|g| g.id)
                 {
-                    continue;
-                }
-                let half = src.units / 2;
-                for dst in &self.generators {
-                    if dst.id == src.id {
+                    if let Some(feeder) = self
+                        .generators
+                        .iter()
+                        .filter(|g| g.faction == fac && g.can_act() && g.kind == GeneratorKind::Barracks && g.id != lab_dst && g.units >= (g.stats().cap as f32 * 0.65) as i32)
+                        .min_by_key(|g| self.path_distance(g.id, lab_dst) as i32)
+                        .map(|g| g.id)
+                    {
+                        let ratio = if kind == LevelAi::Rush { 0.8 } else { 0.5 };
+                        self.send_units(feeder, lab_dst, ratio);
                         continue;
-                    }
-                    let dist = self.path_distance(src.id, dst.id).max(30.0);
-                    if dist > 1.0e7 {
-                        continue;
-                    }
-                    if dst.faction == fac {
-                        let cap = dst.stats().cap;
-                        if dst.units < 6 && cap >= 20 && src.units > cap / 2 {
-                            let score = 200.0 / dist;
-                            if best_move.map_or(true, |b| score > b.3) {
-                                best_move = Some((src.id, dst.id, 0.5, score));
-                            }
-                        }
-                        continue;
-                    }
-                    let def_cost = ((dst.units as f32) * dst.stats().def).ceil() as i32;
-                    let margin = match kind {
-                        LevelAi::Expand | LevelAi::Balanced => 3,
-                        LevelAi::Defensive => 6,
-                        _ => 4,
-                    };
-                    let can_take_half = half > def_cost + margin;
-                    let can_take_all = src.units > def_cost + 8 && kind == LevelAi::Siege && owned_count >= 2;
-                    if !can_take_half && !can_take_all {
-                        continue;
-                    }
-                    let ratio = if can_take_half { 0.5 } else { 1.0 };
-                    let mut priority = 1000.0 / dist;
-                    if dst.faction == Faction::Neutral {
-                        let expand_boost = if owned_count < 3 { 2.2 } else { 1.4 };
-                        priority *= match kind {
-                            LevelAi::Expand => expand_boost * 1.25,
-                            LevelAi::Balanced => expand_boost * 1.15,
-                            _ => expand_boost,
-                        };
-                    } else if kind == LevelAi::Defensive {
-                        priority *= 0.45;
-                    }
-                    if best_move.map_or(true, |b| priority > b.3) {
-                        best_move = Some((src.id, dst.id, ratio, priority));
                     }
                 }
             }
-            if let Some((src, dst, ratio, _)) = best_move {
-                self.send_units(src, dst, ratio);
+            if kind == LevelAi::Defensive || fac == Faction::Green {
+                if let Some(fort_dst) = self
+                    .generators
+                    .iter()
+                    .filter(|g| g.faction == fac && g.kind == GeneratorKind::Fort && g.units < g.stats().cap / 2)
+                    .min_by_key(|g| g.units)
+                    .map(|g| g.id)
+                {
+                    if let Some(feeder) = self
+                        .generators
+                        .iter()
+                        .filter(|g| g.faction == fac && g.can_act() && g.kind == GeneratorKind::Barracks && g.id != fort_dst && g.units >= (g.stats().cap as f32 * 0.72) as i32)
+                        .min_by_key(|g| self.path_distance(g.id, fort_dst) as i32)
+                        .map(|g| g.id)
+                    {
+                        self.send_units(feeder, fort_dst, 0.5);
+                        continue;
+                    }
+                }
+            }
+
+            // 4. Multi-Wave vs Precision Strikes by Archetype & Color
+            //    _-Ev (Expand) & _-34 (Siege) can dispatch from MULTIPLE full buildings in one cycle!
+            let max_waves_this_tick: usize = match (kind, fac) {
+                (LevelAi::Expand, _) => 3,
+                (LevelAi::Siege, _) => 3,
+                (LevelAi::Rush, _) if self.ais[ai_idx].boss_rush_cd <= 0.0 => {
+                    self.ais[ai_idx].boss_rush_cd = 28.0;
+                    2
+                }
+                (_, Faction::Orange) => 2,
+                _ => 1,
+            };
+
+            let min_src = match (kind, fac) {
+                (LevelAi::Rush, _) => 12,
+                (LevelAi::Expand, _) | (_, Faction::Orange) => 11,
+                (LevelAi::Defensive, _) => 20,
+                (LevelAi::Tactical, _) => 18,
+                (_, Faction::Black) => 18,
+                _ => 14,
+            };
+
+            // Collect eligible ready sources sorted fullest first
+            let mut src_ids: Vec<usize> = self
+                .generators
+                .iter()
+                .filter(|src| {
+                    src.faction == fac
+                        && src.can_act()
+                        && src.units >= min_src
+                        && !(kind == LevelAi::Rush && !matches!(src.kind, GeneratorKind::Barracks | GeneratorKind::House))
+                })
+                .map(|g| g.id)
+                .collect();
+            src_ids.sort_by(|&a, &b| self.generators[b].units.cmp(&self.generators[a].units));
+
+            let mut waves_sent = 0usize;
+            for src_id in src_ids {
+                if waves_sent >= max_waves_this_tick {
+                    break;
+                }
+                let src = &self.generators[src_id];
+                let cap = src.stats().cap.max(1);
+                // Check _-Ev 60% full requirement for secondary burst waves
+                if waves_sent > 0 && src.units < ((cap as f32) * 0.58) as i32 {
+                    continue;
+                }
+
+                // Evaluate enemy incoming threat to this node
+                let under_threat = self.packets.iter().any(|p| p.dst_id == src_id && p.faction != fac);
+                let send_ratio = match (kind, fac) {
+                    (LevelAi::Expand, _) => {
+                        if under_threat { 0.4 } else if src.units >= ((cap as f32) * 0.60) as i32 { 0.9 } else { 0.5 }
+                    }
+                    (LevelAi::Siege, _) => {
+                        if under_threat { 0.5 } else if src.units >= ((cap as f32) * 0.65) as i32 { 0.9 } else { 0.5 }
+                    }
+                    (LevelAi::Rush, _) => 1.0,
+                    (_, Faction::Black) => if src.units >= ((cap as f32) * 0.72) as i32 { 0.85 } else { 0.5 },
+                    _ => 0.5,
+                };
+                let send_n = ((src.units as f32) * send_ratio).round() as i32;
+
+                let mut best_dst: Option<(usize, f32)> = None;
+                for dst in &self.generators {
+                    if dst.id == src_id || dst.faction == fac {
+                        continue;
+                    }
+                    let dist = self.path_distance(src_id, dst.id).max(30.0);
+                    if dist > 1.0e7 {
+                        continue;
+                    }
+                    // Use live effective_stats(dst).def so Defense power-ups work accurately against AIs too!
+                    let dst_def = self.effective_stats(dst).def;
+                    let def_cost = ((dst.units as f32) * dst_def).ceil() as i32;
+
+                    // Authentic _-Eq Defensive 3x safety check vs agile Expand/Siege checks
+                    let margin = match (kind, fac) {
+                        (LevelAi::Defensive, _) => (def_cost / 3).max(5),
+                        (LevelAi::Expand, _) | (_, Faction::Orange) => 2,
+                        (_, Faction::Red) => 2,
+                        _ => 4,
+                    };
+                    let strong_enough = send_n > def_cost + margin;
+                    let can_chip_boss = dst.kind == GeneratorKind::Boss
+                        && kind == LevelAi::Siege
+                        && src.units >= ((cap as f32) * 0.72) as i32;
+                    if !strong_enough && !can_chip_boss {
+                        continue;
+                    }
+
+                    let mut priority = 1000.0 / (dist * ((def_cost.max(1) as f32).sqrt()));
+                    // Neutral expansion bias (highest early game + Amber swarm + Bonus Orb contest!)
+                    if dst.faction == Faction::Neutral {
+                        let expand_boost = if owned_count < 3 { 2.2 } else { 1.35 };
+                        priority *= match (kind, fac) {
+                            (LevelAi::Expand, _) | (_, Faction::Orange) => expand_boost * 1.30,
+                            (LevelAi::Balanced, _) => expand_boost * 1.15,
+                            _ => expand_boost,
+                        };
+                        if bonus_target == Some(dst.id) {
+                            priority *= 1.85; // Race to capture Neutral holding the Power-Up orb!
+                        }
+                    } else {
+                        // Hostile target preferences per color & archetype
+                        if fac == Faction::Red {
+                            priority *= 1.35;
+                        }
+                        if kind == LevelAi::Defensive {
+                            priority *= 0.55;
+                        }
+                    }
+                    if best_dst.map_or(true, |b| priority > b.1) {
+                        best_dst = Some((dst.id, priority));
+                    }
+                }
+
+                if let Some((dst_id, _)) = best_dst {
+                    if self.send_units(src_id, dst_id, send_ratio) {
+                        waves_sent += 1;
+                    }
+                }
             }
         }
     }
@@ -3543,5 +3805,62 @@ mod tests {
         s.load_campaign_level(10);
         let b10 = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
         assert!(!s.radial_buttons_for(b10).is_empty());
+    }
+
+    #[test]
+    fn bonus_orb_targets_neutral_and_waits_for_capture() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(14);
+        assert!(s.tutorial.is_none());
+        assert!(s.bonus_spawn_timer >= 30.0 && s.bonus_spawn_timer <= 60.0);
+
+        // Trigger exact _-BZ() neutral selection
+        assert!(s.spawn_bonus_orb());
+        let orb = s.bonus_orb.as_ref().expect("bonus orb spawned");
+        let tid = orb.target_id;
+        assert_eq!(s.generators[tid].faction, Faction::Neutral);
+
+        // Descend until landed — orb must stay hovering and NOT activate while target remains Neutral
+        for _ in 0..300 {
+            s.step(0.05);
+            if s.bonus_orb.as_ref().map_or(false, |o| o.landed) {
+                break;
+            }
+        }
+        assert!(s.bonus_orb.as_ref().map_or(false, |o| o.landed));
+        assert!(s.active_bonus_badges().is_empty());
+
+        // Once captured by Blue, orb vanishes and grants faction-wide bonus + live inheritance
+        let kind = s.bonus_orb.as_ref().unwrap().kind;
+        s.apply_packet_arrival(tid, Faction::Blue, 80);
+        s.step(0.05);
+        assert!(s.bonus_orb.is_none());
+        let badges = s.active_bonus_badges();
+        assert_eq!(badges.len(), 1);
+        assert_eq!(badges[0].0, Faction::Blue);
+        assert_eq!(badges[0].1, kind);
+
+        // Verify live inheritance on every Blue building
+        let blue_g = s.generators.iter().find(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Barracks);
+        if let Some(bg) = blue_g {
+            let eff = s.effective_stats(bg);
+            match kind {
+                BonusKind::Speed => assert!(eff.speed > bg.stats().speed),
+                BonusKind::Defense => assert!(eff.def > bg.stats().def),
+                BonusKind::Production => assert!(eff.prod > bg.stats().prod),
+            }
+        }
+    }
+
+    #[test]
+    fn ai_archetypes_and_colors_have_distinct_pacing() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(74); // Multi-faction clash: Green (Defensive), Black (Balanced), Red (Tactical)
+        let ticks: Vec<(Faction, f32)> = s.ais.iter().map(|a| (a.faction, a.tick_dt)).collect();
+        assert_eq!(ticks.len(), 3);
+        let t_red = ticks.iter().find(|t| t.0 == Faction::Red).unwrap().1;
+        let t_green = ticks.iter().find(|t| t.0 == Faction::Green).unwrap().1;
+        assert!(t_red < t_green, "Red Tactical should tick faster than Green Defensive");
+        assert!(s.describe_faction_ai(Faction::Green).is_some());
     }
 }

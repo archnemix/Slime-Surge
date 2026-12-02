@@ -411,6 +411,7 @@
         <button id="g-pause" class="mini-icon-btn" title="Pause (P)">Pause</button>
         <button id="g-speed" class="mini-icon-btn" title="Game Speed">1x</button>
         <button id="g-restart" class="mini-icon-btn" title="Restart Stage (R)">Retry</button>
+        <button id="g-guide" class="mini-icon-btn" title="Power-Ups &amp; Enemy Tactics">?</button>
         <button id="g-levels" class="mini-icon-btn" title="Stage Select">Map</button>
       </div>
       <div id="lab-bar" class="lab-bar">
@@ -459,6 +460,31 @@
         <div id="hat-grid" class="hat-grid"></div>
         <h3 style="margin:16px 0 4px;font-size:15px;">Achievements (18)</h3>
         <div id="ach-grid" class="ach-grid"></div>
+      </div>
+    </div>
+
+    <!-- 6. TACTICAL GUIDE MODAL -->
+    <div id="modal-guide" class="modal-backdrop">
+      <div class="modal-card wide">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 class="modal-title" style="margin:0;">Battle Guide: Power-Ups &amp; Enemy Colors</h2>
+          <button id="guide-close" class="pill-btn">Close</button>
+        </div>
+        <h3 style="margin:12px 0 4px;font-size:15px;">Giving Powers (Contested Arena Orb)</h3>
+        <div class="item-tile" style="margin-bottom:10px;line-height:1.45;">
+          Once per non-tutorial match (between <b>30s–60s</b>), a shimmering <b>Power Orb</b> drops under a spotlight onto a Neutral unit.
+          Whoever captures that Neutral node first unlocks a temporary <b>faction-wide buff</b> across all current &amp; newly captured units (shown by the top-right countdown clock):<br/>
+          &bull; <b>Production (+1/s for 25s)</b> &mdash; Every Spawner &amp; Pod grows +1 faster per second.<br/>
+          &bull; <b>Defense (+1.5 Armor for 40s)</b> &mdash; Every building shrugs off much larger waves.<br/>
+          &bull; <b>Speed (+50 px/s for 80s)</b> &mdash; Outgoing jelly waves sprint across the arena.
+        </div>
+        <h3 style="margin:12px 0 4px;font-size:15px;">Enemy Color Tactics &amp; Attack Cadence</h3>
+        <div class="hat-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));">
+          <div class="item-tile"><b>Red (Aggressor)</b><br/>Fast reaction (~2.6–3.0s). Favors direct attacks, multi-wave surges, and Boss Rush pauses on Level 45.</div>
+          <div class="item-tile"><b>Green (Fortress)</b><br/>Methodical (~3.5s). Builds up to 3 Forts, feeds them first, and strikes only with 3x safety margin.</div>
+          <div class="item-tile"><b>Amber (Swarm)</b><br/>Fastest cadence (~2.4s). Races for Neutrals, flanking openings, and contested Power Orbs.</div>
+          <div class="item-tile"><b>Obsidian (Juggernaut)</b><br/>Patient stockpiler (~3.2–3.6s). Upgrades high, charges Labs, and lands heavy 85–100% punches.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -892,6 +918,14 @@
         if (ev.code === 'Space') { ev.preventDefault(); api.wasm_select_all_spawners(); }
         if (ev.key === 'p' || ev.key === 'P') document.getElementById('g-pause').click();
         if (ev.key === 'r' || ev.key === 'R') document.getElementById('g-restart').click();
+      });
+      document.getElementById('g-guide').addEventListener('click', () => {
+        api.wasm_set_paused(1);
+        document.getElementById('modal-guide').classList.add('open');
+      });
+      document.getElementById('guide-close').addEventListener('click', () => {
+        document.getElementById('modal-guide').classList.remove('open');
+        api.wasm_set_paused(0);
       });
       window.addEventListener('keyup', (ev) => {
         if (ev.key === 'Shift') api.wasm_set_shift(0);
