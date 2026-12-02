@@ -13,7 +13,6 @@ pub const FORT_RANGE: f32 = 159.0;
 pub const FORT_BOLT_SPEED: f32 = 200.0;
 pub const FORT_BOLT_DAMAGE: i32 = 2;
 pub const LAB_CHARGE_TIME: f32 = 15.0;
-pub const PROD_TICK_DT: f32 = 0.1;
 pub const DECAY_TICK_DT: f32 = 1.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -609,7 +608,7 @@ impl SimState {
                         Faction::Red,
                         GeneratorKind::Fort,
                         lvl,
-                        ((lvl as i32 + 1) * 16),
+                        (lvl as i32 + 1) * 16,
                     );
                     g.label = Some(match lvl {
                         0 => "Fort L0",
@@ -631,7 +630,7 @@ impl SimState {
                         Faction::Green,
                         GeneratorKind::Lab,
                         lvl,
-                        ((lvl as i32 + 1) * 35),
+                        (lvl as i32 + 1) * 35,
                     );
                     if lvl == 2 {
                         g.lab_charge = Some((LabWeapon::Capture, 9.5, LAB_CHARGE_TIME));
@@ -1239,7 +1238,7 @@ impl SimState {
         let ring_r = 62.0;
         match g.kind {
             GeneratorKind::House => {
-                let specs = [
+                let specs: [(RadialAction, f32, i32, &str); 3] = [
                     (RadialAction::BuildBarracks, -2.15, 5, "Spawner"),
                     (RadialAction::BuildFort, -1.57, 10, "Bastion"),
                     (RadialAction::BuildLab, -0.99, 10, "Lab"),
@@ -1462,10 +1461,17 @@ impl SimState {
 
         // 3. Check generator hit
         if let Some(hit_id) = self.stage_hit_generator(lx, ly) {
-            let hit_gen = &self.generators[hit_id];
+            let (hit_ready, hit_playable, hit_can_act) = {
+                let hit_gen = &self.generators[hit_id];
+                (
+                    hit_gen.lab_ready,
+                    hit_gen.faction.is_playable(),
+                    hit_gen.can_act(),
+                )
+            };
             // If clicking a ready Lab directly while selected, arm its ready weapon!
-            if self.selected_id == Some(hit_id) && hit_gen.lab_ready.is_some() {
-                if let Some(w) = hit_gen.lab_ready {
+            if self.selected_id == Some(hit_id) {
+                if let Some(w) = hit_ready {
                     self.pending_weapon = Some((hit_id, w));
                     return;
                 }
@@ -1483,7 +1489,7 @@ impl SimState {
                     }
                 }
             }
-            if hit_gen.faction.is_playable() && hit_gen.can_act() {
+            if hit_playable && hit_can_act {
                 self.selected_id = Some(hit_id);
                 self.dragging_from = Some(hit_id);
             } else {
