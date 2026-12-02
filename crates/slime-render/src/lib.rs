@@ -14,12 +14,48 @@ static FONT_TTF: &[u8] = include_bytes!("../../../assets/fonts/DejaVuSans-Bold.t
 static SPR_PEDESTAL: &[u8] = include_bytes!("../../../assets/sprites/pedestal.png");
 static SPR_POD_SHELL: &[u8] = include_bytes!("../../../assets/sprites/pod_shell.png");
 static SPR_POD_MASK: &[u8] = include_bytes!("../../../assets/sprites/pod_mask.png");
-static SPR_SPAWNER_SHELL: &[u8] = include_bytes!("../../../assets/sprites/spawner_shell.png");
-static SPR_SPAWNER_MASK: &[u8] = include_bytes!("../../../assets/sprites/spawner_mask.png");
-static SPR_FORT_SHELL: &[u8] = include_bytes!("../../../assets/sprites/fort_shell.png");
-static SPR_FORT_MASK: &[u8] = include_bytes!("../../../assets/sprites/fort_mask.png");
-static SPR_LAB_SHELL: &[u8] = include_bytes!("../../../assets/sprites/lab_shell.png");
-static SPR_LAB_MASK: &[u8] = include_bytes!("../../../assets/sprites/lab_mask.png");
+
+static SPR_SPAWNER_SHELLS: [&[u8]; 5] = [
+    include_bytes!("../../../assets/sprites/spawner_0_shell.png"),
+    include_bytes!("../../../assets/sprites/spawner_1_shell.png"),
+    include_bytes!("../../../assets/sprites/spawner_2_shell.png"),
+    include_bytes!("../../../assets/sprites/spawner_3_shell.png"),
+    include_bytes!("../../../assets/sprites/spawner_4_shell.png"),
+];
+static SPR_SPAWNER_MASKS: [&[u8]; 5] = [
+    include_bytes!("../../../assets/sprites/spawner_0_mask.png"),
+    include_bytes!("../../../assets/sprites/spawner_1_mask.png"),
+    include_bytes!("../../../assets/sprites/spawner_2_mask.png"),
+    include_bytes!("../../../assets/sprites/spawner_3_mask.png"),
+    include_bytes!("../../../assets/sprites/spawner_4_mask.png"),
+];
+
+static SPR_FORT_SHELLS: [&[u8]; 5] = [
+    include_bytes!("../../../assets/sprites/fort_0_shell.png"),
+    include_bytes!("../../../assets/sprites/fort_1_shell.png"),
+    include_bytes!("../../../assets/sprites/fort_2_shell.png"),
+    include_bytes!("../../../assets/sprites/fort_3_shell.png"),
+    include_bytes!("../../../assets/sprites/fort_4_shell.png"),
+];
+static SPR_FORT_MASKS: [&[u8]; 5] = [
+    include_bytes!("../../../assets/sprites/fort_0_mask.png"),
+    include_bytes!("../../../assets/sprites/fort_1_mask.png"),
+    include_bytes!("../../../assets/sprites/fort_2_mask.png"),
+    include_bytes!("../../../assets/sprites/fort_3_mask.png"),
+    include_bytes!("../../../assets/sprites/fort_4_mask.png"),
+];
+
+static SPR_LAB_SHELLS: [&[u8]; 3] = [
+    include_bytes!("../../../assets/sprites/lab_0_shell.png"),
+    include_bytes!("../../../assets/sprites/lab_1_shell.png"),
+    include_bytes!("../../../assets/sprites/lab_2_shell.png"),
+];
+static SPR_LAB_MASKS: [&[u8]; 3] = [
+    include_bytes!("../../../assets/sprites/lab_0_mask.png"),
+    include_bytes!("../../../assets/sprites/lab_1_mask.png"),
+    include_bytes!("../../../assets/sprites/lab_2_mask.png"),
+];
+
 static SPR_BOSS_SHELL: &[u8] = include_bytes!("../../../assets/sprites/boss_shell.png");
 static SPR_BOSS_MASK: &[u8] = include_bytes!("../../../assets/sprites/boss_mask.png");
 
@@ -123,6 +159,28 @@ struct UnitSprites {
     anchor_y: i32,
     ped_dy: i32,
     hat_dy: f32,
+    belly_dy: f32,
+    ped_scale: f32,
+}
+
+impl UnitSprites {
+    fn from_pair(shell_bytes: &[u8], mask_bytes: &[u8], anchor_frac_y: f32, ped_dy: i32, hat_dy_frac: f32, belly_dy: f32, ped_scale: f32) -> Self {
+        let shell = SpriteRgba::from_png(shell_bytes);
+        let mask = ChamberMask::from_png(mask_bytes);
+        let anchor_x = (shell.w as i32) / 2;
+        let anchor_y = ((shell.h as f32) * anchor_frac_y).round() as i32;
+        let hat_dy = -((shell.h as f32) * hat_dy_frac);
+        Self {
+            shell,
+            mask,
+            anchor_x,
+            anchor_y,
+            ped_dy,
+            hat_dy,
+            belly_dy,
+            ped_scale,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -140,7 +198,11 @@ pub struct Renderer {
     bake_key: Option<BakeKey>,
 
     pedestal: SpriteRgba,
-    units: [UnitSprites; 5],
+    pod: UnitSprites,
+    spawners: [UnitSprites; 5],
+    forts: [UnitSprites; 5],
+    labs: [UnitSprites; 3],
+    boss: UnitSprites,
 
     packet_stamps: [[SpriteRgba; 4]; 6],
     bolt_stamps: [SpriteRgba; 6],
@@ -156,67 +218,62 @@ impl Renderer {
     pub fn new() -> Self {
         let pedestal = SpriteRgba::from_png(SPR_PEDESTAL);
 
-        // Exact clean quantized living-creature dimensions:
-        // Pod 72x58, Spawner 74x82, Fort 90x85, Lab 61x84, Boss 156x85
-        let units = [
-            UnitSprites {
-                shell: SpriteRgba::from_png(SPR_POD_SHELL),
-                mask: ChamberMask::from_png(SPR_POD_MASK),
-                anchor_x: 36,
-                anchor_y: 34,
-                ped_dy: 8,
-                hat_dy: -31.0,
-            },
-            UnitSprites {
-                shell: SpriteRgba::from_png(SPR_SPAWNER_SHELL),
-                mask: ChamberMask::from_png(SPR_SPAWNER_MASK),
-                anchor_x: 37,
-                anchor_y: 48,
-                ped_dy: 9,
-                hat_dy: -46.0,
-            },
-            UnitSprites {
-                shell: SpriteRgba::from_png(SPR_FORT_SHELL),
-                mask: ChamberMask::from_png(SPR_FORT_MASK),
-                anchor_x: 45,
-                anchor_y: 50,
-                ped_dy: 9,
-                hat_dy: -44.0,
-            },
-            UnitSprites {
-                shell: SpriteRgba::from_png(SPR_LAB_SHELL),
-                mask: ChamberMask::from_png(SPR_LAB_MASK),
-                anchor_x: 30,
-                anchor_y: 49,
-                ped_dy: 10,
-                hat_dy: -47.0,
-            },
-            UnitSprites {
-                shell: SpriteRgba::from_png(SPR_BOSS_SHELL),
-                mask: ChamberMask::from_png(SPR_BOSS_MASK),
-                anchor_x: 78,
-                anchor_y: 46,
-                ped_dy: 12,
-                hat_dy: -44.0,
-            },
-        ];
+        let pod = UnitSprites::from_pair(SPR_POD_SHELL, SPR_POD_MASK, 0.64, 6, 0.56, 3.0, 0.84);
+        let spawners = [0, 1, 2, 3, 4].map(|i| {
+            let p_scale = 0.84 + (i as f32) * 0.08;
+            UnitSprites::from_pair(
+                SPR_SPAWNER_SHELLS[i],
+                SPR_SPAWNER_MASKS[i],
+                0.66,
+                7,
+                0.56,
+                2.0,
+                p_scale,
+            )
+        });
+        let forts = [0, 1, 2, 3, 4].map(|i| {
+            let p_scale = 0.88 + (i as f32) * 0.06;
+            UnitSprites::from_pair(
+                SPR_FORT_SHELLS[i],
+                SPR_FORT_MASKS[i],
+                0.68,
+                8,
+                0.60,
+                5.0,
+                p_scale,
+            )
+        });
+        let labs = [0, 1, 2].map(|i| {
+            let p_scale = 0.86 + (i as f32) * 0.10;
+            UnitSprites::from_pair(
+                SPR_LAB_SHELLS[i],
+                SPR_LAB_MASKS[i],
+                0.72,
+                7,
+                0.64,
+                5.0,
+                p_scale,
+            )
+        });
+        let boss = UnitSprites::from_pair(SPR_BOSS_SHELL, SPR_BOSS_MASK, 0.72, 10, 0.64, 2.0, 1.56);
 
+        // Big, juicy Jelly Go packet orbs (38..64 px)
         let packet_stamps = [0, 1, 2, 3, 4, 5].map(|fi| {
             let fac = Faction::from_u32(fi);
             [
-                make_slime_stamp(18, fac),
-                make_slime_stamp(24, fac),
-                make_slime_stamp(30, fac),
                 make_slime_stamp(38, fac),
+                make_slime_stamp(46, fac),
+                make_slime_stamp(54, fac),
+                make_slime_stamp(64, fac),
             ]
         });
-        let bolt_stamps = [0, 1, 2, 3, 4, 5].map(|fi| make_bolt_stamp(22, Faction::from_u32(fi)));
+        let bolt_stamps = [0, 1, 2, 3, 4, 5].map(|fi| make_bolt_stamp(24, Faction::from_u32(fi)));
         let bubble_stamps = [
-            make_bubble_stamp(13, LabWeapon::Freeze.fume_rgb()),
-            make_bubble_stamp(13, LabWeapon::Infect.fume_rgb()),
-            make_bubble_stamp(13, LabWeapon::Capture.fume_rgb()),
+            make_bubble_stamp(14, LabWeapon::Freeze.fume_rgb()),
+            make_bubble_stamp(14, LabWeapon::Infect.fume_rgb()),
+            make_bubble_stamp(14, LabWeapon::Capture.fume_rgb()),
         ];
-        let ambient_bubble = make_bubble_stamp(12, [255, 255, 255]);
+        let ambient_bubble = make_bubble_stamp(16, [255, 255, 255]);
 
         let font = Font::from_bytes(FONT_TTF, FontSettings::default())
             .expect("embedded font failed to parse");
@@ -225,7 +282,11 @@ impl Renderer {
             bg_baked: vec![0u8; W_USIZE * H_USIZE * 4],
             bake_key: None,
             pedestal,
-            units,
+            pod,
+            spawners,
+            forts,
+            labs,
+            boss,
             packet_stamps,
             bolt_stamps,
             bubble_stamps,
@@ -238,16 +299,28 @@ impl Renderer {
         r
     }
 
+    fn unit_spec(&self, g: &Generator) -> &UnitSprites {
+        match g.kind {
+            GeneratorKind::House => &self.pod,
+            GeneratorKind::Barracks => &self.spawners[(g.level as usize).min(4)],
+            GeneratorKind::Fort => &self.forts[(g.level as usize).min(4)],
+            GeneratorKind::Lab => &self.labs[(g.level as usize).min(2)],
+            GeneratorKind::Boss => &self.boss,
+        }
+    }
+
     fn prewarm_glyphs(&mut self) {
-        let sizes = [11u16, 13, 15, 18, 22, 30];
+        let sizes = [10u16, 11, 12, 13, 15, 17, 19, 22, 30];
         for sz in sizes {
             for b in 32u8..=126 {
                 let ch = b as char;
                 let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
                 self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
             }
-            let (metrics, bitmap) = self.font.rasterize('\u{00B7}', sz as f32);
-            self.glyphs.insert(('\u{00B7}', sz), CachedGlyph { metrics, bitmap });
+            for ch in ['\u{00B7}', '\u{2605}', '\u{2191}'] {
+                let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
+                self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
+            }
         }
     }
 
@@ -257,6 +330,7 @@ impl Renderer {
             let v = ((g.x as i32) as u64)
                 ^ (((g.y as i32) as u64) << 16)
                 ^ ((g.kind as u64) << 32)
+                ^ ((g.level as u64) << 36)
                 ^ (((g.scale * 100.0) as u64) << 40);
             gen_hash = (gen_hash ^ v).wrapping_mul(0x100000001b3);
         }
@@ -282,33 +356,41 @@ impl Renderer {
         }
         self.bake_key = Some(key);
 
-        generate_calm_backdrop(&mut self.bg_baked, sim.theme, sim.backdrop as u8);
+        generate_jelly_backdrop(&mut self.bg_baked, sim.theme, sim.backdrop as u8);
 
         if matches!(sim.mode, StageMode::MenuPreview | StageMode::VictoryPreview) {
             return;
         }
 
-        // Bake calm solid black/charcoal SlimeWalls (clean, legible, zero corner monsters!)
+        // Tactile dark crystalline SlimeWalls
         for w in &sim.walls {
             bake_slime_barrier(&mut self.bg_baked, w);
         }
 
-        // Bake ultra-calm soft ground puddles beneath creatures so they sit naturally on the stage
+        // Bake grounded soft ambient shadow + crisp floating stone pedestal platform under every building
         let is_single_zoom =
             sim.mode == StageMode::GeneratorFillLab && sim.unit_focus.is_some();
-        let zoom_scale: f32 = if is_single_zoom { 1.85 } else { 1.0 };
+        let zoom_scale: f32 = if is_single_zoom { 1.75 } else { 1.0 };
 
         for g in &sim.generators {
             let cx = g.x.round() as i32;
             let cy = g.y.round() as i32;
-            let spec = &self.units[g.kind as usize];
+            let spec = self.unit_spec(g);
             let s = g.scale * zoom_scale;
-            let local_tint = sample_calm_puddle_tint(&self.bg_baked, cx, cy);
-            let pw = (self.pedestal.w as f32 * s * if g.kind == GeneratorKind::Boss { 1.45 } else { 0.88 }).round() as i32;
-            let ph = (self.pedestal.h as f32 * s * 0.72).round() as i32;
+            let pw = (self.pedestal.w as f32 * s * spec.ped_scale).round() as i32;
+            let ph = (self.pedestal.h as f32 * s * spec.ped_scale * 0.78).round() as i32;
             let ped_x = cx - pw / 2;
             let ped_y = cy + ((spec.ped_dy as f32) * s).round() as i32;
-            blit_sprite_scaled_tinted_alpha(&mut self.bg_baked, &self.pedestal, ped_x, ped_y, pw, ph, local_tint, 132);
+            // Soft ambient drop ellipse under pedestal
+            fill_ellipse_shadow(
+                &mut self.bg_baked,
+                g.x,
+                (ped_y as f32) + (ph as f32) * 0.72,
+                (pw as f32) * 0.56,
+                (ph as f32) * 0.34,
+                72,
+            );
+            blit_sprite_scaled_raw(&mut self.bg_baked, &self.pedestal, ped_x, ped_y, pw, ph);
         }
     }
 
@@ -320,10 +402,12 @@ impl Renderer {
         self.ensure_baked_bg(sim);
         dst.copy_from_slice(&self.bg_baked);
 
-        // Gentle soft mist bubbles drifting slowly
-        for idx in 0..6 {
-            let (bx, by, _) = sim.ambient_bubble_pos(idx);
-            blit_sprite_alpha(dst, &self.ambient_bubble, bx as i32 - 6, by as i32 - 6, 48);
+        // Soft luminous ambient floating bubbles (16 gentle multi-scale orbs)
+        for idx in 0..16 {
+            let (bx, by, br) = sim.ambient_bubble_pos(idx);
+            let sw = ((br * 2.4).round() as i32).clamp(8, 22);
+            let a = (28 + (idx % 4) * 14) as u8;
+            blit_sprite_scaled_alpha(dst, &self.ambient_bubble, bx as i32 - sw / 2, by as i32 - sw / 2, sw, sw, a);
         }
 
         if sim.mode == StageMode::MenuPreview {
@@ -336,9 +420,9 @@ impl Renderer {
 
         let is_single_zoom =
             sim.mode == StageMode::GeneratorFillLab && sim.unit_focus.is_some();
-        let zoom_scale = if is_single_zoom { 1.85 } else { 1.0 };
+        let zoom_scale = if is_single_zoom { 1.75 } else { 1.0 };
 
-        // Fort targeting range ring ONLY on hover / selection / tester
+        // Fort targeting range ring on hover / selection / tester
         for g in &sim.generators {
             if g.kind == GeneratorKind::Fort
                 && (sim.selected_ids.contains(&g.id)
@@ -346,42 +430,46 @@ impl Renderer {
                     || (sim.mode == StageMode::GeneratorFillLab && !is_single_zoom))
             {
                 let rng = if sim.mode == StageMode::GeneratorFillLab { 54.0 } else { FORT_RANGE };
-                let rgb = g.faction.palette().0;
+                let rgb = g.faction.palette().1;
                 stroke_circle_dashed_aa(
                     dst,
                     g.x,
                     g.y,
                     rng,
-                    1.5,
-                    [rgb[0], rgb[1], rgb[2], 125],
-                    16,
+                    1.8,
+                    [rgb[0], rgb[1], rgb[2], 150],
+                    18,
                     sim.time * 1.2,
                 );
             }
         }
 
-        // Selection rings & gentle aiming dash
+        // Selection rings & glowing waypoint-aware aiming path
         for &sel in &sim.selected_ids {
             if let Some(g) = sim.generators.get(sel) {
-                let r = (g.hit_radius() + 5.0) + (sim.time * 4.0).sin() * 2.0;
-                stroke_circle_aa(dst, g.x, g.y, r, 2.5, [255, 255, 255, 230]);
-                stroke_circle_aa(dst, g.x, g.y, r + 2.4, 1.8, [26, 146, 245, 210]);
+                let r = (g.hit_radius() + 6.0) + (sim.time * 4.2).sin() * 2.2;
+                stroke_circle_aa(dst, g.x, g.y, r, 3.0, [255, 255, 255, 240]);
+                stroke_circle_aa(dst, g.x, g.y, r + 2.5, 2.0, [52, 178, 255, 230]);
 
                 if sim.mode == StageMode::InteractiveArena && sim.pending_weapon.is_none() {
-                    let (col, lw) = if sim.hovered_id.map_or(false, |hid| hid != sel) {
-                        ([20, 138, 242, 195], 2.5)
+                    if let Some(hid) = sim.hovered_id.filter(|&hid| hid != sel) {
+                        let pts = sim.compute_packet_path(sel, hid);
+                        let mut prev = (g.x, g.y);
+                        for pt in pts {
+                            draw_dashed_line_aa(dst, prev.0, prev.1, pt.0, pt.1, 3.0, [96, 224, 255, 225], 12.0, sim.time * 28.0);
+                            prev = pt;
+                        }
                     } else {
-                        ([28, 138, 232, 110], 1.7)
-                    };
-                    draw_dashed_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, lw, col, 12.0, sim.time * 22.0);
+                        draw_dashed_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, 2.2, [255, 255, 255, 130], 12.0, sim.time * 22.0);
+                    }
                 }
             }
         }
         if let Some((lab_id, weapon)) = sim.pending_weapon {
             if let Some(g) = sim.generators.get(lab_id) {
                 let c = weapon.fume_rgb();
-                draw_dashed_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, 2.5, [c[0], c[1], c[2], 235], 10.0, sim.time * 32.0);
-                stroke_circle_aa(dst, sim.pointer_x, sim.pointer_y, 15.0 + (sim.time * 6.0).sin() * 2.5, 2.4, [c[0], c[1], c[2], 240]);
+                draw_dashed_line_aa(dst, g.x, g.y, sim.pointer_x, sim.pointer_y, 3.0, [c[0], c[1], c[2], 245], 10.0, sim.time * 32.0);
+                stroke_circle_aa(dst, sim.pointer_x, sim.pointer_y, 17.0 + (sim.time * 6.0).sin() * 2.5, 2.8, [c[0], c[1], c[2], 250]);
             }
         }
 
@@ -389,40 +477,59 @@ impl Renderer {
         if let Some(tut) = &sim.tutorial {
             if tut.level == 1 && tut.step == 0 {
                 if let Some(b) = sim.generators.iter().find(|g| g.faction == Faction::Blue) {
-                    let pr = b.hit_radius() + 10.0 + (sim.time * 5.0).sin() * 4.0;
-                    stroke_circle_aa(dst, b.x, b.y, pr, 2.5, [30, 145, 255, 195]);
+                    let pr = b.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
+                    stroke_circle_aa(dst, b.x, b.y, pr, 3.0, [90, 210, 255, 225]);
                 }
             } else if tut.level == 1 && tut.step == 1 {
                 if let Some(r) = sim.generators.iter().find(|g| g.faction == Faction::Red) {
-                    let pr = r.hit_radius() + 10.0 + (sim.time * 5.0).sin() * 4.0;
-                    stroke_circle_aa(dst, r.x, r.y, pr, 2.5, [235, 50, 62, 195]);
+                    let pr = r.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
+                    stroke_circle_aa(dst, r.x, r.y, pr, 3.0, [255, 92, 102, 225]);
                 }
             }
         }
 
-        // Draw all living jelly creatures
+        // Draw all faceless tiered jelly creatures + speed/tier indicators
+        let prod_boost_blue = sim.boosts[Faction::Blue as usize].prod_rem > 0.0;
         for g in &sim.generators {
-            self.draw_generator(dst, g, g.scale * zoom_scale, is_single_zoom, sim.hat_id);
+            let eff_prod = if g.faction != Faction::Neutral
+                && sim.boosts[g.faction as usize].prod_rem > 0.0
+                && g.stats().prod > 0.0
+            {
+                g.stats().prod + 1.0
+            } else {
+                g.stats().prod
+            };
+            self.draw_generator(
+                dst,
+                g,
+                g.scale * zoom_scale,
+                is_single_zoom,
+                sim.hat_id,
+                eff_prod,
+                sim.time,
+                sim.hovered_id == Some(g.id) || sim.selected_ids.contains(&g.id),
+                prod_boost_blue && g.faction == Faction::Blue,
+            );
         }
 
         // Descending Bonus Orb
         if let Some(orb) = &sim.bonus_orb {
             let c = orb.kind.rgb();
-            fill_circle_aa(dst, orb.x, orb.y, 15.0, [255, 255, 255, 215]);
-            fill_circle_aa(dst, orb.x, orb.y, 12.0, [c[0], c[1], c[2], 245]);
-            stroke_circle_aa(dst, orb.x, orb.y, 15.0, 2.0, [28, 36, 44, 220]);
+            fill_circle_aa(dst, orb.x, orb.y, 17.0, [255, 255, 255, 230]);
+            fill_circle_aa(dst, orb.x, orb.y, 14.0, [c[0], c[1], c[2], 250]);
+            stroke_circle_aa(dst, orb.x, orb.y, 17.0, 2.4, [24, 32, 42, 230]);
             let ch = match orb.kind {
                 slime_core::BonusKind::Speed => "S",
                 slime_core::BonusKind::Defense => "D",
                 slime_core::BonusKind::Production => "P",
             };
-            self.draw_text_centered(dst, ch, orb.x, orb.y + 4.5, 13, [255, 255, 255, 255], true);
+            self.draw_text_outlined(dst, ch, orb.x, orb.y + 5.0, 15, [255, 255, 255, 255]);
         }
 
         // Lab reagent fumes
         for b in &sim.weapon_bubbles {
             let p = (b.t / b.duration).clamp(0.0, 1.0);
-            let alpha = ((1.0 - p) * 210.0) as u8;
+            let alpha = ((1.0 - p) * 220.0) as u8;
             let (bx, by) = if is_single_zoom && !sim.generators.is_empty() {
                 let g0 = &sim.generators[0];
                 (g0.x + (b.x - g0.x) * zoom_scale, g0.y + (b.y - g0.y) * zoom_scale)
@@ -430,24 +537,48 @@ impl Renderer {
                 (b.x, b.y)
             };
             let stamp = &self.bubble_stamps[b.weapon as usize];
-            blit_sprite_alpha(dst, stamp, bx as i32 - 6, by as i32 - 6, alpha);
+            blit_sprite_alpha(dst, stamp, bx as i32 - 7, by as i32 - 7, alpha);
         }
 
-        // Traveling Slime Packets
+        // Big, juicy Jelly Go Slime Packets with soft wake & bold centered white unit numbers
         for p in &sim.packets {
             let sq = p.squash_factor();
             let rad = p.radius() * (if is_single_zoom { 1.35 } else { 1.0 });
-            let size_idx = if rad < 11.0 { 0 } else if rad < 13.5 { 1 } else if rad < 16.5 { 2 } else { 3 };
-            let stamp = &self.packet_stamps[p.faction as usize][size_idx];
+            let stamp_idx = if rad < 20.0 {
+                0
+            } else if rad < 23.0 {
+                1
+            } else if rad < 26.0 {
+                2
+            } else {
+                3
+            };
+            let stamp = &self.packet_stamps[p.faction as usize][stamp_idx];
 
-            let sw = (stamp.w as f32 * sq).round() as i32;
-            let sh = (stamp.h as f32 / sq).round() as i32;
+            // Soft motion wake droplet trailing slightly behind packet
+            let vlen = (p.vx * p.vx + p.vy * p.vy).sqrt();
+            if vlen > 2.0 {
+                let tx = -(p.vx / vlen);
+                let ty = -(p.vy / vlen);
+                let fc = p.faction.palette().1;
+                fill_circle_aa(dst, p.x + tx * (rad * 0.58), p.y + ty * (rad * 0.58), rad * 0.52, [fc[0], fc[1], fc[2], 75]);
+                fill_circle_aa(dst, p.x + tx * (rad * 0.95), p.y + ty * (rad * 0.95), rad * 0.30, [fc[0], fc[1], fc[2], 45]);
+            }
+
+            let target_d = rad * 2.0;
+            let sw = (target_d * sq).round() as i32;
+            let sh = (target_d / sq).round() as i32;
             blit_sprite_scaled_raw(dst, stamp, p.x as i32 - sw / 2, p.y as i32 - sh / 2, sw, sh);
 
-            if p.units >= 4 {
-                let txt = p.units.to_string();
-                self.draw_text_centered(dst, &txt, p.x, p.y + 4.0, 11, [255, 255, 255, 255], true);
-            }
+            let txt = p.units.to_string();
+            let fsz = if p.units >= 100 {
+                13
+            } else if rad >= 24.0 {
+                17
+            } else {
+                15
+            };
+            self.draw_text_outlined(dst, &txt, p.x, p.y + (fsz as f32) * 0.35, fsz, [255, 255, 255, 255]);
         }
 
         // Fort Bolts & Capture Splashes
@@ -457,10 +588,10 @@ impl Renderer {
         }
         for sp in &sim.splashes {
             let p = (sp.t / sp.duration).clamp(0.0, 1.0);
-            let r = 10.0 + sp.max_radius * p;
-            let a = ((1.0 - p) * 190.0) as u8;
-            let c = sp.faction.palette().0;
-            stroke_circle_aa(dst, sp.x, sp.y, r, 2.8 * (1.0 - p * 0.5), [c[0], c[1], c[2], a]);
+            let r = 12.0 + sp.max_radius * p;
+            let a = ((1.0 - p) * 205.0) as u8;
+            let c = sp.faction.palette().1;
+            stroke_circle_aa(dst, sp.x, sp.y, r, 3.2 * (1.0 - p * 0.5), [c[0], c[1], c[2], a]);
         }
 
         // Radial menu on single selected building
@@ -472,20 +603,21 @@ impl Renderer {
 
         // Marquee box-select
         if let Some((x0, y0, x1, y1)) = sim.marquee_rect() {
-            fill_rect_blend(dst, x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32, [35, 160, 255, 36]);
-            stroke_rect_aa(dst, x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32, [28, 138, 240, 210]);
+            fill_rect_blend(dst, x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32, [60, 185, 255, 42]);
+            stroke_rect_aa(dst, x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32, [120, 224, 255, 230]);
         }
 
         // Floating tags
         for tg in &sim.tags {
             let p = (tg.t / tg.duration).clamp(0.0, 1.0);
             let a = ((1.0 - p) * 255.0) as u8;
-            self.draw_text_centered(dst, &tg.text, tg.x, tg.y, 13, [255, 255, 255, a], true);
+            self.draw_text_outlined(dst, &tg.text, tg.x, tg.y, 15, [tg.color[0], tg.color[1], tg.color[2], a]);
         }
 
         self.draw_hud(dst, sim, is_single_zoom);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn draw_generator(
         &mut self,
         dst: &mut [u8],
@@ -493,17 +625,21 @@ impl Renderer {
         scale: f32,
         is_single_zoom: bool,
         hat_id: u8,
+        eff_prod: f32,
+        time: f32,
+        is_focused: bool,
+        boosted_glow: bool,
     ) {
         let (sq_x, sq_y) = g.squash_xy();
         let swell = g.swell_scale() / g.scale.max(0.01);
         let scale_x = scale * sq_x * ((swell - 1.0) * 0.45 + 1.0);
         let scale_y = scale * sq_y * ((swell - 1.0) * 0.45 + 1.0);
 
-        let spec = &self.units[g.kind as usize];
+        let spec = self.unit_spec(g);
         let ox = (g.x - (spec.anchor_x as f32) * scale_x).round() as i32;
         let oy = (g.y - (spec.anchor_y as f32) * scale_y).round() as i32;
 
-        // 1. Translucent Jelly Fill + Luminance-Preserving Shell
+        // 1. Translucent Jelly Fill + Luminance-Preserving Faceless Tier Shell
         let (base_rgb, hi_rgb, shade_rgb) = if g.frozen {
             ([148, 224, 252], [225, 252, 255], [76, 160, 206])
         } else {
@@ -546,86 +682,145 @@ impl Renderer {
             );
         }
 
-        // 2. Cute Cosmetic Hat atop Blue player creatures!
+        // 2. Subtle animated rising effervescent bubbles scaled by generation speed
+        if eff_prod > 0.0 && g.faction != Faction::Neutral && !g.frozen {
+            let count = if eff_prod >= 5.0 {
+                5
+            } else if eff_prod >= 1.5 {
+                4
+            } else if eff_prod >= 0.8 {
+                3
+            } else {
+                2
+            };
+            let rise_speed = 0.7 + eff_prod * 0.45;
+            for k in 0..count {
+                let t = ((time * rise_speed) + g.phase * 0.7 + (k as f32) * 0.37).fract();
+                let bx = g.x + (((k as f32) * 2.1 + g.phase).sin()) * 13.0 * scale_x;
+                let by = g.y + 10.0 * scale_y - t * 28.0 * scale_y;
+                let alpha = ((1.0 - t) * 155.0) as u8;
+                fill_circle_aa(dst, bx, by, (1.8 + (k % 2) as f32 * 0.8) * scale_x, [255, 255, 255, alpha]);
+            }
+        }
+
+        // 3. Cosmetic Hat atop Blue player creatures (cleanly positioned on crown)
         if hat_id > 0 && g.faction == Faction::Blue && !g.frozen {
             draw_hat(dst, g.x, g.y + spec.hat_dy * scale_y, scale_x, hat_id);
         }
 
-        // 3. Fort glow flare when firing
+        // 4. Fort crystal flare when firing
         if g.kind == GeneratorKind::Fort && g.crystal_glow > 0.01 {
-            let cy = g.y - 28.0 * scale_y;
-            let a = (g.crystal_glow * 210.0) as u8;
+            let cy = g.y - 26.0 * scale_y;
+            let a = (g.crystal_glow * 220.0) as u8;
             let c = g.faction.palette().1;
-            fill_circle_aa(dst, g.x, cy, 12.0 * g.crystal_glow * scale_x, [c[0], c[1], c[2], a / 2]);
-            fill_circle_aa(dst, g.x, cy, 5.5 * g.crystal_glow * scale_x, [255, 255, 255, a]);
+            fill_circle_aa(dst, g.x, cy, 14.0 * g.crystal_glow * scale_x, [c[0], c[1], c[2], a / 2]);
+            fill_circle_aa(dst, g.x, cy, 6.0 * g.crystal_glow * scale_x, [255, 255, 255, a]);
         }
 
-        // 4. Upgrade morph ring
+        // 5. Upgrade morph burst ring
         if g.morph_timer > 0.0 && g.morph_total > 0.0 {
             let p = 1.0 - (g.morph_timer / g.morph_total);
-            let r = (18.0 + 34.0 * p) * scale_x;
-            let a = ((1.0 - p) * 230.0) as u8;
-            stroke_circle_aa(dst, g.x, g.y, r, 3.0, [255, 224, 96, a]);
+            let r = (20.0 + 38.0 * p) * scale_x;
+            let a = ((1.0 - p) * 240.0) as u8;
+            stroke_circle_aa(dst, g.x, g.y, r, 3.2, [255, 224, 96, a]);
         }
 
-        // 5. Lab reagent dot + circular charge ring
+        // 6. Lab reagent badge + circular charge arc
         if let Some(w) = g.active_lab_weapon() {
             let wc = w.fume_rgb();
             let bx = g.x + 22.0 * scale_x;
             let by = g.y - 16.0 * scale_y;
-            fill_circle_aa(dst, bx, by, 6.5, [28, 36, 44, 225]);
-            fill_circle_aa(dst, bx, by, 4.5, [wc[0], wc[1], wc[2], 250]);
+            fill_circle_aa(dst, bx, by, 7.0, [20, 28, 36, 235]);
+            fill_circle_aa(dst, bx, by, 4.8, [wc[0], wc[1], wc[2], 250]);
             if let Some((_, el, tot)) = g.lab_charge {
                 let frac = (el / tot).clamp(0.0, 1.0);
-                stroke_arc_aa(dst, bx, by, 8.8, frac, [wc[0], wc[1], wc[2], 240]);
+                stroke_arc_aa(dst, bx, by, 9.2, frac, [wc[0], wc[1], wc[2], 245]);
             }
         }
 
-        // 6. Frozen / Infected gentle ring
+        // 7. Frozen / Infected aura ring
         if g.frozen {
-            stroke_circle_aa(dst, g.x, g.y, 29.0 * scale_x, 2.2, [160, 240, 255, 215]);
+            stroke_circle_aa(dst, g.x, g.y, 31.0 * scale_x, 2.4, [160, 240, 255, 225]);
         } else if g.infected {
-            stroke_circle_aa(dst, g.x, g.y, 29.0 * scale_x, 2.2, [125, 232, 42, 215]);
+            stroke_circle_aa(dst, g.x, g.y, 31.0 * scale_x, 2.4, [130, 242, 46, 225]);
         }
 
-        // 7. Clean Jelly Go Pill Counter + Upgrade Level Stars tucked cleanly below pill
-        let count_y = if g.kind == GeneratorKind::Boss {
-            g.y + 42.0 * scale_y
-        } else {
-            g.y + 30.0 * scale_y
-        };
-        let pill_w = if g.units >= 100 { 38 } else { 30 };
-        let pill_h = 16;
-        let px0 = (g.x as i32) - pill_w / 2;
-        let py0 = (count_y as i32) - pill_h / 2;
-        fill_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 6, [24, 34, 44, 215]);
-        let fc = g.faction.palette().1;
-        stroke_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 6, [fc[0], fc[1], fc[2], 215]);
+        // 8. Crisp Jelly Go Centered White Unit Numeral right in the jelly belly!
+        let belly_y = g.y + spec.belly_dy * scale_y;
         let num_txt = g.units.to_string();
-        self.draw_text_centered(dst, &num_txt, g.x, count_y + 4.5, 13, [255, 255, 255, 255], false);
+        let num_sz = if g.kind == GeneratorKind::Boss {
+            22
+        } else if g.units >= 100 {
+            15
+        } else {
+            17
+        };
+        self.draw_text_outlined(dst, &num_txt, g.x, belly_y + (num_sz as f32) * 0.36, num_sz, [255, 255, 255, 255]);
 
+        // 9. Pedestal-lip Generation Speed & Tier Pill (always readable at a glance!)
+        let ped_lip_y = g.y + (spec.ped_dy as f32 + 24.0) * scale_y;
+        let st = g.stats();
+        let info_str = match g.kind {
+            GeneratorKind::House | GeneratorKind::Barracks | GeneratorKind::Boss => {
+                if g.faction == Faction::Neutral {
+                    format!("+{}s", fmt_rate(st.prod))
+                } else if g.frozen {
+                    "FROZEN".to_string()
+                } else {
+                    format!("+{}/s", fmt_rate(eff_prod))
+                }
+            }
+            GeneratorKind::Fort => format!("x{:.1} DEF", st.def),
+            GeneratorKind::Lab => {
+                if let Some(w) = g.lab_ready {
+                    format!("{}!", w.label())
+                } else {
+                    format!("SPD {}", st.speed as i32)
+                }
+            }
+        };
+        let pill_w = (self.measure_text(&info_str, 10) + 12.0).round().max(40.0) as i32;
+        let pill_h = 14;
+        let px0 = (g.x as i32) - pill_w / 2;
+        let py0 = (ped_lip_y as i32) - pill_h / 2;
+        let bg_a = if is_focused { 225 } else { 188 };
+        fill_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 5, [18, 26, 36, bg_a]);
+        let badge_col = if boosted_glow {
+            [118, 255, 160, 255]
+        } else if g.kind == GeneratorKind::Barracks || g.kind == GeneratorKind::Boss || g.kind == GeneratorKind::House {
+            if eff_prod >= 1.6 {
+                [130, 245, 165, 255]
+            } else {
+                [215, 240, 255, 245]
+            }
+        } else {
+            [255, 224, 130, 245]
+        };
+        stroke_rounded_rect_aa(dst, px0, py0, pill_w, pill_h, 5, [badge_col[0], badge_col[1], badge_col[2], 130]);
+        self.draw_text_centered(dst, &info_str, g.x, ped_lip_y + 3.5, 10, badge_col, false);
+
+        // Tier star pips neatly below the pedestal lip pill
         if g.kind.max_level() > 0 && g.level > 0 {
-            let pip_y = count_y + 13.5;
+            let pip_y = ped_lip_y + 11.0;
             let n_pips = g.level as usize;
-            let spacing = 7.2;
+            let spacing = 7.6;
             let start_x = g.x - ((n_pips as f32 - 1.0) * spacing) * 0.5;
             for k in 0..n_pips {
                 let px = start_x + (k as f32) * spacing;
-                fill_circle_aa(dst, px, pip_y, 2.7, [26, 34, 42, 230]);
-                fill_circle_aa(dst, px, pip_y, 1.8, [255, 218, 72, 255]);
+                fill_circle_aa(dst, px, pip_y, 2.8, [20, 28, 36, 235]);
+                fill_circle_aa(dst, px, pip_y, 1.9, [255, 218, 66, 255]);
             }
         }
 
         if let Some(lbl) = g.label {
-            let lbl_y = if is_single_zoom { g.y + 104.0 } else { count_y + 27.0 };
-            self.draw_text_centered(
+            let lbl_y = if is_single_zoom { g.y + 106.0 } else { ped_lip_y + 23.0 };
+            self.draw_text_outlined(
                 dst,
                 lbl,
                 g.x,
                 lbl_y,
                 if is_single_zoom { 15 } else { 11 },
-                [32, 46, 58, 240],
-                false,
+                [245, 252, 255, 245],
             );
         }
     }
@@ -639,69 +834,130 @@ impl Renderer {
             return;
         }
         let scale = sim.radial_anim.clamp(0.05, 1.0);
-        stroke_circle_aa(dst, g.x, g.y, 54.0 * scale, 1.4, [255, 255, 255, 135]);
+        stroke_circle_aa(dst, g.x, g.y, 56.0 * scale, 1.8, [255, 255, 255, 165]);
 
         for btn in btns {
             let bx = g.x + (btn.x - g.x) * scale;
             let by = g.y + (btn.y - g.y) * scale;
-            let r = btn.radius * scale;
+            let r = (btn.radius + 3.0) * scale;
             let bg = if btn.enabled {
-                [26, 48, 66, 232]
+                [20, 44, 66, 238]
             } else {
-                [54, 64, 74, 195]
+                [44, 52, 62, 200]
             };
             let rim = match btn.action {
                 RadialAction::ChargeWeapon(w) => {
                     let c = w.fume_rgb();
-                    [c[0], c[1], c[2], if btn.enabled { 250 } else { 125 }]
+                    [c[0], c[1], c[2], if btn.enabled { 255 } else { 125 }]
                 }
                 _ => {
                     if btn.enabled {
-                        [110, 224, 255, 245]
+                        [115, 236, 255, 255]
                     } else {
                         [130, 146, 158, 140]
                     }
                 }
             };
             fill_circle_aa(dst, bx, by, r, bg);
-            stroke_circle_aa(dst, bx, by, r, 2.0, rim);
+            stroke_circle_aa(dst, bx, by, r, 2.4, rim);
 
             let fg = if btn.enabled {
                 [255, 255, 255, 255]
             } else {
-                [180, 192, 202, 220]
+                [175, 188, 198, 220]
             };
-            self.draw_text_centered(dst, btn.title, bx, by - 1.0, 11, fg, false);
-            let cost_s = format!("-{}", btn.cost);
-            self.draw_text_centered(dst, &cost_s, bx, by + 11.0, 11, [255, 224, 110, fg[3]], false);
+            let sub = match btn.action {
+                RadialAction::Upgrade => match g.kind {
+                    GeneratorKind::Barracks => "+0.4/s",
+                    GeneratorKind::Fort => "+0.5D",
+                    GeneratorKind::Lab => "+Spd",
+                    _ => "",
+                },
+                RadialAction::BuildBarracks => "+0.4/s",
+                RadialAction::BuildFort => "x2 DEF",
+                RadialAction::BuildLab => "Labs",
+                RadialAction::ChargeWeapon(_) => "",
+            };
+            if sub.is_empty() {
+                self.draw_text_centered(dst, btn.title, bx, by - 1.0, 11, fg, false);
+                let cost_s = format!("-{}", btn.cost);
+                self.draw_text_centered(dst, &cost_s, bx, by + 11.0, 11, [255, 224, 110, fg[3]], false);
+            } else {
+                self.draw_text_centered(dst, btn.title, bx, by - 5.5, 10, fg, false);
+                let cost_s = format!("-{}", btn.cost);
+                self.draw_text_centered(dst, &cost_s, bx, by + 5.5, 11, [255, 224, 110, fg[3]], false);
+                self.draw_text_centered(dst, sub, bx, by + 15.0, 10, [130, 245, 175, fg[3]], false);
+            }
         }
     }
 
     fn draw_hud(&self, dst: &mut [u8], sim: &SimState, is_single_zoom: bool) {
-        // Minimal clean top-left level badge
+        // Polished top-left stage badge
         let badge = match sim.mode {
-            StageMode::InteractiveArena => format!("LEVEL {} · {}", sim.current_level, sim.theme.name()),
+            StageMode::InteractiveArena => format!("STAGE {} / 75 · {}", sim.current_level, sim.theme.name()),
             StageMode::GeneratorFillLab if is_single_zoom => format!(
                 "UNIT LAB · {} {} L{}",
                 sim.tester_faction.name(),
                 sim.unit_focus.unwrap().label(),
                 sim.tester_level
             ),
-            StageMode::GeneratorFillLab => format!("ALL UNITS · {}", sim.theme.name()),
+            StageMode::GeneratorFillLab => format!("ALL TIER EVOLUTIONS · {}", sim.theme.name()),
             StageMode::FactionsShowcase => "ALL FACTIONS & BOSS".to_string(),
-            _ => "SLIME-SURGE".to_string(),
+            _ => "SLIME SURGE".to_string(),
         };
-        fill_rounded_rect_aa(dst, 14, 12, 235, 26, 9, [24, 38, 50, 195]);
-        stroke_rounded_rect_aa(dst, 14, 12, 235, 26, 9, [255, 255, 255, 130]);
-        self.draw_text_left(dst, &badge, 24.0, 29.0, 11, [245, 252, 255, 250]);
+        let bw = (self.measure_text(&badge, 12) + 26.0).round().max(190.0) as i32;
+        fill_rounded_rect_aa(dst, 14, 12, bw, 28, 11, [16, 28, 42, 210]);
+        stroke_rounded_rect_aa(dst, 14, 12, bw, 28, 11, [255, 255, 255, 150]);
+        self.draw_text_left(dst, &badge, 26.0, 30.0, 12, [245, 252, 255, 255]);
 
-        // Top-center smooth Jelly Go dominance bar
+        // Compact Top-Center Inspector Pill when hovering or single-selecting a building!
+        let inspect_id = sim.hovered_id.or_else(|| {
+            if sim.selected_ids.len() == 1 { sim.selected_id } else { None }
+        });
+        if sim.mode == StageMode::InteractiveArena {
+            if let Some(gid) = inspect_id {
+                if let Some(g) = sim.generators.get(gid) {
+                    let st = sim.effective_stats(g);
+                    let next_info = match g.kind.next_upgrade_cost(g.level) {
+                        Some(c) => format!("  |  Next L{} (-{})", g.level + 1, c),
+                        None if g.kind == GeneratorKind::House => "  |  Click to Morph".to_string(),
+                        None => "  |  MAX TIER".to_string(),
+                    };
+                    let txt = format!(
+                        "{} {} L{}  ·  +{}/s  ·  Cap {}/{}  ·  Def x{:.1}{}",
+                        g.faction.name(),
+                        g.kind.label(),
+                        g.level,
+                        fmt_rate(st.prod),
+                        g.units,
+                        st.cap,
+                        st.def,
+                        next_info
+                    );
+                    let iw = (self.measure_text(&txt, 11) + 24.0).round().max(320.0) as i32;
+                    let ix = (W_USIZE as i32 - iw) / 2;
+                    fill_rounded_rect_aa(dst, ix, 12, iw, 26, 10, [16, 28, 42, 215]);
+                    let fc = g.faction.palette().1;
+                    stroke_rounded_rect_aa(dst, ix, 12, iw, 26, 10, [fc[0], fc[1], fc[2], 190]);
+                    self.draw_text_centered(dst, &txt, 512.0, 29.0, 11, [245, 252, 255, 255], false);
+                }
+            }
+
+            // Compact Par timer badge top-right
+            let secs = sim.time as u32;
+            let t_str = format!("{:02}:{:02}", secs / 60, secs % 60);
+            fill_rounded_rect_aa(dst, 932, 12, 76, 28, 11, [16, 28, 42, 210]);
+            stroke_rounded_rect_aa(dst, 932, 12, 76, 28, 11, [255, 255, 255, 140]);
+            self.draw_text_centered(dst, &t_str, 970.0, 30.0, 13, [255, 255, 255, 255], false);
+        }
+
+        // Authentic Jelly Go Bottom Numeric Dominance Power Bar!
         if matches!(sim.mode, StageMode::InteractiveArena | StageMode::FactionsShowcase) {
-            let bx = 362i32;
-            let by = 15i32;
-            let bw = 300i32;
-            let bh = 16i32;
-            fill_rounded_rect_aa(dst, bx - 2, by - 2, bw + 4, bh + 4, 8, [22, 32, 42, 210]);
+            let bx = 242i32;
+            let by = 602i32;
+            let bw = 540i32;
+            let bh = 22i32;
+            fill_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [16, 24, 34, 225]);
             let order = [
                 Faction::Blue,
                 Faction::Green,
@@ -709,57 +965,63 @@ impl Renderer {
                 Faction::Red,
                 Faction::Black,
             ];
+            let totals = sim.faction_power_totals();
             let mut cur_x = bx;
             let total_sum: f32 = order
                 .iter()
                 .map(|&f| sim.hud_shares[f as usize])
                 .sum::<f32>()
                 .max(0.001);
-            for (idx, fac) in order.into_iter().enumerate() {
+            let active_factions: Vec<Faction> = order
+                .into_iter()
+                .filter(|&f| sim.hud_shares[f as usize] > 0.002)
+                .collect();
+            for (idx, &fac) in active_factions.iter().enumerate() {
                 let frac = sim.hud_shares[fac as usize] / total_sum;
-                let seg_w = if idx == 4 {
+                let seg_w = if idx + 1 == active_factions.len() {
                     (bx + bw) - cur_x
                 } else {
                     (bw as f32 * frac).round() as i32
                 };
                 if seg_w > 0 {
                     let c = fac.palette().0;
-                    fill_rect_blend(dst, cur_x, by, seg_w, bh, [c[0], c[1], c[2], 245]);
                     let hi = fac.palette().1;
-                    fill_rect_blend(dst, cur_x, by + 1, seg_w, 4, [hi[0], hi[1], hi[2], 140]);
+                    fill_rect_blend(dst, cur_x, by, seg_w, bh, [c[0], c[1], c[2], 250]);
+                    fill_rect_blend(dst, cur_x, by + 1, seg_w, 6, [hi[0], hi[1], hi[2], 145]);
+                    if seg_w >= 28 {
+                        let cnt = totals
+                            .iter()
+                            .find(|&&(f, _)| f == fac)
+                            .map(|&(_, v)| v)
+                            .unwrap_or(0);
+                        let lbl = cnt.to_string();
+                        self.draw_text_outlined(dst, &lbl, cur_x as f32 + seg_w as f32 * 0.5, by as f32 + 15.5, 12, [255, 255, 255, 255]);
+                    }
                     cur_x += seg_w;
                 }
             }
-            stroke_rounded_rect_aa(dst, bx - 2, by - 2, bw + 4, bh + 4, 8, [255, 255, 255, 175]);
-
-            // Compact elapsed timer top-right
-            if sim.mode == StageMode::InteractiveArena {
-                let secs = sim.time as u32;
-                let t_str = format!("{:02}:{:02}", secs / 60, secs % 60);
-                fill_rounded_rect_aa(dst, 932, 12, 76, 26, 9, [24, 38, 50, 195]);
-                self.draw_text_centered(dst, &t_str, 970.0, 29.0, 13, [255, 255, 255, 250], false);
-            }
+            stroke_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [255, 255, 255, 185]);
         }
 
-        // Bottom tutorial banner (when active) or crisp gentle control tip on L1/L2
+        // Tutorial speech banner positioned cleanly above bottom dominance bar
         if sim.mode == StageMode::InteractiveArena {
             if let Some(tut) = &sim.tutorial {
                 if let Some(msg) = tut.message() {
-                    fill_rounded_rect_aa(dst, 212, 594, 600, 32, 10, [24, 38, 50, 215]);
-                    stroke_rounded_rect_aa(dst, 212, 594, 600, 32, 10, [115, 224, 255, 195]);
-                    self.draw_text_centered(dst, msg, 512.0, 615.0, 13, [255, 255, 255, 255], false);
+                    fill_rounded_rect_aa(dst, 202, 554, 620, 34, 12, [18, 30, 44, 228]);
+                    stroke_rounded_rect_aa(dst, 202, 554, 620, 34, 12, [120, 232, 255, 210]);
+                    self.draw_text_centered(dst, msg, 512.0, 576.0, 13, [255, 255, 255, 255], false);
                 }
             }
         }
     }
 
     fn draw_victory_overlay(&self, dst: &mut [u8], _sim: &SimState) {
-        fill_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [22, 36, 48, 225]);
-        stroke_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [115, 240, 185, 220]);
-        self.draw_text_centered(dst, "LEVEL COMPLETE!", 512.0, 236.0, 30, [130, 255, 195, 255], true);
+        fill_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [18, 30, 44, 235]);
+        stroke_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [115, 240, 185, 230]);
+        self.draw_text_centered(dst, "STAGE COMPLETE!", 512.0, 236.0, 30, [130, 255, 195, 255], true);
         for star in 0..3 {
             let sx = 442.0 + (star as f32) * 70.0;
-            fill_circle_aa(dst, sx, 336.0, 18.0, [255, 218, 66, 248]);
+            fill_circle_aa(dst, sx, 336.0, 18.0, [255, 218, 66, 250]);
             fill_circle_aa(dst, sx, 336.0, 8.5, [255, 250, 205, 255]);
         }
     }
@@ -772,6 +1034,33 @@ impl Renderer {
             }
         }
         w
+    }
+
+    fn draw_text_outlined(
+        &self,
+        dst: &mut [u8],
+        text: &str,
+        cx: f32,
+        baseline_y: f32,
+        size: u16,
+        rgba: [u8; 4],
+    ) {
+        let w = self.measure_text(text, size);
+        let x0 = cx - w * 0.5;
+        let dark = [14, 20, 28, rgba[3]];
+        for &(ox, oy) in &[
+            (-1.2, 0.0),
+            (1.2, 0.0),
+            (0.0, -1.2),
+            (0.0, 1.2),
+            (-0.9, -0.9),
+            (0.9, 0.9),
+            (0.9, -0.9),
+            (-0.9, 0.9),
+        ] {
+            self.draw_text_left(dst, text, x0 + ox, baseline_y + oy, size, dark);
+        }
+        self.draw_text_left(dst, text, x0, baseline_y, size, rgba);
     }
 
     fn draw_text_centered(
@@ -787,7 +1076,7 @@ impl Renderer {
         let w = self.measure_text(text, size);
         let x0 = cx - w * 0.5;
         if shadow {
-            self.draw_text_left(dst, text, x0 + 1.0, baseline_y + 1.2, size, [16, 24, 32, rgba[3]]);
+            self.draw_text_left(dst, text, x0 + 1.0, baseline_y + 1.2, size, [14, 20, 28, rgba[3]]);
         }
         self.draw_text_left(dst, text, x0, baseline_y, size, rgba);
     }
@@ -829,80 +1118,117 @@ impl Renderer {
     }
 }
 
-/// Generates a calm, soft pastel matte gradient backdrop per chapter (no glaring hotspots or clutter).
-fn generate_calm_backdrop(dst: &mut [u8], theme: VatTheme, variant: u8) {
-    let (top, bot, orb_col) = match theme {
-        VatTheme::EasyEmerald => ([226.0, 245.0, 230.0], [186.0, 224.0, 195.0], [255.0, 255.0, 255.0]),
-        VatTheme::EasyAqua => ([222.0, 241.0, 248.0], [178.0, 216.0, 232.0], [255.0, 255.0, 255.0]),
-        VatTheme::MidDeepSea => ([234.0, 228.0, 246.0], [198.0, 189.0, 224.0], [255.0, 255.0, 255.0]),
-        VatTheme::HardViolet => ([250.0, 236.0, 220.0], [228.0, 198.0, 168.0], [255.0, 250.0, 240.0]),
-        VatTheme::HardCrimson => ([214.0, 224.0, 234.0], [172.0, 188.0, 204.0], [244.0, 248.0, 252.0]),
+fn fmt_rate(v: f32) -> String {
+    if (v - v.round()).abs() < 0.05 {
+        format!("{}", v.round() as i32)
+    } else {
+        format!("{:.1}", v)
+    }
+}
+
+/// Lush Jelly Go-inspired sinuous underwater waves + top-center sunbeams across 5 chapters.
+fn generate_jelly_backdrop(dst: &mut [u8], theme: VatTheme, variant: u8) {
+    let (top, bot, wave_hi, ray_col) = match theme {
+        VatTheme::EasyEmerald => (
+            [134.0, 178.0, 74.0],
+            [24.0, 76.0, 56.0],
+            [188.0, 224.0, 96.0],
+            [255.0, 248.0, 176.0],
+        ),
+        VatTheme::EasyAqua => (
+            [74.0, 174.0, 208.0],
+            [20.0, 62.0, 102.0],
+            [122.0, 218.0, 240.0],
+            [236.0, 250.0, 255.0],
+        ),
+        VatTheme::MidDeepSea => (
+            [144.0, 78.0, 124.0],
+            [48.0, 24.0, 68.0],
+            [188.0, 112.0, 152.0],
+            [255.0, 212.0, 134.0],
+        ),
+        VatTheme::HardViolet => (
+            [182.0, 122.0, 64.0],
+            [46.0, 48.0, 62.0],
+            [224.0, 162.0, 92.0],
+            [255.0, 232.0, 166.0],
+        ),
+        VatTheme::HardCrimson => (
+            [82.0, 98.0, 164.0],
+            [22.0, 26.0, 50.0],
+            [126.0, 148.0, 216.0],
+            [196.0, 228.0, 255.0],
+        ),
     };
 
-    let orbs: [(f32, f32, f32, f32); 5] = if variant % 2 == 0 {
-        [
-            (220.0, 160.0, 190.0, 0.08),
-            (790.0, 480.0, 230.0, 0.09),
-            (540.0, 240.0, 150.0, 0.06),
-            (150.0, 520.0, 140.0, 0.07),
-            (860.0, 140.0, 160.0, 0.07),
-        ]
-    } else {
-        [
-            (310.0, 420.0, 210.0, 0.09),
-            (740.0, 180.0, 185.0, 0.08),
-            (512.0, 320.0, 260.0, 0.05),
-            (130.0, 160.0, 145.0, 0.07),
-            (900.0, 510.0, 155.0, 0.07),
-        ]
-    };
+    let dir = if variant % 2 == 0 { 1.0 } else { -1.0 };
+    let ray_ox = 512.0 + dir * 70.0;
+    let ray_oy = -110.0;
 
     for y in 0..H_USIZE {
         let fy = y as f32;
         let ty = fy / (H_USIZE as f32 - 1.0);
-        // Subtle gentle vertical + soft corner vignette
         let base_r = top[0] + (bot[0] - top[0]) * ty;
         let base_g = top[1] + (bot[1] - top[1]) * ty;
         let base_b = top[2] + (bot[2] - top[2]) * ty;
         let row_off = y * W_USIZE;
+
         for x in 0..W_USIZE {
             let fx = x as f32;
-            let dx = (fx - 512.0) / 512.0;
-            let dy = (fy - 320.0) / 320.0;
-            let vig = 1.0 - (dx * dx + dy * dy) * 0.045;
-            let mut m = 0.0f32;
-            for &(ox, oy, orad, oa) in &orbs {
-                let d2 = (fx - ox) * (fx - ox) + (fy - oy) * (fy - oy);
-                if d2 < orad * orad {
-                    let d = d2.sqrt() / orad;
-                    m += (1.0 - d * d) * oa;
-                }
-            }
-            let r = (base_r * vig * (1.0 - m) + orb_col[0] * m).clamp(0.0, 255.0) as u8;
-            let g = (base_g * vig * (1.0 - m) + orb_col[1] * m).clamp(0.0, 255.0) as u8;
-            let b = (base_b * vig * (1.0 - m) + orb_col[2] * m).clamp(0.0, 255.0) as u8;
+            let dx_v = (fx - 512.0) / 512.0;
+            let dy_v = (fy - 320.0) / 320.0;
+            let vig = 1.0 - (dx_v * dx_v + dy_v * dy_v) * 0.14;
+
+            // 3 layered sweeping sinusoidal currents matching Jelly Go stage waves
+            let w1 = ((fx * 0.0046 * dir + fy * 0.0085 + (fx * 0.0022).sin() * 1.4).sin() * 0.5 + 0.5).powf(1.8);
+            let w2 = ((fx * 0.0031 * dir - fy * 0.0062 + 2.1).cos() * 0.5 + 0.5).powf(2.2);
+            let wave_mix = (w1 * 0.22 + w2 * 0.15) * (1.0 - ty * 0.35);
+
+            let mut r = base_r * (1.0 - wave_mix) + wave_hi[0] * wave_mix;
+            let mut g = base_g * (1.0 - wave_mix) + wave_hi[1] * wave_mix;
+            let mut b = base_b * (1.0 - wave_mix) + wave_hi[2] * wave_mix;
+
+            // Fanning underwater sunbeams from top-center
+            let rdx = fx - ray_ox;
+            let rdy = fy - ray_oy;
+            let ang = rdx.atan2(rdy);
+            let ray_raw = ((ang * 14.0).cos() * 0.5 + 0.5).powf(2.6) * 0.65
+                + ((ang * 23.0 + 1.3).cos() * 0.5 + 0.5).powf(3.2) * 0.35;
+            let dist_fade = (-fy / 520.0).exp() * (1.0 - (ang.abs() / 1.45).clamp(0.0, 1.0) * 0.65);
+            let ray_amt = (ray_raw * dist_fade * 0.36).clamp(0.0, 0.38);
+
+            r = (r * vig * (1.0 - ray_amt) + ray_col[0] * ray_amt).clamp(0.0, 255.0);
+            g = (g * vig * (1.0 - ray_amt) + ray_col[1] * ray_amt).clamp(0.0, 255.0);
+            b = (b * vig * (1.0 - ray_amt) + ray_col[2] * ray_amt).clamp(0.0, 255.0);
+
             let i = (row_off + x) * 4;
-            dst[i] = r;
-            dst[i + 1] = g;
-            dst[i + 2] = b;
+            dst[i] = r as u8;
+            dst[i + 1] = g as u8;
+            dst[i + 2] = b as u8;
             dst[i + 3] = 255;
         }
     }
 }
 
-fn sample_calm_puddle_tint(bg: &[u8], cx: i32, cy: i32) -> [u8; 3] {
-    let x = cx.clamp(0, W_USIZE as i32 - 1) as usize;
-    let y = cy.clamp(0, H_USIZE as i32 - 1) as usize;
-    let i = (y * W_USIZE + x) * 4;
-    // Gently darken & cool the local backdrop so puddle grounds the jelly creature cleanly
-    [
-        (bg[i] as f32 * 0.78).max(40.0) as u8,
-        (bg[i + 1] as f32 * 0.80).max(40.0) as u8,
-        (bg[i + 2] as f32 * 0.82).max(44.0) as u8,
-    ]
+fn fill_ellipse_shadow(dst: &mut [u8], cx: f32, cy: f32, rx: f32, ry: f32, max_alpha: u8) {
+    let x0 = (cx - rx - 2.0).floor() as i32;
+    let x1 = (cx + rx + 2.0).ceil() as i32;
+    let y0 = (cy - ry - 2.0).floor() as i32;
+    let y1 = (cy + ry + 2.0).ceil() as i32;
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let nx = (x as f32 - cx) / rx.max(1.0);
+            let ny = (y as f32 - cy) / ry.max(1.0);
+            let d2 = nx * nx + ny * ny;
+            if d2 < 1.0 {
+                let falloff = (1.0 - d2).powf(1.5);
+                blend_px(dst, x, y, 8, 12, 18, ((max_alpha as f32) * falloff) as u8);
+            }
+        }
+    }
 }
 
-/// Clean solid dark charcoal/ink slime barriers matching Jelly Go walls (no monster eyes!)
+/// Clean dark charcoal-obsidian SlimeWall barriers with glossy beveled ridge
 fn bake_slime_barrier(dst: &mut [u8], w: &SlimeWall) {
     let dx = w.x2 - w.x1;
     let dy = w.y2 - w.y1;
@@ -929,12 +1255,12 @@ fn bake_slime_barrier(dst: &mut [u8], w: &SlimeWall) {
             let edge_a = ((rad + 1.2 - dist) / 1.5).clamp(0.0, 1.0);
             let u = dist / rad.max(1.0);
             let hl = ((fx - cx) * -0.5 + (fy - cy) * -0.7) / rad.max(1.0);
-            let (r, g, b) = if u > 0.80 {
-                (14.0, 18.0, 22.0)
-            } else if hl > 0.38 && u < 0.70 {
-                (64.0, 74.0, 84.0)
+            let (r, g, b) = if u > 0.78 {
+                (12.0, 16.0, 22.0)
+            } else if hl > 0.36 && u < 0.68 {
+                (72.0, 82.0, 96.0)
             } else {
-                (28.0 + (1.0 - u) * 14.0, 34.0 + (1.0 - u) * 16.0, 42.0 + (1.0 - u) * 18.0)
+                (26.0 + (1.0 - u) * 16.0, 32.0 + (1.0 - u) * 18.0, 42.0 + (1.0 - u) * 20.0)
             };
             let di = (py as usize * W_USIZE + px as usize) * 4;
             let ia = 1.0 - edge_a;
@@ -945,7 +1271,7 @@ fn bake_slime_barrier(dst: &mut [u8], w: &SlimeWall) {
     }
 }
 
-/// Luminance-preserving translucent jelly creature composer (validates 1:1 with verified sheet3.png!).
+/// Luminance-preserving translucent jelly creature composer (faceless glossy tier shells + fill level).
 fn composite_jelly_creature(
     dst: &mut [u8],
     shell: &SpriteRgba,
@@ -998,7 +1324,6 @@ fn composite_jelly_creature(
 
             let di = (dy_u * W_USIZE + dx as usize) * 4;
             if ma == 0 {
-                // Outline, eyes, white sclera, specular dots: composite directly!
                 let ia = 255 - sa;
                 dst[di] = (shell.px[si] as u32 + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
                 dst[di + 1] = (shell.px[si + 1] as u32 + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
@@ -1011,24 +1336,22 @@ fn composite_jelly_creature(
             let below = ((fy - (yc - 1.5)) / 2.2).clamp(0.0, 1.0);
             let crest = (1.0 - ((fy - yc).abs() / 2.2)).clamp(0.0, 1.0);
 
-            // Empty translucent upper dome softly tinted by owning faction hue for instant low-HP readability!
             let bg_r = dst[di] as f32;
             let bg_g = dst[di + 1] as f32;
             let bg_b = dst[di + 2] as f32;
-            let glass_r = base[0] as f32 * 0.40 + 245.0 * 0.60;
-            let glass_g = base[1] as f32 * 0.40 + 245.0 * 0.60;
-            let glass_b = base[2] as f32 * 0.40 + 245.0 * 0.60;
-            let empty_r = (bg_r * 0.34 + glass_r * 0.66) * (0.48 + 0.52 * l);
-            let empty_g = (bg_g * 0.34 + glass_g * 0.66) * (0.48 + 0.52 * l);
-            let empty_b = (bg_b * 0.34 + glass_b * 0.66) * (0.48 + 0.52 * l);
+            let glass_r = base[0] as f32 * 0.42 + 245.0 * 0.58;
+            let glass_g = base[1] as f32 * 0.42 + 245.0 * 0.58;
+            let glass_b = base[2] as f32 * 0.42 + 245.0 * 0.58;
+            let empty_r = (bg_r * 0.24 + glass_r * 0.76) * (0.48 + 0.52 * l);
+            let empty_g = (bg_g * 0.24 + glass_g * 0.76) * (0.48 + 0.52 * l);
+            let empty_b = (bg_b * 0.24 + glass_b * 0.76) * (0.48 + 0.52 * l);
 
-            // Filled jelly liquid with smooth luminance shading + bright meniscus crest
-            let fill_shade = 0.35 + 0.65 * l;
+            let fill_shade = 0.36 + 0.64 * l;
             let mut fr = (base[0] as f32 * fill_shade + shade[0] as f32 * (1.0 - l) * 0.35).min(255.0);
             let mut fg = (base[1] as f32 * fill_shade + shade[1] as f32 * (1.0 - l) * 0.35).min(255.0);
             let mut fb = (base[2] as f32 * fill_shade + shade[2] as f32 * (1.0 - l) * 0.35).min(255.0);
             if l > 0.80 {
-                let spec = ((l - 0.80) / 0.20) * 0.60;
+                let spec = ((l - 0.80) / 0.20) * 0.65;
                 fr = fr * (1.0 - spec) + hi[0] as f32 * spec;
                 fg = fg * (1.0 - spec) + hi[1] as f32 * spec;
                 fb = fb * (1.0 - spec) + hi[2] as f32 * spec;
@@ -1051,7 +1374,7 @@ fn composite_jelly_creature(
             let fin_g = sg * 255.0 * (1.0 - m_frac) + tg * m_frac;
             let fin_b = sb * 255.0 * (1.0 - m_frac) + tb * m_frac;
 
-            let a_f = (sa as f32 / 255.0) * (0.86 + 0.14 * below);
+            let a_f = (sa as f32 / 255.0) * (0.90 + 0.10 * below);
             let ia_f = 1.0 - a_f;
             dst[di] = (fin_r * a_f + bg_r * ia_f).clamp(0.0, 255.0) as u8;
             dst[di + 1] = (fin_g * a_f + bg_g * ia_f).clamp(0.0, 255.0) as u8;
@@ -1133,19 +1456,19 @@ fn composite_jelly_creature_scaled(
             let bg_r = dst[di] as f32;
             let bg_g = dst[di + 1] as f32;
             let bg_b = dst[di + 2] as f32;
-            let glass_r = base[0] as f32 * 0.40 + 245.0 * 0.60;
-            let glass_g = base[1] as f32 * 0.40 + 245.0 * 0.60;
-            let glass_b = base[2] as f32 * 0.40 + 245.0 * 0.60;
-            let empty_r = (bg_r * 0.34 + glass_r * 0.66) * (0.48 + 0.52 * l);
-            let empty_g = (bg_g * 0.34 + glass_g * 0.66) * (0.48 + 0.52 * l);
-            let empty_b = (bg_b * 0.34 + glass_b * 0.66) * (0.48 + 0.52 * l);
+            let glass_r = base[0] as f32 * 0.42 + 245.0 * 0.58;
+            let glass_g = base[1] as f32 * 0.42 + 245.0 * 0.58;
+            let glass_b = base[2] as f32 * 0.42 + 245.0 * 0.58;
+            let empty_r = (bg_r * 0.24 + glass_r * 0.76) * (0.48 + 0.52 * l);
+            let empty_g = (bg_g * 0.24 + glass_g * 0.76) * (0.48 + 0.52 * l);
+            let empty_b = (bg_b * 0.24 + glass_b * 0.76) * (0.48 + 0.52 * l);
 
-            let fill_shade = 0.35 + 0.65 * l;
+            let fill_shade = 0.36 + 0.64 * l;
             let mut fr = (base[0] as f32 * fill_shade + shade[0] as f32 * (1.0 - l) * 0.35).min(255.0);
             let mut fg = (base[1] as f32 * fill_shade + shade[1] as f32 * (1.0 - l) * 0.35).min(255.0);
             let mut fb = (base[2] as f32 * fill_shade + shade[2] as f32 * (1.0 - l) * 0.35).min(255.0);
             if l > 0.80 {
-                let spec = ((l - 0.80) / 0.20) * 0.60;
+                let spec = ((l - 0.80) / 0.20) * 0.65;
                 fr = fr * (1.0 - spec) + hi[0] as f32 * spec;
                 fg = fg * (1.0 - spec) + hi[1] as f32 * spec;
                 fb = fb * (1.0 - spec) + hi[2] as f32 * spec;
@@ -1168,7 +1491,7 @@ fn composite_jelly_creature_scaled(
             let fin_g = sg * 255.0 * (1.0 - m_frac) + tg * m_frac;
             let fin_b = sb * 255.0 * (1.0 - m_frac) + tb * m_frac;
 
-            let a_f = (sa as f32 / 255.0) * (0.86 + 0.14 * below);
+            let a_f = (sa as f32 / 255.0) * (0.90 + 0.10 * below);
             let ia_f = 1.0 - a_f;
             dst[di] = (fin_r * a_f + bg_r * ia_f).clamp(0.0, 255.0) as u8;
             dst[di + 1] = (fin_g * a_f + bg_g * ia_f).clamp(0.0, 255.0) as u8;
@@ -1181,7 +1504,6 @@ fn composite_jelly_creature_scaled(
 fn draw_hat(dst: &mut [u8], cx: f32, top_y: f32, s: f32, hat_id: u8) {
     match hat_id {
         1 => {
-            // Crisp Royal 3-Point Gold Crown with dark outline
             let bw = 13.0 * s;
             for py in 0..(13.0 * s) as i32 {
                 let pf = py as f32 / (12.0 * s).max(1.0);
@@ -1208,7 +1530,6 @@ fn draw_hat(dst: &mut [u8], cx: f32, top_y: f32, s: f32, hat_id: u8) {
             }
         }
         2 => {
-            // Wizard Cone
             for row in 0..16 {
                 let p = row as f32 / 15.0;
                 let y = top_y - (row as f32) * s;
@@ -1218,22 +1539,18 @@ fn draw_hat(dst: &mut [u8], cx: f32, top_y: f32, s: f32, hat_id: u8) {
             fill_rect_blend(dst, (cx - 17.0 * s) as i32, (top_y - 2.0 * s) as i32, (34.0 * s) as i32, (4.0 * s) as i32, [48, 54, 150, 255]);
         }
         3 => {
-            // Golden Halo
             stroke_circle_aa(dst, cx, top_y - 7.0 * s, 12.0 * s, 2.5, [255, 232, 102, 240]);
         }
         4 => {
-            // Top Hat
             fill_rect_blend(dst, (cx - 15.0 * s) as i32, (top_y - 2.0 * s) as i32, (30.0 * s) as i32, (3.0 * s) as i32, [30, 34, 42, 255]);
             fill_rect_blend(dst, (cx - 10.0 * s) as i32, (top_y - 14.0 * s) as i32, (20.0 * s) as i32, (12.0 * s) as i32, [34, 38, 48, 255]);
             fill_rect_blend(dst, (cx - 10.0 * s) as i32, (top_y - 4.0 * s) as i32, (20.0 * s) as i32, (2.0 * s) as i32, [215, 52, 62, 255]);
         }
         5 => {
-            // Cozy Red Beanie
             fill_circle_aa(dst, cx, top_y - 1.0 * s, 12.0 * s, [224, 58, 68, 250]);
             fill_circle_aa(dst, cx, top_y - 13.0 * s, 4.0 * s, [255, 255, 255, 255]);
         }
         6..=10 => {
-            // Viking / Leaf / Bow / Party / Headphones variants
             let cols = [
                 [245, 190, 50],
                 [88, 215, 110],
@@ -1247,38 +1564,39 @@ fn draw_hat(dst: &mut [u8], cx: f32, top_y: f32, s: f32, hat_id: u8) {
             fill_circle_aa(dst, cx, top_y - 7.0 * s, 4.0 * s, [255, 255, 255, 245]);
         }
         _ => {
-            // High-tier Champion Star Crest
             fill_circle_aa(dst, cx, top_y - 6.0 * s, 7.5 * s, [255, 216, 62, 255]);
             stroke_circle_aa(dst, cx, top_y - 6.0 * s, 7.5 * s, 1.5, [28, 36, 44, 225]);
         }
     }
 }
 
-/// Renders a miniature calm thumbnail of any level (1..=75) for Level Select cards!
+/// Renders a vivid wavy thumbnail of any level (1..=75) for Level Select cards!
 pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
     let idx = ((level_num.clamp(1, 75)) - 1) as usize;
     let lvl = &CAMPAIGN_LEVELS[idx];
     let theme = VatTheme::from_u32(lvl.chapter as u32);
-    let (top, bot) = match theme {
-        VatTheme::EasyEmerald => ([226.0, 245.0, 230.0], [186.0, 224.0, 195.0]),
-        VatTheme::EasyAqua => ([222.0, 241.0, 248.0], [178.0, 216.0, 232.0]),
-        VatTheme::MidDeepSea => ([234.0, 228.0, 246.0], [198.0, 189.0, 224.0]),
-        VatTheme::HardViolet => ([250.0, 236.0, 220.0], [228.0, 198.0, 168.0]),
-        VatTheme::HardCrimson => ([214.0, 224.0, 234.0], [172.0, 188.0, 204.0]),
+    let (top, bot, wave_hi) = match theme {
+        VatTheme::EasyEmerald => ([134.0, 178.0, 74.0], [24.0, 76.0, 56.0], [188.0, 224.0, 96.0]),
+        VatTheme::EasyAqua => ([74.0, 174.0, 208.0], [20.0, 62.0, 102.0], [122.0, 218.0, 240.0]),
+        VatTheme::MidDeepSea => ([144.0, 78.0, 124.0], [48.0, 24.0, 68.0], [188.0, 112.0, 152.0]),
+        VatTheme::HardViolet => ([182.0, 122.0, 64.0], [46.0, 48.0, 62.0], [224.0, 162.0, 92.0]),
+        VatTheme::HardCrimson => ([82.0, 98.0, 164.0], [22.0, 26.0, 50.0], [126.0, 148.0, 216.0]),
     };
 
     let wu = w as usize;
     let hu = h as usize;
     for y in 0..hu {
         let ty = y as f32 / (hu.max(1) as f32 - 1.0);
-        let r = (top[0] + (bot[0] - top[0]) * ty) as u8;
-        let g = (top[1] + (bot[1] - top[1]) * ty) as u8;
-        let b = (top[2] + (bot[2] - top[2]) * ty) as u8;
+        let br = top[0] + (bot[0] - top[0]) * ty;
+        let bg = top[1] + (bot[1] - top[1]) * ty;
+        let bb = top[2] + (bot[2] - top[2]) * ty;
         for x in 0..wu {
+            let tx = x as f32 / (wu.max(1) as f32 - 1.0);
+            let wv = ((tx * 4.5 + ty * 5.2).sin() * 0.5 + 0.5).powf(2.0) * 0.22;
             let i = (y * wu + x) * 4;
-            out_rgba[i] = r;
-            out_rgba[i + 1] = g;
-            out_rgba[i + 2] = b;
+            out_rgba[i] = (br * (1.0 - wv) + wave_hi[0] * wv) as u8;
+            out_rgba[i + 1] = (bg * (1.0 - wv) + wave_hi[1] * wv) as u8;
+            out_rgba[i + 2] = (bb * (1.0 - wv) + wave_hi[2] * wv) as u8;
             out_rgba[i + 3] = 255;
         }
     }
@@ -1286,7 +1604,6 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
     let sx = w as f32 / CANVAS_W as f32;
     let sy = h as f32 / CANVAS_H as f32;
 
-    // Tiny walls
     for wl in lvl.walls {
         let x1 = wl.x1 * sx;
         let y1 = wl.y1 * sy;
@@ -1303,31 +1620,30 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
                     let yy = py + dy;
                     if xx >= 0 && yy >= 0 && xx < w as i32 && yy < h as i32 {
                         let i = (yy as usize * wu + xx as usize) * 4;
-                        out_rgba[i] = 28;
-                        out_rgba[i + 1] = 34;
-                        out_rgba[i + 2] = 42;
+                        out_rgba[i] = 20;
+                        out_rgba[i + 1] = 24;
+                        out_rgba[i + 2] = 32;
                     }
                 }
             }
         }
     }
 
-    // Tiny building jelly dots
     for b in lvl.buildings {
         let cx = b.x * sx;
         let cy = b.y * sy;
         let fac = Faction::from_level(b.faction);
-        let col = fac.palette().0;
-        let r = if b.kind == slime_core::levels::LevelKind::Boss { 6.2 } else { 4.0 };
+        let col = fac.palette().1;
+        let r = if b.kind == slime_core::levels::LevelKind::Boss { 6.5 } else { 4.3 };
         for py in ((cy - r - 1.0) as i32).max(0)..=((cy + r + 1.0) as i32).min(h as i32 - 1) {
             for px in ((cx - r - 1.0) as i32).max(0)..=((cx + r + 1.0) as i32).min(w as i32 - 1) {
                 let d = ((px as f32 - cx).powi(2) + (py as f32 - cy).powi(2)).sqrt();
                 if d <= r + 1.0 {
                     let i = (py as usize * wu + px as usize) * 4;
                     if d > r - 0.8 {
-                        out_rgba[i] = 24;
-                        out_rgba[i + 1] = 32;
-                        out_rgba[i + 2] = 40;
+                        out_rgba[i] = 18;
+                        out_rgba[i + 1] = 24;
+                        out_rgba[i + 2] = 32;
                     } else {
                         out_rgba[i] = col[0];
                         out_rgba[i + 1] = col[1];
@@ -1402,6 +1718,39 @@ fn blit_sprite_alpha(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, alpha: 
     }
 }
 
+fn blit_sprite_scaled_alpha(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, sw: i32, sh: i32, alpha: u8) {
+    if sw <= 0 || sh <= 0 {
+        return;
+    }
+    let amul = alpha as u32;
+    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
+    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
+    for ty in 0..sh {
+        let dy = oy + ty;
+        if dy < 0 || dy >= H_USIZE as i32 {
+            continue;
+        }
+        let v = ty as f32 * sy_r;
+        let dy_u = dy as usize;
+        for tx in 0..sw {
+            let dx = ox + tx;
+            if dx < 0 || dx >= W_USIZE as i32 {
+                continue;
+            }
+            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let a = (p[3] * amul) >> 8;
+            if a == 0 {
+                continue;
+            }
+            let ia = 255 - a;
+            let di = (dy_u * W_USIZE + dx as usize) * 4;
+            dst[di] = (((p[0] * amul) >> 8) + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 1] = (((p[1] * amul) >> 8) + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di + 2] = (((p[2] * amul) >> 8) + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+        }
+    }
+}
+
 #[inline]
 fn sample_bilinear_pm(spr: &SpriteRgba, u: f32, v: f32) -> [u32; 4] {
     let fx = u.clamp(0.0, (spr.w - 1) as f32);
@@ -1462,58 +1811,12 @@ fn blit_sprite_scaled_raw(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32, sw
     }
 }
 
-fn blit_sprite_scaled_tinted_alpha(
-    dst: &mut [u8],
-    spr: &SpriteRgba,
-    ox: i32,
-    oy: i32,
-    sw: i32,
-    sh: i32,
-    tint: [u8; 3],
-    opacity: u8,
-) {
-    if sw <= 0 || sh <= 0 {
-        return;
-    }
-    let om = opacity as u32;
-    let sx_r = (spr.w as f32 - 1.0) / (sw.max(1) as f32);
-    let sy_r = (spr.h as f32 - 1.0) / (sh.max(1) as f32);
-    for ty in 0..sh {
-        let dy = oy + ty;
-        if dy < 0 || dy >= H_USIZE as i32 {
-            continue;
-        }
-        let v = ty as f32 * sy_r;
-        let dy_u = dy as usize;
-        for tx in 0..sw {
-            let dx = ox + tx;
-            if dx < 0 || dx >= W_USIZE as i32 {
-                continue;
-            }
-            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
-            let a = (p[3] * om) >> 8;
-            if a == 0 {
-                continue;
-            }
-            let lum = (77 * p[0] + 150 * p[1] + 29 * p[2]) >> 8;
-            let sr = ((lum * tint[0] as u32) >> 8).min(a);
-            let sg = ((lum * tint[1] as u32) >> 8).min(a);
-            let sb = ((lum * tint[2] as u32) >> 8).min(a);
-            let ia = 255 - a;
-            let di = (dy_u * W_USIZE + dx as usize) * 4;
-            dst[di] = (((sr * om) >> 8) + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 1] = (((sg * om) >> 8) + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 2] = (((sb * om) >> 8) + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
-        }
-    }
-}
-
 fn make_slime_stamp(sz: usize, fac: Faction) -> SpriteRgba {
     let (base, hi, shade) = fac.palette();
     let mut px = vec![0u8; sz * sz * 4];
     let mut spans = Vec::with_capacity(sz);
     let c = (sz as f32 - 1.0) * 0.5;
-    let r = c - 1.0;
+    let r = c - 1.5;
 
     for y in 0..sz {
         let mut x0 = sz as u16;
@@ -1523,26 +1826,30 @@ fn make_slime_stamp(sz: usize, fac: Faction) -> SpriteRgba {
             let dy = y as f32 - c;
             let dist = (dx * dx + dy * dy).sqrt();
             let u = dist / r;
-            if u > 1.05 {
+            if u > 1.06 {
                 continue;
             }
-            let a = ((1.05 - u) * 5.0).clamp(0.0, 1.0);
-            let (cr, cg, cb) = if u > 0.78 {
-                (shade[0] as f32 * 0.45, shade[1] as f32 * 0.45, shade[2] as f32 * 0.45)
+            let a = ((1.06 - u) * 7.5).clamp(0.0, 1.0);
+            let (cr, cg, cb) = if u > 0.84 {
+                // Crisp dark gelatinous rim outline
+                (shade[0] as f32 * 0.38, shade[1] as f32 * 0.38, shade[2] as f32 * 0.38)
             } else {
-                let dspec = ((dx + r * 0.30).powi(2) + (dy + r * 0.30).powi(2)).sqrt() / (r * 0.35);
-                if dspec < 0.75 {
-                    let s = 1.0 - dspec;
+                let dspec = ((dx + r * 0.32).powi(2) + (dy + r * 0.32).powi(2)).sqrt() / (r * 0.38);
+                let d_sub = ((dx - r * 0.25).powi(2) + (dy - r * 0.28).powi(2)).sqrt() / (r * 0.65);
+                let rim_glow = (u - 0.55).max(0.0) / 0.30;
+                if dspec < 0.78 {
+                    let s = (1.0 - dspec).powf(1.2) * 0.85;
                     (
                         hi[0] as f32 * (1.0 - s) + 255.0 * s,
                         hi[1] as f32 * (1.0 - s) + 255.0 * s,
                         hi[2] as f32 * (1.0 - s) + 255.0 * s,
                     )
                 } else {
+                    let g = (1.0 - d_sub.min(1.0)) * 0.16 + rim_glow * 0.18;
                     (
-                        base[0] as f32 * (1.0 - u * 0.25) + hi[0] as f32 * (1.0 - u) * 0.35,
-                        base[1] as f32 * (1.0 - u * 0.25) + hi[1] as f32 * (1.0 - u) * 0.35,
-                        base[2] as f32 * (1.0 - u * 0.25) + hi[2] as f32 * (1.0 - u) * 0.35,
+                        (base[0] as f32 * (1.0 - g) + hi[0] as f32 * g).min(255.0),
+                        (base[1] as f32 * (1.0 - g) + hi[1] as f32 * g).min(255.0),
+                        (base[2] as f32 * (1.0 - g) + hi[2] as f32 * g).min(255.0),
                     )
                 }
             };
@@ -1619,8 +1926,8 @@ fn make_bubble_stamp(sz: usize, rgb: [u8; 3]) -> SpriteRgba {
             if u > 1.0 {
                 continue;
             }
-            let rim = (u * u) * 0.65 + 0.25;
-            let edge = ((1.0 - u) * 4.0).clamp(0.0, 1.0);
+            let rim = (u * u) * 0.72 + 0.18;
+            let edge = ((1.0 - u) * 4.5).clamp(0.0, 1.0);
             let glint = ((dx + r * 0.35).powi(2) + (dy + r * 0.35).powi(2)).sqrt() < r * 0.28;
             let a = (rim * edge).clamp(0.0, 1.0);
             let (cr, cg, cb) = if glint {

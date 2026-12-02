@@ -42,6 +42,12 @@ fn run_showcase(out_dir: PathBuf) {
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         sim.load_campaign_level(14);
+        // Launch a real blue & green wave routing cleanly around the walls
+        if let Some(blue_i) = sim.generators.iter().position(|g| g.faction == Faction::Blue) {
+            if let Some(neu_i) = sim.generators.iter().position(|g| g.faction == Faction::Neutral) {
+                sim.send_units(blue_i, neu_i, 0.5);
+            }
+        }
         for _ in 0..24 {
             sim.step(0.05);
         }

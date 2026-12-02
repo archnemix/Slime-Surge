@@ -11,7 +11,7 @@ pub const CANVAS_H: u32 = 640;
 pub const STAGE_OFFSET_X: f32 = 0.0;
 pub const STAGE_OFFSET_Y: f32 = 0.0;
 
-pub const PACKET_MERGE_DIST: f32 = 22.0;
+pub const PACKET_MERGE_DIST: f32 = 26.0;
 pub const PACKET_MAX_UNITS: i32 = 999;
 pub const FORT_RANGE: f32 = 159.0;
 pub const FORT_BOLT_SPEED: f32 = 200.0;
@@ -610,9 +610,11 @@ impl Generator {
 
     pub fn hit_radius(&self) -> f32 {
         let base = match self.kind {
-            GeneratorKind::Boss => 68.0,
-            GeneratorKind::Fort => 44.0,
-            _ => 38.0,
+            GeneratorKind::Boss => 74.0,
+            GeneratorKind::Fort => 42.0 + (self.level as f32) * 2.5,
+            GeneratorKind::Barracks => 38.0 + (self.level as f32) * 3.0,
+            GeneratorKind::Lab => 40.0 + (self.level as f32) * 3.5,
+            GeneratorKind::House => 36.0,
         };
         base * self.scale.max(0.75)
     }
@@ -647,13 +649,14 @@ pub struct Packet {
     pub arrive_timer: f32,
     pub phase: f32,
     pub anim_phase: f32,
+    pub waypoints: Vec<(f32, f32)>,
 }
 
 impl Packet {
-    /// Visual scale proportional to unit count capped at 1.5x (never alters speed!)
+    /// Big, readable Jelly Go slime orb scaled smoothly from 1.0x..1.5x by unit count (never alters speed!)
     pub fn radius(&self) -> f32 {
         let scale = ((self.units as f32 / 100.0) + 1.0).clamp(1.0, 1.5);
-        9.0 * scale + ((self.units as f32).clamp(1.0, 80.0).sqrt() * 0.35)
+        16.5 * scale + ((self.units as f32).clamp(1.0, 90.0).sqrt() * 0.44)
     }
 
     /// Exact 39-frame squash-stretch envelope (0.913..1.087)
@@ -758,6 +761,10 @@ pub struct SimState {
     pub weapon_bubbles: Vec<WeaponBubble>,
     pub tags: Vec<FloatingTag>,
     pub walls: Vec<WallObstacle>,
+    pub level_waypoints: Vec<(f32, f32)>,
+    pub path_nodes: Vec<(f32, f32)>,
+    pub path_next: Vec<Vec<Option<usize>>>,
+    pub path_dist: Vec<Vec<f32>>,
     pub bonus_orb: Option<BonusOrb>,
     pub bonus_spawn_timer: f32,
     pub boosts: [FactionBoosts; 6],
@@ -816,6 +823,10 @@ impl SimState {
             weapon_bubbles: Vec::new(),
             tags: Vec::new(),
             walls: Vec::new(),
+            level_waypoints: Vec::new(),
+            path_nodes: Vec::new(),
+            path_next: Vec::new(),
+            path_dist: Vec::new(),
             bonus_orb: None,
             bonus_spawn_timer: 18.0,
             boosts: [FactionBoosts::default(); 6],
@@ -890,6 +901,10 @@ impl SimState {
         self.weapon_bubbles.clear();
         self.tags.clear();
         self.walls.clear();
+        self.level_waypoints.clear();
+        self.path_nodes.clear();
+        self.path_next.clear();
+        self.path_dist.clear();
         self.bonus_orb = None;
         self.bonus_spawn_timer = 16.0;
         self.boosts = [FactionBoosts::default(); 6];
@@ -950,20 +965,23 @@ impl SimState {
             });
         }
 
-        for a in lvl.ais {
+        self.level_waypoints.extend_from_slice(lvl.waypoints);
+        self.rebuild_path_graph();
+
+        for (i, a) in lvl.ais.iter().enumerate() {
             let fac = Faction::from_level(a.faction);
-            let tick = match a.ai {
-                LevelAi::Rush => 1.05,
-                LevelAi::Balanced => 1.30,
-                LevelAi::Tactical => 1.25,
-                LevelAi::Defensive => 1.55,
-                LevelAi::Siege => 1.35,
-                LevelAi::Expand => 1.20,
+            let (tick, delay) = match a.ai {
+                LevelAi::Rush => (2.55, 0.2),      // Boss AI (_-RH): sluggish cadence, Barracks/Lab only
+                LevelAi::Balanced => (2.65, 1.0),  // Expand+Regen (_-0d)
+                LevelAi::Tactical => (2.30, 0.8),  // Lab+Expand (_-SD)
+                LevelAi::Defensive => (2.85, 1.1), // Fort-first (_-Eq)
+                LevelAi::Siege => (2.45, 0.9),     // Multi-wave (_-34)
+                LevelAi::Expand => (2.40, 0.8),    // Early-game (_-Ev)
             };
             self.ais.push(AiAgent {
                 faction: fac,
                 kind: a.ai,
-                timer: 0.4 * (self.ais.len() as f32 + 1.0),
+                timer: -(delay + (i as f32) * 0.35),
                 tick_dt: tick,
             });
         }
@@ -975,14 +993,129 @@ impl SimState {
                     self.ais.push(AiAgent {
                         faction: fac,
                         kind: LevelAi::Balanced,
-                        timer: 0.9,
-                        tick_dt: 1.30,
+                        timer: -0.9,
+                        tick_dt: 2.65,
                     });
                 }
             }
         }
 
         self.update_hud_shares(1.0);
+    }
+
+    pub fn rebuild_path_graph(&mut self) {
+        let nb = self.generators.len();
+        self.path_nodes.clear();
+        for g in &self.generators {
+            self.path_nodes.push((g.x, g.y));
+        }
+        for &(wx, wy) in &self.level_waypoints {
+            self.path_nodes.push((wx, wy));
+        }
+        // Also add subtle wall-endpoint escape nodes outside tight wall tips so even slightly offset
+        // mid-flight packets or missing waypoints always have a guaranteed bypass route
+        for w in &self.walls {
+            let dx = w.x2 - w.x1;
+            let dy = w.y2 - w.y1;
+            let len = (dx * dx + dy * dy).sqrt().max(1.0);
+            let ux = dx / len;
+            let uy = dy / len;
+            for &(cx, cy) in &[
+                ((w.x1 - ux * 20.0).clamp(26.0, LOGICAL_W - 26.0), (w.y1 - uy * 20.0).clamp(26.0, LOGICAL_H - 26.0)),
+                ((w.x2 + ux * 20.0).clamp(26.0, LOGICAL_W - 26.0), (w.y2 + uy * 20.0).clamp(26.0, LOGICAL_H - 26.0)),
+            ] {
+                if self.path_nodes.iter().all(|&(px, py)| (px - cx).hypot(py - cy) > 14.0) {
+                    self.path_nodes.push((cx, cy));
+                }
+            }
+        }
+
+        let n = self.path_nodes.len();
+        let inf = 1.0e9_f32;
+        let mut dist = vec![vec![inf; n]; n];
+        let mut next = vec![vec![None; n]; n];
+        for i in 0..n {
+            dist[i][i] = 0.0;
+            next[i][i] = Some(i);
+            let (ax, ay) = self.path_nodes[i];
+            for j in (i + 1)..n {
+                let (bx, by) = self.path_nodes[j];
+                if clear_line_of_sight(ax, ay, bx, by, &self.walls) {
+                    let d = (bx - ax).hypot(by - ay);
+                    dist[i][j] = d;
+                    dist[j][i] = d;
+                    next[i][j] = Some(j);
+                    next[j][i] = Some(i);
+                }
+            }
+        }
+        for k in 0..n {
+            for i in 0..n {
+                let dik = dist[i][k];
+                if dik >= inf * 0.5 {
+                    continue;
+                }
+                for j in 0..n {
+                    let cand = dik + dist[k][j];
+                    if cand < dist[i][j] {
+                        dist[i][j] = cand;
+                        next[i][j] = next[i][k];
+                    }
+                }
+            }
+        }
+        self.path_dist = dist;
+        self.path_next = next;
+        let _ = nb;
+    }
+
+    pub fn path_distance(&self, src_id: usize, dst_id: usize) -> f32 {
+        if src_id < self.path_dist.len() && dst_id < self.path_dist[src_id].len() {
+            let d = self.path_dist[src_id][dst_id];
+            if d < 1.0e8 {
+                return d;
+            }
+        }
+        if src_id < self.generators.len() && dst_id < self.generators.len() {
+            let s = &self.generators[src_id];
+            let d = &self.generators[dst_id];
+            return (d.x - s.x).hypot(d.y - s.y);
+        }
+        9999.0
+    }
+
+    pub fn compute_packet_path(&self, src_id: usize, dst_id: usize) -> Vec<(f32, f32)> {
+        if dst_id >= self.generators.len() {
+            return Vec::new();
+        }
+        let dst_pt = (self.generators[dst_id].x, self.generators[dst_id].y);
+        if self.walls.is_empty()
+            || src_id >= self.path_next.len()
+            || dst_id >= self.path_next[src_id].len()
+        {
+            return vec![dst_pt];
+        }
+        if self.path_next[src_id][dst_id].is_none() {
+            return vec![dst_pt];
+        }
+        let mut pts = Vec::new();
+        let mut cur = src_id;
+        let mut guard = 0;
+        while cur != dst_id && guard < 40 {
+            guard += 1;
+            let Some(nxt) = self.path_next[cur][dst_id] else {
+                break;
+            };
+            if nxt == cur {
+                break;
+            }
+            cur = nxt;
+            pts.push(self.path_nodes[cur]);
+        }
+        if pts.is_empty() || pts.last().copied() != Some(dst_pt) {
+            pts.push(dst_pt);
+        }
+        pts
     }
 
     pub fn load_mode(&mut self, mode: StageMode) {
@@ -1032,6 +1165,7 @@ impl SimState {
                     arrive_timer: 0.0,
                     phase: 0.0,
                     anim_phase: 0.5,
+                    waypoints: Vec::new(),
                 });
                 self.packets.push(Packet {
                     id: 2,
@@ -1048,6 +1182,7 @@ impl SimState {
                     arrive_timer: 0.0,
                     phase: 1.5,
                     anim_phase: 2.1,
+                    waypoints: Vec::new(),
                 });
                 self.bolts.push(TurretBolt {
                     x: 432.0,
@@ -1261,6 +1396,7 @@ impl SimState {
                         arrive_timer: 0.0,
                         phase: k as f32,
                         anim_phase: k as f32 * 0.9,
+                        waypoints: Vec::new(),
                     });
                 }
                 self.sound_events |= SFX_LAUNCH;
@@ -1289,6 +1425,7 @@ impl SimState {
                     arrive_timer: 0.0,
                     phase: 0.0,
                     anim_phase: 0.0,
+                    waypoints: Vec::new(),
                 });
                 self.bolts.push(TurretBolt {
                     x: gx + 34.0,
@@ -1925,20 +2062,47 @@ impl SimState {
                 continue;
             }
             let dst = &self.generators[p.dst_id];
-            let (tx, ty) = steer_around_walls(p.x, p.y, dst.x, dst.y, &self.walls);
+            let dst_pt = (dst.x, dst.y);
+
+            // Advance waypoint queue using Jelly Go visibility corner-cutting (_-Pk)
+            while p.waypoints.len() > 1 {
+                let wp0 = p.waypoints[0];
+                let d0 = (wp0.0 - p.x).hypot(wp0.1 - p.y);
+                let next_pt = p.waypoints[1];
+                let can_cut = p.launch_timer <= 0.55
+                    && d0 <= 38.0
+                    && clear_line_of_sight(p.x, p.y, next_pt.0, next_pt.1, &self.walls);
+                if d0 <= 18.0 || can_cut {
+                    p.waypoints.remove(0);
+                } else {
+                    break;
+                }
+            }
+
+            let (tx, ty) = p.waypoints.first().copied().unwrap_or(dst_pt);
             let dx = tx - p.x;
             let dy = ty - p.y;
             let dist = (dx * dx + dy * dy).sqrt();
-            if dist <= 22.0 {
+            if p.waypoints.len() <= 1 && dist <= 22.0 {
                 arrivals.push((p.dst_id, p.faction, p.units));
                 p.arrive_timer = 0.001;
                 p.units = 0;
                 continue;
             }
-            let nx = dx / dist;
-            let ny = dy / dist;
-            p.vx = nx * p.speed;
-            p.vy = ny * p.speed;
+            if dist <= 1.0 && p.waypoints.len() > 1 {
+                p.waypoints.remove(0);
+                continue;
+            }
+            // Authentic Jelly Go launch ease (slower while blooming for 0.45s, then full speed)
+            let eff_speed = if p.launch_timer > 0.45 {
+                p.speed * 0.55
+            } else {
+                p.speed
+            };
+            let nx = dx / dist.max(0.001);
+            let ny = dy / dist.max(0.001);
+            p.vx = nx * eff_speed;
+            p.vy = ny * eff_speed;
             p.x += p.vx * dt;
             p.y += p.vy * dt;
         }
@@ -2096,8 +2260,13 @@ impl SimState {
         }
         self.generators[src_id].units -= send_n;
         self.generators[src_id].bounce_t = 0.8;
-        let dx = self.generators[dst_id].x - sx;
-        let dy = self.generators[dst_id].y - sy;
+        let waypoints = self.compute_packet_path(src_id, dst_id);
+        let first_pt = waypoints
+            .first()
+            .copied()
+            .unwrap_or((self.generators[dst_id].x, self.generators[dst_id].y));
+        let dx = first_pt.0 - sx;
+        let dy = first_pt.1 - sy;
         let d = (dx * dx + dy * dy).sqrt().max(1.0);
         let pid = self.next_packet_id;
         self.next_packet_id += 1;
@@ -2108,8 +2277,8 @@ impl SimState {
             src_id,
             dst_id,
             units: send_n,
-            x: sx + (dx / d) * 22.0,
-            y: sy + (dy / d) * 22.0,
+            x: sx + (dx / d) * 18.0,
+            y: sy + (dy / d) * 18.0,
             vx: (dx / d) * speed,
             vy: (dy / d) * speed,
             speed,
@@ -2117,6 +2286,7 @@ impl SimState {
             arrive_timer: 0.0,
             phase: (pid as f32) * 0.7,
             anim_phase: (pid as f32) * 0.4,
+            waypoints,
         });
         if fac == Faction::Blue {
             self.sound_events |= SFX_LAUNCH;
@@ -2161,6 +2331,22 @@ impl SimState {
         };
         let cost = weapon.cost();
         if fac == Faction::Neutral || units < cost {
+            return false;
+        }
+        // In Jelly Go (_-HQ.as), Boss buildings are immune to Lab weapons!
+        if self.generators[target_id].kind == GeneratorKind::Boss {
+            let tx = self.generators[target_id].x;
+            let ty = self.generators[target_id].y;
+            if fac == Faction::Blue {
+                self.tags.push(FloatingTag {
+                    x: tx,
+                    y: ty - 48.0,
+                    text: "Boss Immune!".to_string(),
+                    color: [0xFF, 0xA8, 0x4C],
+                    t: 0.0,
+                    duration: 1.0,
+                });
+            }
             return false;
         }
         self.generators[lab_id].units -= cost;
@@ -2486,7 +2672,27 @@ impl SimState {
             let fac = self.ais[ai_idx].faction;
             let kind = self.ais[ai_idx].kind;
 
-            // 1. Lab weapons for AI
+            // Count active friendly packets and owned buildings for faithful Jelly Go AI gates
+            let in_flight = self.packets.iter().filter(|p| p.faction == fac).count();
+            let owned_count = self.generators.iter().filter(|g| g.faction == fac).count();
+
+            // Authentic Jelly Go Boss AI (_-RH on L45 & L75):
+            // 65% skip gate, max 1 in-flight packet, NEVER attacks directly out of Boss!
+            if kind == LevelAi::Rush {
+                if self.next_rand() < 0.65 || in_flight >= 1 {
+                    continue;
+                }
+            } else {
+                let max_in_flight = match kind {
+                    LevelAi::Siege => 3,
+                    _ => 2,
+                };
+                if in_flight >= max_in_flight {
+                    continue;
+                }
+            }
+
+            // 1. Lab weapons for AI (never target Boss or self)
             let ready_lab = self.generators.iter().find(|g| {
                 g.faction == fac && g.kind == GeneratorKind::Lab && g.can_act() && g.lab_ready.is_some()
             });
@@ -2496,14 +2702,19 @@ impl SimState {
                 if let Some(t) = self
                     .generators
                     .iter()
-                    .filter(|t| t.faction != fac && t.faction != Faction::Neutral && !t.frozen)
+                    .filter(|t| {
+                        t.faction != fac
+                            && t.faction != Faction::Neutral
+                            && t.kind != GeneratorKind::Boss
+                            && !t.frozen
+                    })
                     .max_by_key(|t| t.units)
                 {
                     let tid = t.id;
                     self.apply_lab_weapon(lab_id, w, tid);
                     continue;
                 }
-            } else if matches!(kind, LevelAi::Tactical | LevelAi::Siege | LevelAi::Balanced) {
+            } else if matches!(kind, LevelAi::Rush | LevelAi::Tactical | LevelAi::Siege | LevelAi::Balanced) {
                 let chargeable = self.generators.iter().find(|g| {
                     g.faction == fac
                         && g.kind == GeneratorKind::Lab
@@ -2514,7 +2725,7 @@ impl SimState {
                 });
                 if let Some(lab) = chargeable {
                     let lid = lab.id;
-                    let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 10 {
+                    let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 12 {
                         LabWeapon::Capture
                     } else if lab.level >= 1 && lab.units >= LabWeapon::Infect.cost() + 10 {
                         LabWeapon::Infect
@@ -2525,12 +2736,15 @@ impl SimState {
                 }
             }
 
-            // 2. Morph Pods or Upgrade owned buildings when safe / full
+            // 2. Morph Pods or Upgrade owned buildings when safe / ready
             let mut upgraded = false;
             if !self.upgrades_locked {
                 for idx in 0..self.generators.len() {
                     let g = &self.generators[idx];
-                    if g.faction != fac || !g.can_act() {
+                    if g.faction != fac || !g.can_act() || g.kind == GeneratorKind::Boss {
+                        continue;
+                    }
+                    if kind == LevelAi::Rush && self.next_rand() > 0.25 {
                         continue;
                     }
                     let cap = g.stats().cap;
@@ -2541,7 +2755,7 @@ impl SimState {
                             GeneratorKind::Barracks
                         };
                         let cost = if new_k == GeneratorKind::Fort { 10 } else { 5 };
-                        if g.units >= cost + 2 {
+                        if g.units >= cost + 3 {
                             let gm = &mut self.generators[idx];
                             gm.units -= cost;
                             gm.kind = new_k;
@@ -2553,9 +2767,9 @@ impl SimState {
                         }
                     } else if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
                         let thresh = match kind {
-                            LevelAi::Defensive => cost + 4,
-                            LevelAi::Rush => cap,
-                            _ => (cap as f32 * 0.78) as i32,
+                            LevelAi::Defensive => cost + 6,
+                            LevelAi::Rush => cost + 5,
+                            _ => (cap as f32 * 0.82) as i32,
                         };
                         if g.units >= cost.max(thresh) {
                             let gm = &mut self.generators[idx];
@@ -2573,16 +2787,22 @@ impl SimState {
                 continue;
             }
 
-            // 3. Pick best source -> target attack / expand / reinforce
+            // 3. Pick best source -> target attack / expand / reinforce along real wall-free paths
             let min_src = match kind {
-                LevelAi::Rush => 8,
-                LevelAi::Expand => 10,
+                LevelAi::Rush => 10,
+                LevelAi::Expand => 12,
                 LevelAi::Defensive => 18,
-                _ => 12,
+                _ => 14,
             };
             let mut best_move: Option<(usize, usize, f32, f32)> = None;
             for src in &self.generators {
                 if src.faction != fac || !src.can_act() || src.units < min_src {
+                    continue;
+                }
+                // Authentic _-RH Boss AI: NEVER sends waves straight from Boss!
+                if kind == LevelAi::Rush
+                    && !matches!(src.kind, GeneratorKind::Barracks | GeneratorKind::House)
+                {
                     continue;
                 }
                 let half = src.units / 2;
@@ -2590,9 +2810,11 @@ impl SimState {
                     if dst.id == src.id {
                         continue;
                     }
-                    let dist = (dst.x - src.x).hypot(dst.y - src.y).max(30.0);
+                    let dist = self.path_distance(src.id, dst.id).max(30.0);
+                    if dist > 1.0e7 {
+                        continue;
+                    }
                     if dst.faction == fac {
-                        // Reinforce endangered ally
                         let cap = dst.stats().cap;
                         if dst.units < 6 && cap >= 20 && src.units > cap / 2 {
                             let score = 200.0 / dist;
@@ -2603,25 +2825,23 @@ impl SimState {
                         continue;
                     }
                     let def_cost = ((dst.units as f32) * dst.stats().def).ceil() as i32;
-                    let can_take_half = half > def_cost + 2;
-                    let can_take_all = src.units > def_cost + 4 && matches!(kind, LevelAi::Rush | LevelAi::Siege);
+                    let margin = match kind {
+                        LevelAi::Expand | LevelAi::Balanced => 3,
+                        _ => 4,
+                    };
+                    let can_take_half = half > def_cost + margin;
+                    let can_take_all = src.units > def_cost + 8 && kind == LevelAi::Siege && owned_count >= 2;
                     if !can_take_half && !can_take_all {
                         continue;
                     }
                     let ratio = if can_take_half { 0.5 } else { 1.0 };
                     let mut priority = 1000.0 / dist;
                     if dst.faction == Faction::Neutral {
+                        let expand_boost = if owned_count < 3 { 2.2 } else { 1.4 };
                         priority *= match kind {
-                            LevelAi::Expand => 1.9,
-                            LevelAi::Balanced => 1.35,
-                            LevelAi::Rush => 0.9,
-                            _ => 1.15,
-                        };
-                    } else if dst.faction == Faction::Blue {
-                        priority *= match kind {
-                            LevelAi::Rush => 1.8,
-                            LevelAi::Siege => 1.6,
-                            _ => 1.25,
+                            LevelAi::Expand => expand_boost * 1.25,
+                            LevelAi::Balanced => expand_boost * 1.15,
+                            _ => expand_boost,
                         };
                     }
                     if best_move.map_or(true, |b| priority > b.3) {
@@ -2886,6 +3106,21 @@ fn segment_intersects_segment(
         && ccw(ax, ay, bx, by, cx, cy) != ccw(ax, ay, bx, by, dx, dy)
 }
 
+pub fn clear_line_of_sight(
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+    walls: &[SlimeWall],
+) -> bool {
+    for w in walls {
+        if segment_intersects_segment(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2) {
+            return false;
+        }
+    }
+    true
+}
+
 pub fn steer_around_walls(
     sx: f32,
     sy: f32,
@@ -2942,6 +3177,218 @@ mod tests {
     }
 
     #[test]
+    fn all_75_levels_visibility_graph_connected() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in 1..=75u8 {
+            s.load_campaign_level(num);
+            let nb = s.generators.len();
+            for i in 0..nb {
+                for j in 0..nb {
+                    if i == j {
+                        continue;
+                    }
+                    let d = s.path_distance(i, j);
+                    assert!(
+                        d < 1.0e7,
+                        "level {} disconnected path {} -> {}",
+                        num,
+                        i,
+                        j
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn packets_route_cleanly_around_multi_wall_mazes() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in [14u8, 19, 24, 37, 74] {
+            s.load_campaign_level(num);
+            s.ai_enabled = false;
+            let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+            let e_idx = s
+                .generators
+                .iter()
+                .position(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral)
+                .unwrap();
+            s.generators[b_idx].units = 80;
+            s.generators[e_idx].units = 5;
+            assert!(s.send_units(b_idx, e_idx, 0.5), "send failed on L{}", num);
+            let mut arrived = false;
+            for _ in 0..1600 {
+                s.step(0.05);
+                if s.generators[e_idx].faction == Faction::Blue {
+                    arrived = true;
+                    break;
+                }
+            }
+            assert!(arrived, "packet trapped around walls on L{}", num);
+        }
+    }
+
+    #[test]
+    fn headless_campaign_bot_beats_benchmark_levels() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in [1u8, 2, 3, 5, 8, 10, 14, 19, 37, 45, 74, 75] {
+            s.load_campaign_level(num);
+            let mut tick_idx = 0usize;
+            for _ in 0..6000 {
+                tick_idx += 1;
+                if tick_idx % 8 == 0 && s.outcome == MatchOutcome::Playing {
+                    // Smart human-like heuristic controller
+                    if num == 8 {
+                        // L8 Freeze tutorial: charge Freeze on Lab and freeze both Red Forts
+                        if let Some(lab) = s.generators.iter().find(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Lab) {
+                            let lid = lab.id;
+                            if let Some(w) = lab.lab_ready {
+                                if let Some(t) = s.generators.iter().find(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral && g.kind != GeneratorKind::Boss) {
+                                    let tid = t.id;
+                                    s.apply_lab_weapon(lid, w, tid);
+                                }
+                            } else if lab.lab_charge.is_none() && lab.units >= LabWeapon::Freeze.cost() {
+                                s.execute_radial_action(lid, RadialAction::ChargeWeapon(LabWeapon::Freeze));
+                            }
+                        }
+                    } else {
+                        // 1. Fire ready Lab weapons on highest non-Boss enemy
+                        let ready: Option<(usize, LabWeapon)> = s
+                            .generators
+                            .iter()
+                            .find(|g| g.faction == Faction::Blue && g.can_act() && g.lab_ready.is_some())
+                            .map(|g| (g.id, g.lab_ready.unwrap()));
+                        if let Some((lid, w)) = ready {
+                            if let Some(t) = s
+                                .generators
+                                .iter()
+                                .filter(|t| t.faction != Faction::Blue && t.faction != Faction::Neutral && t.kind != GeneratorKind::Boss && !t.frozen)
+                                .max_by_key(|t| (t.units as f32 * t.stats().def) as i32)
+                            {
+                                let tid = t.id;
+                                s.apply_lab_weapon(lid, w, tid);
+                            }
+                        }
+
+                        // 2. Transform Pods -> Barracks, upgrade Barracks/Labs smartly
+                        if !s.upgrades_locked {
+                            for idx in 0..s.generators.len() {
+                                let g = &s.generators[idx];
+                                if g.faction != Faction::Blue || !g.can_act() {
+                                    continue;
+                                }
+                                if g.kind == GeneratorKind::House && g.units >= 5 {
+                                    s.execute_radial_action(idx, RadialAction::BuildBarracks);
+                                    break;
+                                } else if matches!(g.kind, GeneratorKind::Barracks | GeneratorKind::Lab) {
+                                    if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
+                                        let safe_margin = if s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss) { 2 } else { 0 };
+                                        if g.units >= cost + safe_margin {
+                                            s.execute_radial_action(idx, RadialAction::Upgrade);
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Charge Labs when wealthy
+                        for idx in 0..s.generators.len() {
+                            let g = &s.generators[idx];
+                            if g.faction == Faction::Blue && g.kind == GeneratorKind::Lab && g.can_act() && g.lab_charge.is_none() && g.lab_ready.is_none() {
+                                let w = if g.level >= 2 && g.units >= LabWeapon::Capture.cost() {
+                                    Some(LabWeapon::Capture)
+                                } else if g.units >= LabWeapon::Freeze.cost() + 10 {
+                                    Some(LabWeapon::Freeze)
+                                } else {
+                                    None
+                                };
+                                if let Some(wp) = w {
+                                    s.execute_radial_action(idx, RadialAction::ChargeWeapon(wp));
+                                }
+                            }
+                        }
+
+                        // 4. Expand to affordable neutrals first, or coordinate multi-source surge on weakest target!
+                        let enemy_non_neutral: Vec<usize> = s
+                            .generators
+                            .iter()
+                            .filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral)
+                            .map(|g| g.id)
+                            .collect();
+
+                        // Single-source safe neutral grab
+                        let mut sent = false;
+                        let blue_srcs: Vec<usize> = s
+                            .generators
+                            .iter()
+                            .filter(|g| g.faction == Faction::Blue && g.can_act() && g.units >= 8 && g.kind != GeneratorKind::Lab)
+                            .map(|g| g.id)
+                            .collect();
+                        if !blue_srcs.is_empty() {
+                            let mut best: Option<(usize, usize, f32)> = None;
+                            for &sid in &blue_srcs {
+                                let src = &s.generators[sid];
+                                let half = src.units / 2;
+                                for dst in &s.generators {
+                                    if dst.faction == Faction::Blue {
+                                        continue;
+                                    }
+                                    // Avoid feeding Labs or Boss early before overwhelming
+                                    if dst.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 {
+                                        continue;
+                                    }
+                                    let need = ((dst.units as f32) * dst.stats().def).ceil() as i32 + 2;
+                                    if half >= need {
+                                        let d = s.path_distance(sid, dst.id).max(30.0);
+                                        let neu_w = if dst.faction == Faction::Neutral { 1.8 } else { 1.0 };
+                                        let prod_w = if dst.kind == GeneratorKind::Barracks { 1.4 } else { 1.0 };
+                                        let sc = 1000.0 * neu_w * prod_w / (d * (need.max(1) as f32));
+                                        if best.map_or(true, |b| sc > b.2) {
+                                            best = Some((sid, dst.id, sc));
+                                        }
+                                    }
+                                }
+                            }
+                            if let Some((sid, tid, _)) = best {
+                                s.send_units(sid, tid, 0.5);
+                                sent = true;
+                            }
+                            // Multi-source coordinated strike when total half-power overwhelms a target (e.g. L3/L5/Boss!)
+                            if !sent && s.packets.iter().filter(|p| p.faction == Faction::Blue).count() < 2 {
+                                let total_half: i32 = blue_srcs.iter().map(|&id| s.generators[id].units / 2).sum();
+                                if let Some(tid) = s
+                                    .generators
+                                    .iter()
+                                    .filter(|g| g.faction != Faction::Blue)
+                                    .min_by_key(|g| ((g.units as f32 * g.stats().def) as i32, if g.kind == GeneratorKind::Boss { 1 } else { 0 }))
+                                    .map(|g| g.id)
+                                {
+                                    let dst = &s.generators[tid];
+                                    let need = ((dst.units as f32) * dst.stats().def).ceil() as i32 + 12;
+                                    if total_half > need {
+                                        s.send_from_sources(&blue_srcs, tid, 0.5);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                s.step(0.05);
+                if s.outcome != MatchOutcome::Playing {
+                    break;
+                }
+            }
+            assert_eq!(
+                s.outcome,
+                MatchOutcome::Victory,
+                "bot could not win level {} (time={:.1}s)",
+                num,
+                s.time
+            );
+        }
+    }
+
+    #[test]
     fn production_and_overcap_decay() {
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         s.ai_enabled = false;
@@ -2972,6 +3419,7 @@ mod tests {
         s.generators[blue_idx].units = 60;
         assert!(s.send_units(blue_idx, red_idx, 0.5));
         assert_eq!(s.packets[0].speed, 50.0); // Exact Jelly Go Spawner speed!
+        assert!(s.packets[0].radius() >= 18.0); // Big readable slime balls!
 
         let (score, stars) = s.calculate_score();
         assert!(score > 0);

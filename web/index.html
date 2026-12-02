@@ -244,23 +244,30 @@
     }
     .game-corner-bar {
       position: absolute;
-      top: 11px;
-      right: 98px;
+      bottom: 11px;
+      right: 12px;
       display: flex;
-      gap: 6px;
+      gap: 4px;
       z-index: 4;
     }
+    .game-corner-bar.lab-top {
+      bottom: auto;
+      top: 12px;
+      right: 14px;
+    }
     .mini-icon-btn {
-      border: 2px solid rgba(255, 255, 255, 0.55);
-      background: rgba(24, 38, 50, 0.80);
+      border: 2px solid rgba(255, 255, 255, 0.58);
+      background: rgba(16, 28, 42, 0.85);
       color: #ffffff;
-      border-radius: 9px;
-      padding: 4px 10px;
-      font-size: 12px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      transition: transform 0.08s, background 0.12s;
     }
-    .mini-icon-btn:hover { background: rgba(34, 58, 78, 0.96); }
+    .mini-icon-btn:hover { background: rgba(34, 62, 88, 0.96); transform: translateY(-1px); }
 
     /* ---- Sandbox Bar (only visible inside Unit Lab) ---- */
     .lab-bar {
@@ -399,11 +406,12 @@
     <!-- 3. GAMEPLAY CANVAS -->
     <div id="screen-game" class="screen">
       <canvas id="game-canvas" width="1024" height="640"></canvas>
-      <div class="game-corner-bar">
-        <button id="g-pause" class="mini-icon-btn">Pause</button>
-        <button id="g-speed" class="mini-icon-btn">1x</button>
-        <button id="g-restart" class="mini-icon-btn">Restart</button>
-        <button id="g-levels" class="mini-icon-btn">Levels</button>
+      <div id="game-corner-bar" class="game-corner-bar">
+        <button id="g-all" class="mini-icon-btn" title="Select all Spawners (Space)">All</button>
+        <button id="g-pause" class="mini-icon-btn" title="Pause (P)">Pause</button>
+        <button id="g-speed" class="mini-icon-btn" title="Game Speed">1x</button>
+        <button id="g-restart" class="mini-icon-btn" title="Restart Stage (R)">Retry</button>
+        <button id="g-levels" class="mini-icon-btn" title="Stage Select">Map</button>
       </div>
       <div id="lab-bar" class="lab-bar">
         <button class="mini-icon-btn" data-lab-focus="-1">Matrix</button>
@@ -667,6 +675,7 @@
         outcomeShown = 0;
         document.getElementById('modal-result').classList.remove('open');
         document.getElementById('lab-bar').classList.remove('visible');
+        document.getElementById('game-corner-bar').classList.remove('lab-top');
         document.getElementById('g-pause').textContent = 'Pause';
         api.wasm_set_hat(save.hat);
         api.wasm_load_level(n);
@@ -778,6 +787,7 @@
         isLabMode = true;
         api.wasm_set_mode(1);
         document.getElementById('lab-bar').classList.add('visible');
+        document.getElementById('game-corner-bar').classList.add('lab-top');
         showScreen('game');
       });
 
@@ -807,6 +817,9 @@
       }));
 
       // Game Corner Controls
+      document.getElementById('g-all').addEventListener('click', () => {
+        api.wasm_select_all_spawners();
+      });
       document.getElementById('g-pause').addEventListener('click', (e) => {
         paused = !paused;
         api.wasm_set_paused(paused ? 1 : 0);
