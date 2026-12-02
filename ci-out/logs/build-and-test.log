@@ -1,128 +1,23 @@
-=== Slime-Surge Build & Test (Wed Dec  2 18:11:59 UTC 2026) ===
+=== Slime-Surge Build & Test (Wed Dec  2 19:29:35 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 217 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m fontdue v0.9.5
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 3.19s
-[1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/8e299ec13097065b/out/slime_app-8e299ec13097065b)
+[1m[91merror[E0499][0m[1m: cannot borrow `*self` as mutable more than once at a time[0m
+    [1m[94m--> [0mcrates/slime-core/src/lib.rs:1623:17
+     [1m[94m|[0m
+[1m[94m1600[0m [1m[94m|[0m         let g = &mut self.generators[dst_id];
+     [1m[94m|[0m                      [1m[94m---------------[0m [1m[94mfirst mutable borrow occurs here[0m
+[1m[94m...[0m
+[1m[94m1623[0m [1m[94m|[0m                 self.sync_selected_primary();
+     [1m[94m|[0m                 [1m[91m^^^^[0m [1m[91msecond mutable borrow occurs here[0m
+[1m[94m...[0m
+[1m[94m1626[0m [1m[94m|[0m                 x: g.x,
+     [1m[94m|[0m                    [1m[94m---[0m [1m[94mfirst borrow later used here[0m
 
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-core/452d6d5966ed4e81/out/slime_core-452d6d5966ed4e81)
-
-running 4 tests
-test tests::lab_weapons_freeze_infect_and_capture ... ok
-test tests::packet_send_merge_and_fort_defense_math ... ok
-test tests::production_and_overcap_decay ... ok
-test tests::radial_transform_and_upgrade ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/842134328329d21a/out/slime_render-842134328329d21a)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-wasm/793fa379a34d103a/out/slime_wasm-793fa379a34d103a)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m   Doc-tests[0m slime_core
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m   Doc-tests[0m slime_render
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
---- cargo build --release -p slime-app ---
-[1m[92m   Compiling[0m simd-adler32 v0.3.10
-[1m[92m   Compiling[0m libm v0.2.16
-[1m[92m   Compiling[0m crc32fast v1.5.6
-[1m[92m   Compiling[0m adler2 v2.0.1
-[1m[92m   Compiling[0m cfg-if v1.0.5
-[1m[92m   Compiling[0m miniz_oxide v0.9.1
-[1m[92m   Compiling[0m fdeflate v0.3.7
-[1m[92m   Compiling[0m miniz_oxide v0.8.9
-[1m[92m   Compiling[0m flate2 v1.1.11
-[1m[92m   Compiling[0m allocator-api2 v0.2.22
-[1m[92m   Compiling[0m equivalent v1.0.3
-[1m[92m   Compiling[0m foldhash v0.1.5
-[1m[92m   Compiling[0m core_maths v0.1.1
-[1m[92m   Compiling[0m bitflags v2.13.2
-[1m[92m   Compiling[0m strict-num v0.1.1
-[1m[92m   Compiling[0m arrayref v0.3.9
-[1m[92m   Compiling[0m bytemuck v1.25.2
-[1m[92m   Compiling[0m hashbrown v0.15.5
-[1m[92m   Compiling[0m png v0.18.1
-[1m[92m   Compiling[0m tiny-skia-path v0.12.0
-[1m[92m   Compiling[0m ttf-parser v0.25.1
-[1m[92m   Compiling[0m log v0.4.35
-[1m[92m   Compiling[0m arrayvec v0.7.9
-[1m[92m   Compiling[0m zune-core v0.4.12
-[1m[92m   Compiling[0m zune-jpeg v0.4.21
-[1m[92m   Compiling[0m tiny-skia v0.12.0
-[1m[92m   Compiling[0m fontdue v0.9.5
-[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 9.40s
---- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_arena_bio_slate.png
-Wrote ci-out/screenshots/02_generators_fill_lab.png
-Wrote ci-out/screenshots/03_factions_emerald_combat.png
-Wrote ci-out/screenshots/04_amber_lab_radial.png
-Wrote ci-out/screenshots/05_menu_preview.png
-Wrote ci-out/screenshots/06_victory_preview.png
---- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
-[1m[92m   Compiling[0m libm v0.2.16
-[1m[92m   Compiling[0m strict-num v0.1.1
-[1m[92m   Compiling[0m bytemuck v1.25.2
-[1m[92m   Compiling[0m arrayref v0.3.9
-[1m[92m   Compiling[0m allocator-api2 v0.2.22
-[1m[92m   Compiling[0m foldhash v0.1.5
-[1m[92m   Compiling[0m equivalent v1.0.3
-[1m[92m   Compiling[0m tiny-skia-path v0.12.0
-[1m[92m   Compiling[0m arrayvec v0.7.9
-[1m[92m   Compiling[0m cfg-if v1.0.5
-[1m[92m   Compiling[0m hashbrown v0.15.5
-[1m[92m   Compiling[0m zune-core v0.4.12
-[1m[92m   Compiling[0m log v0.4.35
-[1m[92m   Compiling[0m tiny-skia v0.12.0
-[1m[92m   Compiling[0m zune-jpeg v0.4.21
-[1m[92m   Compiling[0m core_maths v0.1.1
-[1m[92m   Compiling[0m ttf-parser v0.25.1
-[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m fontdue v0.9.5
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.60s
---- Output Sizes ---
--rwxr-xr-x 2 runner runner 2.1M Dec  2 18:12 target/release/slime-app
-
-ci-out/screenshots/:
-total 3.7M
--rw-r--r-- 1 runner runner 512K Dec  2 18:12 01_arena_bio_slate.png
--rw-r--r-- 1 runner runner 569K Dec  2 18:12 02_generators_fill_lab.png
--rw-r--r-- 1 runner runner 549K Dec  2 18:12 03_factions_emerald_combat.png
--rw-r--r-- 1 runner runner 568K Dec  2 18:12 04_amber_lab_radial.png
--rw-r--r-- 1 runner runner 799K Dec  2 18:12 05_menu_preview.png
--rw-r--r-- 1 runner runner 708K Dec  2 18:12 06_victory_preview.png
-
-ci-out/web/:
-total 1.7M
--rwxr-xr-x 1 runner runner 1.7M Dec  2 18:12 slime_surge.wasm
+[1mFor more information about this error, try `rustc --explain E0499`.[0m
+[1m[91merror[0m: could not compile `slime-core` (lib test) due to 1 previous error
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+[1m[91merror[0m: could not compile `slime-core` (lib) due to 1 previous error
