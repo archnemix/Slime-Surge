@@ -3258,7 +3258,7 @@ mod tests {
                             }
                         }
 
-                        // 2. Transform Pods -> Barracks, upgrade Barracks/Labs smartly (never drop exposed sole base near 0!)
+                        // 2. Transform Pods -> Barracks, upgrade Barracks/Labs smartly (never drop exposed bases near 0!)
                         if !s.upgrades_locked {
                             let blue_count = s.generators.iter().filter(|g| g.faction == Faction::Blue).count();
                             let cheap_neu = s.generators.iter().any(|g| g.faction == Faction::Neutral && g.units <= 6);
@@ -3267,14 +3267,14 @@ mod tests {
                                 if g.faction != Faction::Blue || !g.can_act() {
                                     continue;
                                 }
-                                if g.kind == GeneratorKind::House && g.units >= 5 && (blue_count > 1 || g.units >= 9) {
+                                let has_hostile = s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss);
+                                if g.kind == GeneratorKind::House && g.units >= 5 && (!has_hostile || g.units >= 8 || blue_count > 2) {
                                     s.execute_radial_action(idx, RadialAction::BuildBarracks);
                                     break;
                                 } else if matches!(g.kind, GeneratorKind::Barracks | GeneratorKind::Lab) {
                                     if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
-                                        let has_hostile = s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss);
-                                        let safe_margin = if !s.ais.is_empty() && blue_count == 1 && cheap_neu && cost >= 10 {
-                                            6
+                                        let safe_margin = if has_hostile && cost >= 10 {
+                                            if blue_count == 1 && cheap_neu { 8 } else { 6 }
                                         } else if has_hostile {
                                             2
                                         } else {
@@ -3440,9 +3440,13 @@ mod tests {
             assert_eq!(
                 s.outcome,
                 MatchOutcome::Victory,
-                "bot could not win level {} (time={:.1}s)",
+                "bot could not win level {} (time={:.1}s, blue_cnt={}, enemy_cnt={}, blue_units={}, enemy_units={})",
                 num,
-                s.time
+                s.time,
+                s.generators.iter().filter(|g| g.faction == Faction::Blue).count(),
+                s.generators.iter().filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral).count(),
+                s.generators.iter().filter(|g| g.faction == Faction::Blue).map(|g| g.units).sum::<i32>(),
+                s.generators.iter().filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral).map(|g| g.units).sum::<i32>(),
             );
         }
     }
