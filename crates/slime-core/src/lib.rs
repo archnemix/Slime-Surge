@@ -3273,10 +3273,10 @@ mod tests {
                                 } else if matches!(g.kind, GeneratorKind::Barracks | GeneratorKind::Lab) {
                                     if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
                                         let has_hostile = s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss);
-                                        let safe_margin = if blue_count == 1 && (has_hostile || cheap_neu) {
-                                            7
+                                        let safe_margin = if !s.ais.is_empty() && blue_count == 1 && cheap_neu && cost >= 10 {
+                                            6
                                         } else if has_hostile {
-                                            3
+                                            2
                                         } else {
                                             0
                                         };
