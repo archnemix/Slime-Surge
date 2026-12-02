@@ -2740,11 +2740,12 @@ impl SimState {
             let mut upgraded = false;
             if !self.upgrades_locked {
                 for idx in 0..self.generators.len() {
+                    let rush_roll = if kind == LevelAi::Rush { self.next_rand() } else { 0.0 };
                     let g = &self.generators[idx];
                     if g.faction != fac || !g.can_act() || g.kind == GeneratorKind::Boss {
                         continue;
                     }
-                    if kind == LevelAi::Rush && self.next_rand() > 0.25 {
+                    if kind == LevelAi::Rush && rush_roll > 0.25 {
                         continue;
                     }
                     let cap = g.stats().cap;
