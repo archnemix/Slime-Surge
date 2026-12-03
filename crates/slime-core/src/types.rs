@@ -486,7 +486,7 @@ impl TutorialGuide {
             },
             8 => match self.step {
                 0 => Some("Labs hold special weapons! Click your blue Lab to brew Freeze (-25)."),
-                1 => Some("Brewing Freeze! Sending is locked (click Cancel anytime) — wait until READY, then click a Red Fort!"),
+                1 => Some("Brewing Freeze! Sending is locked (click Cancel to abort) until READY."),
                 _ => Some("Frozen forts turn Neutral and cannot shoot while frozen!"),
             },
             9 => match self.step {
