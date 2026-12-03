@@ -1,132 +1,32 @@
-=== Slime-Surge Build & Test (Thu Dec  3 14:20:21 UTC 2026) ===
+=== Slime-Surge Build & Test (Thu Dec  3 14:21:07 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 217 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:121:39
+[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[91merror[E0609][0m[1m: no field `thickness` on type `&LevelWall`[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:623:23
     [1m[94m|[0m
-[1m[94m121[0m [1m[94m|[0m                         && g.units >= LabWeapon::Freeze.cost() + lab_thresh
-    [1m[94m|[0m                                       [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+[1m[94m623[0m [1m[94m|[0m         let rad = (wl.thickness * sx).max(2.6);
+    [1m[94m|[0m                       [1m[91m^^^^^^^^^[0m [1m[91munknown field[0m
     [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: available fields are: `x1`, `y1`, `x2`, `y2`
 
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:125:63
+[1m[91merror[E0599][0m[1m: no variant, associated function, or constant named `Barracks` found for enum `LevelKind` in the current scope[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:668:24
     [1m[94m|[0m
-[1m[94m125[0m [1m[94m|[0m                     let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 4 {
-    [1m[94m|[0m                                                               [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
+[1m[94m668[0m [1m[94m|[0m             LevelKind::Barracks => (7.2 * sc, 7.6 * sc),
+    [1m[94m|[0m                        [1m[91m^^^^^^^^[0m [1m[91mvariant, associated function, or constant not found in `LevelKind`[0m
 
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:126:25
+[1m[91merror[E0599][0m[1m: no variant, associated function, or constant named `House` found for enum `LevelKind` in the current scope[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:669:24
     [1m[94m|[0m
-[1m[94m126[0m [1m[94m|[0m                         LabWeapon::Capture
-    [1m[94m|[0m                         [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
+[1m[94m669[0m [1m[94m|[0m             LevelKind::House => (6.4 * sc, 6.2 * sc),
+    [1m[94m|[0m                        [1m[91m^^^^^[0m [1m[91mvariant, associated function, or constant not found in `LevelKind`[0m
 
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:127:62
-    [1m[94m|[0m
-[1m[94m127[0m [1m[94m|[0m                     } else if lab.level >= 1 && lab.units >= LabWeapon::Infect.cost() + 4 {
-    [1m[94m|[0m                                                              [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:128:25
-    [1m[94m|[0m
-[1m[94m128[0m [1m[94m|[0m                         LabWeapon::Infect
-    [1m[94m|[0m                         [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:130:25
-    [1m[94m|[0m
-[1m[94m130[0m [1m[94m|[0m                         LabWeapon::Freeze
-    [1m[94m|[0m                         [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0425][0m[1m: cannot find value `LAB_CHARGE_TIME` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:132:69
-    [1m[94m|[0m
-[1m[94m132[0m [1m[94m|[0m                     self.generators[lid].lab_charge = Some((w, 0.0, LAB_CHARGE_TIME));
-    [1m[94m|[0m                                                                     [1m[91m^^^^^^^^^^^^^^^[0m [1m[91mnot found in this scope[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this constant through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LAB_CHARGE_TIME;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:202:64
-    [1m[94m|[0m
-[1m[94m202[0m [1m[94m|[0m                 let target_thresh = if kind == LevelAi::Rush { LabWeapon::Freeze.cost() } else { LabWeapon::Capture.cost() };
-    [1m[94m|[0m                                                                [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/ai.rs:202:98
-    [1m[94m|[0m
-[1m[94m202[0m [1m[94m|[0m                 let target_thresh = if kind == LevelAi::Rush { LabWeapon::Freeze.cost() } else { LabWeapon::Capture.cost() };
-    [1m[94m|[0m                                                                                                  [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum through its public re-export
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0425][0m[1m: cannot find type `LevelAi` in this scope[0m
-   [1m[94m--> [0mcrates/slime-core/src/types.rs:425:15
-    [1m[94m|[0m
-[1m[94m425[0m [1m[94m|[0m     pub kind: LevelAi,
-    [1m[94m|[0m               [1m[91m^^^^^^^[0m [1m[91mnot found in this scope[0m
-    [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this enum
-    [1m[94m|[0m
-[1m[94m  1[0m [92m+ use crate::levels::LevelAi;[0m
-    [1m[94m|[0m
-
-[1m[91merror[E0624][0m[1m: method `step_ais` is private[0m
-    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:1110:22
-     [1m[94m|[0m
-[1m[94m1110[0m [1m[94m|[0m                 self.step_ais(dt);
-     [1m[94m|[0m                      [1m[91m^^^^^^^^[0m [1m[91mprivate method[0m
-     [1m[94m|[0m
-    [1m[94m::: [0mcrates/slime-core/src/ai.rs:22:5
-     [1m[94m|[0m
-[1m[94m  22[0m [1m[94m|[0m     fn step_ais(&mut self, dt: f32) {
-     [1m[94m|[0m     [1m[94m-------------------------------[0m [1m[94mprivate method defined here[0m
-
-[1mSome errors have detailed explanations: E0425, E0433, E0624.[0m
-[1mFor more information about an error, try `rustc --explain E0425`.[0m
-[1m[91merror[0m: could not compile `slime-core` (lib test) due to 11 previous errors
+[1mSome errors have detailed explanations: E0599, E0609.[0m
+[1mFor more information about an error, try `rustc --explain E0599`.[0m
+[1m[91merror[0m: could not compile `slime-render` (lib test) due to 3 previous errors
 [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-[1m[91merror[0m: could not compile `slime-core` (lib) due to 11 previous errors
+[1m[91merror[0m: could not compile `slime-render` (lib) due to 3 previous errors
