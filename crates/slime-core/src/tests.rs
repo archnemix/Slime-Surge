@@ -54,7 +54,7 @@ use crate::levels::CAMPAIGN_LEVELS;
             // Neutralize Forts for the pure wall-maze routing check (Fort defense is tested separately)
             for g in &mut s.generators {
                 if g.kind == GeneratorKind::Fort {
-                    g.kind = GeneratorKind::Pod;
+                    g.kind = GeneratorKind::House;
                 }
             }
             let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
