@@ -1,0 +1,17 @@
+All 11 sound effect files in assets/audio/ are CC0-1.0 Public Domain assets fetched via GitHub from:
+- zuujis-cc0/opengameart-sound-effect
+- zuujis-cc0/opengameart-sound-effect-3
+- zuujis-cc0/opengameart-sound-effect-4
+
+Files:
+- bolt.wav (Fort crystal turret fire)
+- bonus.wav (Power Orb spawn/capture chime)
+- capture.mp3 (Node capture splash)
+- click.wav (UI & node selection pop)
+- defeat.mp3 (Stage defeat fanfare)
+- jingle.ogg (Achievement / star unlock shimmer)
+- send.mp3 (Jelly wave launch whoosh)
+- splat.wav (Hostile packet clash / splat impact)
+- upgrade.mp3 (Evolution / morph fanfare)
+- victory.mp3 (Stage victory fanfare)
+- weapon.wav (Lab superweapon beam fire)

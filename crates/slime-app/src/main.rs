@@ -6,7 +6,7 @@ use std::time::Instant;
 use slime_core::{
     Faction, GeneratorKind, LabWeapon, SimState, StageMode, VatTheme, CANVAS_H, CANVAS_W,
 };
-use slime_render::Renderer;
+use slime_render::{render_level_thumb, Renderer};
 use tiny_skia::Pixmap;
 
 fn render_png(renderer: &mut Renderer, sim: &SimState, path: &PathBuf) {
@@ -122,6 +122,39 @@ fn run_showcase(out_dir: PathBuf) {
             sim.step(0.045);
         }
         render_png(&mut renderer, &sim, &out_dir.join("06_isolated_fort.png"));
+    }
+
+    // 7. Level Select miniature diorama contact sheet (12 levels across all 5 chapters)
+    {
+        let mut sheet = Pixmap::new(CANVAS_W, CANVAS_H).expect("sheet pixmap");
+        let dst = sheet.data_mut();
+        for px in dst.chunks_exact_mut(4) {
+            px[0] = 10;
+            px[1] = 24;
+            px[2] = 38;
+            px[3] = 255;
+        }
+        let sample_levels: [u8; 12] = [1, 5, 14, 18, 25, 31, 45, 50, 58, 63, 74, 75];
+        let tw = 240u32;
+        let th = 150u32;
+        let mut thumb = vec![0u8; (tw * th * 4) as usize];
+        for (idx, &lvl) in sample_levels.iter().enumerate() {
+            render_level_thumb(lvl, &mut thumb, tw, th);
+            let col = (idx % 4) as usize;
+            let row = (idx / 4) as usize;
+            let ox = 16 + col * 252;
+            let oy = 76 + row * 172;
+            for y in 0..(th as usize) {
+                for x in 0..(tw as usize) {
+                    let si = (y * (tw as usize) + x) * 4;
+                    let di = ((oy + y) * (CANVAS_W as usize) + (ox + x)) * 4;
+                    dst[di..di + 4].copy_from_slice(&thumb[si..si + 4]);
+                }
+            }
+        }
+        let p = out_dir.join("07_level_thumbs_grid.png");
+        sheet.save_png(&p).expect("save thumb sheet");
+        println!("Wrote {}", p.display());
     }
 
     // Cached-frame steady-state benchmark

@@ -1,0 +1,820 @@
+use slime_core::levels::{LevelKind, CAMPAIGN_LEVELS};
+use slime_core::{
+    Faction, GeneratorKind, RadialAction, SimState, StageMode, VatTheme, CANVAS_H, CANVAS_W,
+};
+
+use crate::assets::{
+    cached_thumb_backdrop, CachedGlyph, H_USIZE, THUMB_CACHE_H, THUMB_CACHE_W, W_USIZE,
+};
+use crate::canvas2d::{
+    fill_circle_aa, fill_rect_blend, fill_rounded_rect_aa, stroke_arc_aa, stroke_circle_aa,
+    stroke_rounded_rect_aa,
+};
+use crate::Renderer;
+
+pub(crate) fn fmt_rate(v: f32) -> String {
+    if (v - v.round()).abs() < 0.05 {
+        format!("{}", v.round() as i32)
+    } else {
+        format!("{:.1}", v)
+    }
+}
+
+impl Renderer {
+    pub(crate) fn prewarm_glyphs(&mut self) {
+        let sizes = [10u16, 11, 12, 13, 15, 17, 19, 22, 30];
+        for sz in sizes {
+            for b in 32u8..=126 {
+                let ch = b as char;
+                let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
+                self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
+            }
+            for ch in ['\u{00B7}', '\u{2605}', '\u{2191}'] {
+                let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
+                self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
+            }
+        }
+    }
+
+    pub(crate) fn draw_comic_cloud_tag(&self, dst: &mut [u8], cx: f32, cy: f32, msg: &str) {
+        let tw = (self.measure_text(msg, 11) + 22.0).round() as i32;
+        let x0 = (cx as i32 - tw / 2).clamp(8, W_USIZE as i32 - tw - 8);
+        let y0 = (cy as i32 - 12).max(42);
+        fill_rounded_rect_aa(dst, x0 - 1, y0 + 2, tw + 2, 24, 12, [12, 24, 38, 90]);
+        fill_rounded_rect_aa(dst, x0, y0, tw, 24, 12, [252, 254, 255, 246]);
+        stroke_rounded_rect_aa(dst, x0, y0, tw, 24, 12, [20, 42, 64, 235]);
+        self.draw_text_centered(
+            dst,
+            msg,
+            x0 as f32 + tw as f32 * 0.5,
+            y0 as f32 + 16.0,
+            11,
+            [16, 48, 86, 255],
+            false,
+        );
+    }
+
+    pub(crate) fn draw_radial_menu(&self, dst: &mut [u8], sim: &SimState, sel_id: usize) {
+        let Some(g) = sim.generators.get(sel_id) else {
+            return;
+        };
+        let btns = sim.radial_buttons_for(sel_id);
+        if btns.is_empty() {
+            return;
+        }
+        let scale = sim.radial_anim.clamp(0.05, 1.0);
+        stroke_circle_aa(dst, g.x, g.y, 56.0 * scale, 1.8, [255, 255, 255, 175]);
+
+        for btn in btns {
+            let bx = g.x + (btn.x - g.x) * scale;
+            let by = g.y + (btn.y - g.y) * scale;
+            let r = (btn.radius + 3.5) * scale;
+            let (bg, rim) = match btn.action {
+                RadialAction::Upgrade => {
+                    if btn.enabled {
+                        ([248, 184, 34, 248], [255, 244, 175, 255])
+                    } else {
+                        ([76, 68, 48, 210], [160, 145, 108, 165])
+                    }
+                }
+                RadialAction::ChargeWeapon(w) => {
+                    let c = w.fume_rgb();
+                    let bg = if btn.enabled {
+                        [18, 40, 62, 242]
+                    } else {
+                        [42, 50, 60, 200]
+                    };
+                    (bg, [c[0], c[1], c[2], if btn.enabled { 255 } else { 125 }])
+                }
+                RadialAction::BuildBarracks => {
+                    let bg = if btn.enabled {
+                        [24, 86, 162, 242]
+                    } else {
+                        [44, 52, 62, 200]
+                    };
+                    (
+                        bg,
+                        if btn.enabled {
+                            [135, 224, 255, 255]
+                        } else {
+                            [130, 146, 158, 140]
+                        },
+                    )
+                }
+                RadialAction::BuildFort => {
+                    let bg = if btn.enabled {
+                        [176, 102, 24, 242]
+                    } else {
+                        [44, 52, 62, 200]
+                    };
+                    (
+                        bg,
+                        if btn.enabled {
+                            [255, 216, 118, 255]
+                        } else {
+                            [130, 146, 158, 140]
+                        },
+                    )
+                }
+                RadialAction::BuildLab => {
+                    let bg = if btn.enabled {
+                        [26, 134, 88, 242]
+                    } else {
+                        [44, 52, 62, 200]
+                    };
+                    (
+                        bg,
+                        if btn.enabled {
+                            [132, 252, 185, 255]
+                        } else {
+                            [130, 146, 158, 140]
+                        },
+                    )
+                }
+            };
+            fill_circle_aa(dst, bx, by + 1.5, r + 1.5, [12, 20, 30, 140]);
+            fill_circle_aa(dst, bx, by, r, bg);
+            fill_circle_aa(
+                dst,
+                bx,
+                by - r * 0.34,
+                r * 0.56,
+                [255, 255, 255, if btn.enabled { 56 } else { 20 }],
+            );
+            stroke_circle_aa(dst, bx, by, r, 2.5, rim);
+
+            let fg = if btn.enabled {
+                [255, 255, 255, 255]
+            } else {
+                [175, 188, 198, 220]
+            };
+            let cost_s = format!("-{}", btn.cost);
+            if btn.action == RadialAction::Upgrade {
+                self.draw_text_outlined(
+                    dst,
+                    "\u{2191}",
+                    bx,
+                    by - 1.0,
+                    17,
+                    [255, 255, 255, fg[3]],
+                );
+                self.draw_text_outlined(
+                    dst,
+                    &cost_s,
+                    bx,
+                    by + 14.0,
+                    12,
+                    [255, 248, 185, fg[3]],
+                );
+            } else {
+                let sub = match btn.action {
+                    RadialAction::BuildBarracks => "+0.4/s",
+                    RadialAction::BuildFort => "x2 DEF",
+                    RadialAction::BuildLab => "Labs",
+                    _ => "",
+                };
+                if sub.is_empty() {
+                    self.draw_text_centered(dst, btn.title, bx, by - 1.0, 11, fg, false);
+                    self.draw_text_centered(
+                        dst,
+                        &cost_s,
+                        bx,
+                        by + 11.0,
+                        11,
+                        [255, 224, 110, fg[3]],
+                        false,
+                    );
+                } else {
+                    self.draw_text_centered(dst, btn.title, bx, by - 5.5, 10, fg, false);
+                    self.draw_text_centered(
+                        dst,
+                        &cost_s,
+                        bx,
+                        by + 5.5,
+                        11,
+                        [255, 224, 110, fg[3]],
+                        false,
+                    );
+                    self.draw_text_centered(
+                        dst,
+                        sub,
+                        bx,
+                        by + 15.0,
+                        10,
+                        [160, 252, 198, fg[3]],
+                        false,
+                    );
+                }
+            }
+        }
+    }
+
+    pub(crate) fn draw_hud(&self, dst: &mut [u8], sim: &SimState, is_single_zoom: bool) {
+        let badge = match sim.mode {
+            StageMode::InteractiveArena => {
+                format!("STAGE {}/75 · {}", sim.current_level, sim.theme.name())
+            }
+            StageMode::GeneratorFillLab if is_single_zoom => format!(
+                "UNIT LAB · {} {} L{}",
+                sim.tester_faction.name(),
+                sim.unit_focus.unwrap().label(),
+                sim.tester_level
+            ),
+            StageMode::GeneratorFillLab => format!("ALL TIER EVOLUTIONS · {}", sim.theme.name()),
+            StageMode::FactionsShowcase => "ALL FACTIONS & BOSS".to_string(),
+            _ => "SLIME SURGE".to_string(),
+        };
+        let bw = (self.measure_text(&badge, 11) + 20.0).round().max(154.0) as i32;
+        fill_rounded_rect_aa(dst, 14, 11, bw, 24, 11, [14, 26, 40, 168]);
+        stroke_rounded_rect_aa(dst, 14, 11, bw, 24, 11, [255, 255, 255, 125]);
+        self.draw_text_left(dst, &badge, 24.0, 27.0, 11, [245, 252, 255, 255]);
+
+        let inspect_id = sim.hovered_id.or_else(|| {
+            if sim.selected_ids.len() == 1 {
+                sim.selected_id
+            } else {
+                None
+            }
+        });
+        if sim.mode == StageMode::InteractiveArena {
+            if let Some(gid) = inspect_id {
+                if let Some(g) = sim.generators.get(gid) {
+                    let st = sim.effective_stats(g);
+                    let extra = if g.faction != Faction::Blue && g.faction != Faction::Neutral {
+                        if let Some(ai_desc) = sim.describe_faction_ai(g.faction) {
+                            format!("  ·  AI: {}", ai_desc)
+                        } else {
+                            String::new()
+                        }
+                    } else {
+                        match g.kind.next_upgrade_cost(g.level) {
+                            Some(c) => format!("  ·  Upgrade -{}", c),
+                            None if g.kind == GeneratorKind::House => {
+                                "  ·  Click to Morph".to_string()
+                            }
+                            None => "  ·  MAX TIER".to_string(),
+                        }
+                    };
+                    let txt = format!(
+                        "{} {} L{}  ·  +{}/s  ·  {}/{}  ·  x{:.1}{}",
+                        g.faction.name(),
+                        g.kind.label(),
+                        g.level,
+                        fmt_rate(st.prod),
+                        g.units,
+                        st.cap,
+                        st.def,
+                        extra
+                    );
+                    let left_lim = 14 + bw + 10;
+                    let right_lim = 924;
+                    let avail = (right_lim - left_lim).max(240);
+                    let iw = (self.measure_text(&txt, 11) + 28.0)
+                        .round()
+                        .clamp(250.0, avail as f32) as i32;
+                    let ix = left_lim + (avail - iw) / 2;
+                    fill_rounded_rect_aa(dst, ix, 11, iw, 24, 11, [14, 26, 40, 196]);
+                    let fc = g.faction.palette().1;
+                    stroke_rounded_rect_aa(dst, ix, 11, iw, 24, 11, [fc[0], fc[1], fc[2], 195]);
+                    fill_circle_aa(dst, ix as f32 + 12.0, 23.0, 4.5, [fc[0], fc[1], fc[2], 255]);
+                    self.draw_text_centered(
+                        dst,
+                        &txt,
+                        ix as f32 + iw as f32 * 0.5 + 5.0,
+                        27.0,
+                        11,
+                        [245, 252, 255, 255],
+                        false,
+                    );
+                }
+            }
+
+            let secs = sim.time as u32;
+            let t_str = format!("{:02}:{:02}", secs / 60, secs % 60);
+            fill_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [14, 26, 40, 168]);
+            stroke_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [255, 255, 255, 125]);
+            self.draw_text_centered(dst, &t_str, 973.0, 27.0, 12, [255, 255, 255, 255], false);
+
+            let active_boosts = sim.active_bonus_badges();
+            for (bi, (fac, bkind, rem, dur)) in active_boosts.iter().take(2).enumerate() {
+                let py = 602;
+                let px = 14 + (bi as i32) * 112;
+                let pw = 108;
+                let ph = 23;
+                let fcol = fac.palette().1;
+                let bcol = bkind.rgb();
+                fill_rounded_rect_aa(dst, px, py, pw, ph, 10, [14, 26, 40, 212]);
+                stroke_rounded_rect_aa(
+                    dst,
+                    px,
+                    py,
+                    pw,
+                    ph,
+                    10,
+                    [fcol[0], fcol[1], fcol[2], 205],
+                );
+                let cx = px as f32 + 13.0;
+                let cy = py as f32 + 11.5;
+                fill_circle_aa(dst, cx, cy, 7.2, [24, 38, 54, 255]);
+                stroke_arc_aa(
+                    dst,
+                    cx,
+                    cy,
+                    7.0,
+                    (*rem / dur.max(1.0)).clamp(0.0, 1.0),
+                    [bcol[0], bcol[1], bcol[2], 255],
+                );
+                fill_circle_aa(dst, cx, cy, 3.0, [fcol[0], fcol[1], fcol[2], 255]);
+                let btxt = format!("{} {}s", bkind.label(), rem.ceil() as i32);
+                self.draw_text_left(
+                    dst,
+                    &btxt,
+                    cx + 11.0,
+                    py as f32 + 15.5,
+                    10,
+                    [245, 252, 255, 255],
+                );
+            }
+        }
+
+        if matches!(
+            sim.mode,
+            StageMode::InteractiveArena | StageMode::FactionsShowcase
+        ) {
+            let bx = 242i32;
+            let by = 604i32;
+            let bw = 540i32;
+            let bh = 20i32;
+            fill_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [14, 22, 34, 220]);
+            let order = [
+                Faction::Blue,
+                Faction::Green,
+                Faction::Orange,
+                Faction::Red,
+                Faction::Black,
+            ];
+            let totals = sim.faction_power_totals();
+            let mut cur_x = bx;
+            let total_sum: f32 = order
+                .iter()
+                .map(|&f| sim.hud_shares[f as usize])
+                .sum::<f32>()
+                .max(0.001);
+            let active_factions: Vec<Faction> = order
+                .into_iter()
+                .filter(|&f| sim.hud_shares[f as usize] > 0.002)
+                .collect();
+            for (idx, &fac) in active_factions.iter().enumerate() {
+                let frac = sim.hud_shares[fac as usize] / total_sum;
+                let seg_w = if idx + 1 == active_factions.len() {
+                    (bx + bw) - cur_x
+                } else {
+                    (bw as f32 * frac).round() as i32
+                };
+                if seg_w > 0 {
+                    let c = fac.palette().0;
+                    let hi = fac.palette().1;
+                    fill_rect_blend(dst, cur_x, by, seg_w, bh, [c[0], c[1], c[2], 250]);
+                    fill_rect_blend(dst, cur_x, by + 1, seg_w, 6, [hi[0], hi[1], hi[2], 155]);
+                    if seg_w >= 28 {
+                        let cnt = totals
+                            .iter()
+                            .find(|&&(f, _)| f == fac)
+                            .map(|&(_, v)| v)
+                            .unwrap_or(0);
+                        let lbl = cnt.to_string();
+                        self.draw_text_outlined(
+                            dst,
+                            &lbl,
+                            cur_x as f32 + seg_w as f32 * 0.5,
+                            by as f32 + 14.5,
+                            12,
+                            [255, 255, 255, 255],
+                        );
+                    }
+                    cur_x += seg_w;
+                }
+            }
+            stroke_rounded_rect_aa(
+                dst,
+                bx - 3,
+                by - 3,
+                bw + 6,
+                bh + 6,
+                11,
+                [255, 255, 255, 210],
+            );
+        }
+
+        if sim.mode == StageMode::InteractiveArena {
+            if let Some(tut) = &sim.tutorial {
+                if let Some(msg) = tut.message() {
+                    fill_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [16, 102, 192, 232]);
+                    fill_rounded_rect_aa(dst, 196, 556, 632, 12, 6, [92, 178, 255, 70]);
+                    stroke_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [242, 250, 255, 235]);
+                    self.draw_text_outlined(dst, msg, 512.0, 577.0, 13, [255, 255, 255, 255]);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn draw_victory_overlay(&self, dst: &mut [u8], _sim: &SimState) {
+        fill_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [18, 30, 44, 235]);
+        stroke_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [115, 240, 185, 230]);
+        self.draw_text_centered(
+            dst,
+            "STAGE COMPLETE!",
+            512.0,
+            236.0,
+            30,
+            [130, 255, 195, 255],
+            true,
+        );
+        for star in 0..3 {
+            let sx = 442.0 + (star as f32) * 70.0;
+            fill_circle_aa(dst, sx, 336.0, 18.0, [255, 218, 66, 250]);
+            fill_circle_aa(dst, sx, 336.0, 8.5, [255, 250, 205, 255]);
+        }
+    }
+
+    pub(crate) fn measure_text(&self, text: &str, size: u16) -> f32 {
+        let mut w = 0.0f32;
+        for ch in text.chars() {
+            if let Some(g) = self.glyphs.get(&(ch, size)) {
+                w += g.metrics.advance_width;
+            }
+        }
+        w
+    }
+
+    pub(crate) fn draw_text_outlined(
+        &self,
+        dst: &mut [u8],
+        text: &str,
+        cx: f32,
+        baseline_y: f32,
+        size: u16,
+        rgba: [u8; 4],
+    ) {
+        let w = self.measure_text(text, size);
+        let x0 = cx - w * 0.5;
+        let dark = [14, 20, 28, rgba[3]];
+        for &(ox, oy) in &[
+            (-1.2, 0.0),
+            (1.2, 0.0),
+            (0.0, -1.2),
+            (0.0, 1.2),
+            (-0.9, -0.9),
+            (0.9, 0.9),
+            (0.9, -0.9),
+            (-0.9, 0.9),
+        ] {
+            self.draw_text_left(dst, text, x0 + ox, baseline_y + oy, size, dark);
+        }
+        self.draw_text_left(dst, text, x0, baseline_y, size, rgba);
+    }
+
+    pub(crate) fn draw_text_centered(
+        &self,
+        dst: &mut [u8],
+        text: &str,
+        cx: f32,
+        baseline_y: f32,
+        size: u16,
+        rgba: [u8; 4],
+        shadow: bool,
+    ) {
+        let w = self.measure_text(text, size);
+        let x0 = cx - w * 0.5;
+        if shadow {
+            self.draw_text_left(dst, text, x0 + 1.0, baseline_y + 1.2, size, [14, 20, 28, rgba[3]]);
+        }
+        self.draw_text_left(dst, text, x0, baseline_y, size, rgba);
+    }
+
+    pub(crate) fn draw_text_left(
+        &self,
+        dst: &mut [u8],
+        text: &str,
+        start_x: f32,
+        baseline_y: f32,
+        size: u16,
+        rgba: [u8; 4],
+    ) {
+        let mut cursor_x = start_x;
+        let alpha_mul = rgba[3] as u32;
+        for ch in text.chars() {
+            let Some(g) = self.glyphs.get(&(ch, size)) else {
+                continue;
+            };
+            let gx0 = (cursor_x + g.metrics.xmin as f32).round() as i32;
+            let gy0 = (baseline_y - g.metrics.height as f32 - g.metrics.ymin as f32).round() as i32;
+            for row in 0..g.metrics.height {
+                let dy = gy0 + row as i32;
+                if dy < 0 || dy >= H_USIZE as i32 {
+                    continue;
+                }
+                let dy_u = dy as usize;
+                for col in 0..g.metrics.width {
+                    let dx = gx0 + col as i32;
+                    if dx < 0 || dx >= W_USIZE as i32 {
+                        continue;
+                    }
+                    let cov = g.bitmap[row * g.metrics.width + col] as u32;
+                    if cov == 0 {
+                        continue;
+                    }
+                    let a = (cov * alpha_mul) / 255;
+                    let ia = 255 - a;
+                    let di = (dy_u * W_USIZE + dx as usize) * 4;
+                    dst[di] = ((rgba[0] as u32 * a + dst[di] as u32 * ia) >> 8) as u8;
+                    dst[di + 1] = ((rgba[1] as u32 * a + dst[di + 1] as u32 * ia) >> 8) as u8;
+                    dst[di + 2] = ((rgba[2] as u32 * a + dst[di + 2] as u32 * ia) >> 8) as u8;
+                }
+            }
+            cursor_x += g.metrics.advance_width;
+        }
+    }
+}
+
+#[inline]
+fn thumb_blend(dst: &mut [u8], wu: usize, hu: usize, x: i32, y: i32, rgb: [u8; 3], a: u8) {
+    if x < 0 || y < 0 || x >= wu as i32 || y >= hu as i32 || a == 0 {
+        return;
+    }
+    let i = (y as usize * wu + x as usize) * 4;
+    let au = a as u32;
+    let ia = 255 - au;
+    dst[i] = ((rgb[0] as u32 * au + dst[i] as u32 * ia) >> 8) as u8;
+    dst[i + 1] = ((rgb[1] as u32 * au + dst[i + 1] as u32 * ia) >> 8) as u8;
+    dst[i + 2] = ((rgb[2] as u32 * au + dst[i + 2] as u32 * ia) >> 8) as u8;
+}
+
+fn thumb_fill_ellipse(
+    dst: &mut [u8],
+    wu: usize,
+    hu: usize,
+    cx: f32,
+    cy: f32,
+    rx: f32,
+    ry: f32,
+    rgb: [u8; 3],
+    max_a: u8,
+) {
+    let x0 = (cx - rx - 1.5).floor() as i32;
+    let x1 = (cx + rx + 1.5).ceil() as i32;
+    let y0 = (cy - ry - 1.5).floor() as i32;
+    let y1 = (cy + ry + 1.5).ceil() as i32;
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let nx = (x as f32 - cx) / rx.max(1.0);
+            let ny = (y as f32 - cy) / ry.max(1.0);
+            let d = (nx * nx + ny * ny).sqrt();
+            if d < 1.12 {
+                let cov = ((1.12 - d) * 6.5).clamp(0.0, 1.0);
+                thumb_blend(dst, wu, hu, x, y, rgb, (max_a as f32 * cov) as u8);
+            }
+        }
+    }
+}
+
+/// Renders a vivid Jelly-Go miniature diorama thumbnail (real painted chapter backdrop +
+/// sculpted SlimeWalls + stone pedestals + shaped creature silhouettes + eyes) for Level Select!
+pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
+    let idx = ((level_num.clamp(1, 75)) - 1) as usize;
+    let lvl = &CAMPAIGN_LEVELS[idx];
+    let theme = VatTheme::from_u32(lvl.chapter as u32);
+    let bg_tile = cached_thumb_backdrop(theme);
+    let mirror = (idx % 2) == 1;
+
+    let wu = w as usize;
+    let hu = h as usize;
+    for y in 0..hu {
+        let sy = (y * THUMB_CACHE_H / hu.max(1)).min(THUMB_CACHE_H - 1);
+        let top_vig = if y < 6 { 0.86 + (y as f32 / 6.0) * 0.14 } else { 1.0 };
+        let bot_vig = if y + 10 > hu { 0.72 + ((hu - y) as f32 / 10.0) * 0.28 } else { 1.0 };
+        let vig = top_vig * bot_vig;
+        for x in 0..wu {
+            let mut sx_t = (x * THUMB_CACHE_W / wu.max(1)).min(THUMB_CACHE_W - 1);
+            if mirror {
+                sx_t = THUMB_CACHE_W - 1 - sx_t;
+            }
+            let si = (sy * THUMB_CACHE_W + sx_t) * 4;
+            let di = (y * wu + x) * 4;
+            out_rgba[di] = (bg_tile[si] as f32 * vig) as u8;
+            out_rgba[di + 1] = (bg_tile[si + 1] as f32 * vig) as u8;
+            out_rgba[di + 2] = (bg_tile[si + 2] as f32 * vig) as u8;
+            out_rgba[di + 3] = 255;
+        }
+    }
+
+    let sx = w as f32 / CANVAS_W as f32;
+    let sy = h as f32 / CANVAS_H as f32;
+
+    // Sculpted charcoal SlimeWalls with cast drop shadow & top sheen
+    for wl in lvl.walls {
+        let x1 = wl.x1 * sx;
+        let y1 = wl.y1 * sy;
+        let x2 = wl.x2 * sx;
+        let y2 = wl.y2 * sy;
+        let dx = x2 - x1;
+        let dy = y2 - y1;
+        let len2 = (dx * dx + dy * dy).max(1.0);
+        let rad = (wl.thickness * sx).max(2.6);
+        let pad = (rad + 4.0) as i32;
+        let min_x = (x1.min(x2) as i32 - pad).max(0);
+        let max_x = (x1.max(x2) as i32 + pad).min(wu as i32 - 1);
+        let min_y = (y1.min(y2) as i32 - pad).max(0);
+        let max_y = (y1.max(y2) as i32 + pad).min(hu as i32 - 1);
+        for py in min_y..=max_y {
+            for px in min_x..=max_x {
+                let fx = px as f32;
+                let fy = py as f32;
+                let t = (((fx - x1) * dx + (fy - y1) * dy) / len2).clamp(0.0, 1.0);
+                let cx = x1 + dx * t;
+                let cy = y1 + dy * t;
+                let d = (fx - cx).hypot(fy - cy);
+                if d <= rad + 1.1 {
+                    let cov = (rad + 1.1 - d).clamp(0.0, 1.0);
+                    let u = d / rad;
+                    let hl = (fy - cy) < -rad * 0.25 && u < 0.72;
+                    let col = if u > 0.72 {
+                        [14, 18, 26]
+                    } else if hl {
+                        [88, 104, 124]
+                    } else {
+                        [34, 42, 54]
+                    };
+                    thumb_blend(out_rgba, wu, hu, px, py, col, (cov * 255.0) as u8);
+                } else if (fx - (cx + 1.0)).hypot(fy - (cy + 2.2)) < rad + 1.5 {
+                    thumb_blend(out_rgba, wu, hu, px, py, [6, 10, 16], 85);
+                }
+            }
+        }
+    }
+
+    // Miniature Jelly creature silhouettes + pedestals + eyes + Boss crests
+    for b in lvl.buildings {
+        let cx = b.x * sx;
+        let cy = b.y * sy;
+        let sc = b.scale.clamp(0.75, 1.35);
+        let fac = Faction::from_level(b.faction);
+        let (base, hi, _) = fac.palette();
+
+        let (rx, ry) = match b.kind {
+            LevelKind::Boss => (11.5 * sc, 9.8 * sc),
+            LevelKind::Fort => (7.8 * sc, 8.2 * sc),
+            LevelKind::Lab => (6.6 * sc, 8.6 * sc),
+            LevelKind::Barracks => (7.2 * sc, 7.6 * sc),
+            LevelKind::House => (6.4 * sc, 6.2 * sc),
+        };
+
+        // Grounded pedestal shadow oval
+        thumb_fill_ellipse(
+            out_rgba,
+            wu,
+            hu,
+            cx,
+            cy + ry * 0.86,
+            rx * 1.16,
+            ry * 0.42,
+            [12, 20, 26],
+            145,
+        );
+        thumb_fill_ellipse(
+            out_rgba,
+            wu,
+            hu,
+            cx,
+            cy + ry * 0.74,
+            rx * 0.96,
+            ry * 0.32,
+            [72, 88, 76],
+            220,
+        );
+
+        // Boss crimson menace halo
+        if b.kind == LevelKind::Boss {
+            thumb_fill_ellipse(
+                out_rgba,
+                wu,
+                hu,
+                cx,
+                cy,
+                rx * 1.48,
+                ry * 1.42,
+                [240, 62, 92],
+                85,
+            );
+        }
+
+        // Outer silhouette rim (glowing cyan for Blue start nodes so maps read instantly!)
+        let rim = if fac == Faction::Blue {
+            [220, 248, 255]
+        } else {
+            [18, 24, 34]
+        };
+        thumb_fill_ellipse(out_rgba, wu, hu, cx, cy, rx + 1.3, ry + 1.3, rim, 255);
+        thumb_fill_ellipse(out_rgba, wu, hu, cx, cy, rx, ry, base, 255);
+
+        // Silhouette differentiator crown (Fort battlements / Lab flask cap / Boss pirate crest)
+        match b.kind {
+            LevelKind::Fort => {
+                thumb_fill_ellipse(out_rgba, wu, hu, cx, cy - ry * 0.75, rx * 0.62, 2.3, rim, 255);
+                thumb_fill_ellipse(out_rgba, wu, hu, cx, cy - ry * 0.75, rx * 0.50, 1.7, hi, 255);
+            }
+            LevelKind::Lab => {
+                thumb_fill_ellipse(out_rgba, wu, hu, cx, cy - ry * 0.90, rx * 0.45, 2.6, rim, 255);
+                thumb_fill_ellipse(
+                    out_rgba,
+                    wu,
+                    hu,
+                    cx,
+                    cy - ry * 0.90,
+                    rx * 0.34,
+                    1.9,
+                    [128, 250, 195],
+                    255,
+                );
+            }
+            LevelKind::Boss => {
+                thumb_fill_ellipse(
+                    out_rgba,
+                    wu,
+                    hu,
+                    cx,
+                    cy - ry * 0.88,
+                    rx * 0.84,
+                    3.2,
+                    [36, 24, 32],
+                    255,
+                );
+                thumb_fill_ellipse(
+                    out_rgba,
+                    wu,
+                    hu,
+                    cx,
+                    cy - ry * 0.66,
+                    rx * 0.95,
+                    1.4,
+                    [255, 92, 92],
+                    255,
+                );
+            }
+            _ => {}
+        }
+
+        // Specular top-left highlight dome
+        thumb_fill_ellipse(
+            out_rgba,
+            wu,
+            hu,
+            cx - rx * 0.28,
+            cy - ry * 0.30,
+            rx * 0.42,
+            ry * 0.34,
+            [
+                ((hi[0] as u16 + 255) / 2) as u8,
+                ((hi[1] as u16 + 255) / 2) as u8,
+                ((hi[2] as u16 + 255) / 2) as u8,
+            ],
+            205,
+        );
+
+        // Tiny bright living eyes on faction jellies
+        if fac != Faction::Neutral {
+            let ey = cy - ry * 0.16;
+            if matches!(b.kind, LevelKind::Fort | LevelKind::Lab) {
+                thumb_fill_ellipse(out_rgba, wu, hu, cx, ey, 1.5, 1.5, [252, 254, 255], 245);
+                thumb_fill_ellipse(out_rgba, wu, hu, cx, ey, 0.8, 0.8, [16, 22, 30], 255);
+            } else {
+                let sep = rx * 0.34;
+                let er = if b.kind == LevelKind::Boss { 1.8 } else { 1.25 };
+                thumb_fill_ellipse(out_rgba, wu, hu, cx - sep, ey, er, er, [252, 254, 255], 245);
+                thumb_fill_ellipse(out_rgba, wu, hu, cx + sep, ey, er, er, [252, 254, 255], 245);
+                thumb_fill_ellipse(
+                    out_rgba,
+                    wu,
+                    hu,
+                    cx - sep,
+                    ey,
+                    er * 0.52,
+                    er * 0.52,
+                    [16, 22, 30],
+                    255,
+                );
+                thumb_fill_ellipse(
+                    out_rgba,
+                    wu,
+                    hu,
+                    cx + sep,
+                    ey,
+                    er * 0.52,
+                    er * 0.52,
+                    [16, 22, 30],
+                    255,
+                );
+            }
+        }
+    }
+}

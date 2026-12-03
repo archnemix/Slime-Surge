@@ -3,7 +3,7 @@ import http.server
 import os
 import socketserver
 
-PORT = int(os.environ.get("PORT", "8080"))
+PORT = int(os.environ.get("PORT", "8002"))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -12,9 +12,15 @@ class SlimeHandler(http.server.SimpleHTTPRequestHandler):
         **http.server.SimpleHTTPRequestHandler.extensions_map,
         ".wasm": "application/wasm",
         ".html": "text/html; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
         ".js": "application/javascript; charset=utf-8",
+        ".mjs": "application/javascript; charset=utf-8",
         ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
         ".png": "image/png",
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
     }
 
     def translate_path(self, path):
@@ -29,6 +35,7 @@ class SlimeHandler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
         super().end_headers()
 
 

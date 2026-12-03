@@ -1,0 +1,99 @@
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 16, 26, 0.72);
+  backdrop-filter: blur(3.5px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-backdrop.open .modal-card {
+  animation: modalSpring 0.24s cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+}
+
+.modal-card {
+  width: min(440px, 90%);
+  background: linear-gradient(180deg, #1b3d5c 0%, #0f2438 100%);
+  border: 3px solid #6bd4ff;
+  border-radius: 20px;
+  padding: 22px 26px;
+  text-align: center;
+  color: #ebf7ff;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    0 22px 48px rgba(0, 0, 0, 0.58);
+}
+
+.modal-card.wide {
+  width: min(760px, 92%);
+  max-height: 86%;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.modal-title {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.big-stars {
+  font-size: 42px;
+  margin: 8px 0 12px;
+  letter-spacing: 6px;
+}
+
+.big-stars .pop-star {
+  display: inline-block;
+  animation: starPop 0.38s cubic-bezier(0.22, 1.35, 0.36, 1) backwards;
+}
+
+.res-info {
+  font-size: 14px;
+  font-weight: 800;
+  color: #cce8fa;
+  line-height: 1.45;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.hat-grid, .ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.item-tile {
+  border: 2px solid rgba(135, 210, 255, 0.28);
+  background: rgba(12, 28, 44, 0.72);
+  color: #dff2ff;
+  border-radius: 11px;
+  padding: 9px 11px;
+  font-size: 12px;
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+
+.item-tile strong { color: #ffffff; }
+.item-tile .tile-sub { color: #a8cee4; display: inline-block; margin-top: 2px; }
+.item-tile.unlocked { border-color: #46d87e; background: rgba(20, 74, 52, 0.72); }
+.item-tile.unlocked:hover { transform: translateY(-1px); }
+.item-tile.equipped {
+  border-color: #54c4ff;
+  background: rgba(22, 82, 134, 0.84);
+  box-shadow: 0 0 0 1px rgba(120, 224, 255, 0.45);
+}

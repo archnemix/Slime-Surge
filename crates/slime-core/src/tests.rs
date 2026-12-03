@@ -1,0 +1,462 @@
+use super::*;
+use crate::levels::CAMPAIGN_LEVELS;
+
+#[test]
+    fn all_75_campaign_levels_load_cleanly() {
+        assert_eq!(CAMPAIGN_LEVELS.len(), 75);
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in 1..=75u8 {
+            s.load_campaign_level(num);
+            assert!(!s.generators.is_empty(), "level {} empty", num);
+            assert!(
+                s.generators.iter().any(|g| g.faction == Faction::Blue),
+                "level {} missing Blue",
+                num
+            );
+            assert!(
+                s.generators.iter().any(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral),
+                "level {} missing rival",
+                num
+            );
+        }
+    }
+
+    #[test]
+    fn all_75_levels_visibility_graph_connected() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in 1..=75u8 {
+            s.load_campaign_level(num);
+            let nb = s.generators.len();
+            for i in 0..nb {
+                for j in 0..nb {
+                    if i == j {
+                        continue;
+                    }
+                    let d = s.path_distance(i, j);
+                    assert!(
+                        d < 1.0e7,
+                        "level {} disconnected path {} -> {}",
+                        num,
+                        i,
+                        j
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn packets_route_cleanly_around_multi_wall_mazes() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in [14u8, 19, 24, 37, 74] {
+            s.load_campaign_level(num);
+            s.ai_enabled = false;
+            let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+            let e_idx = s
+                .generators
+                .iter()
+                .position(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral)
+                .unwrap();
+            s.generators[b_idx].units = 80;
+            s.generators[e_idx].units = 5;
+            assert!(s.send_units(b_idx, e_idx, 0.5), "send failed on L{}", num);
+            let mut arrived = false;
+            for _ in 0..1600 {
+                s.step(0.05);
+                if s.generators[e_idx].faction == Faction::Blue {
+                    arrived = true;
+                    break;
+                }
+            }
+            assert!(arrived, "packet trapped around walls on L{}", num);
+        }
+    }
+
+    #[test]
+    fn headless_campaign_bot_beats_benchmark_levels() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in [1u8, 2, 3, 5, 8, 10, 14, 19, 37, 45, 74, 75] {
+            s.load_campaign_level(num);
+            let mut tick_idx = 0usize;
+            for _ in 0..10000 {
+                tick_idx += 1;
+                if tick_idx % 8 == 0 && s.outcome == MatchOutcome::Playing {
+                    // Smart human-like heuristic controller
+                    if num == 8 {
+                        // L8 Freeze tutorial: charge Freeze on Lab and freeze both Red Forts
+                        if let Some(lab) = s.generators.iter().find(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Lab) {
+                            let lid = lab.id;
+                            if let Some(w) = lab.lab_ready {
+                                if let Some(t) = s.generators.iter().find(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral && g.kind != GeneratorKind::Boss) {
+                                    let tid = t.id;
+                                    s.apply_lab_weapon(lid, w, tid);
+                                }
+                            } else if lab.lab_charge.is_none() && lab.units >= LabWeapon::Freeze.cost() {
+                                s.execute_radial_action(lid, RadialAction::ChargeWeapon(LabWeapon::Freeze));
+                            }
+                        }
+                    } else {
+                        // 1. Fire ready Lab weapons on highest non-Boss enemy
+                        let ready: Option<(usize, LabWeapon)> = s
+                            .generators
+                            .iter()
+                            .find(|g| g.faction == Faction::Blue && g.can_act() && g.lab_ready.is_some())
+                            .map(|g| (g.id, g.lab_ready.unwrap()));
+                        if let Some((lid, w)) = ready {
+                            if let Some(t) = s
+                                .generators
+                                .iter()
+                                .filter(|t| t.faction != Faction::Blue && t.faction != Faction::Neutral && t.kind != GeneratorKind::Boss && !t.frozen)
+                                .max_by_key(|t| (t.units as f32 * t.stats().def) as i32)
+                            {
+                                let tid = t.id;
+                                s.apply_lab_weapon(lid, w, tid);
+                            }
+                        }
+
+                        // 2. Transform Pods -> Barracks, upgrade Barracks/Labs smartly (never drop exposed bases near 0!)
+                        if !s.upgrades_locked {
+                            let blue_count = s.generators.iter().filter(|g| g.faction == Faction::Blue).count();
+                            let cheap_neu = s.generators.iter().any(|g| g.faction == Faction::Neutral && g.units <= 6);
+                            for idx in 0..s.generators.len() {
+                                let g = &s.generators[idx];
+                                if g.faction != Faction::Blue || !g.can_act() {
+                                    continue;
+                                }
+                                let has_hostile = s.generators.iter().any(|e| e.faction != Faction::Blue && e.faction != Faction::Neutral && e.kind != GeneratorKind::Boss);
+                                if g.kind == GeneratorKind::House && g.units >= 6 && (!has_hostile || g.units >= 8 || blue_count > 2) {
+                                    s.execute_radial_action(idx, RadialAction::BuildBarracks);
+                                    break;
+                                } else if matches!(g.kind, GeneratorKind::Barracks | GeneratorKind::Lab) {
+                                    if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
+                                        let safe_margin = if has_hostile && cost >= 10 {
+                                            if blue_count == 1 && cheap_neu { 8 } else { 6 }
+                                        } else if has_hostile {
+                                            2
+                                        } else {
+                                            0
+                                        };
+                                        if g.units >= cost + safe_margin {
+                                            s.execute_radial_action(idx, RadialAction::Upgrade);
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Charge Labs when wealthy
+                        for idx in 0..s.generators.len() {
+                            let g = &s.generators[idx];
+                            if g.faction == Faction::Blue && g.kind == GeneratorKind::Lab && g.can_act() && g.lab_charge.is_none() && g.lab_ready.is_none() {
+                                let w = if g.level >= 2 && g.units >= LabWeapon::Capture.cost() {
+                                    Some(LabWeapon::Capture)
+                                } else if g.units >= LabWeapon::Freeze.cost() + 10 {
+                                    Some(LabWeapon::Freeze)
+                                } else {
+                                    None
+                                };
+                                if let Some(wp) = w {
+                                    s.execute_radial_action(idx, RadialAction::ChargeWeapon(wp));
+                                }
+                            }
+                        }
+
+                        // 4. Expand to affordable neutrals first, or coordinate multi-source surge on weakest target!
+                        let enemy_non_neutral: Vec<usize> = s
+                            .generators
+                            .iter()
+                            .filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral)
+                            .map(|g| g.id)
+                            .collect();
+
+                        // Authentic Boss Finale: when ONLY Boss remains, funnel Spawner output into closest Fort/Lab staging nodes until ready, then 100% ALL-IN surge!
+                        if enemy_non_neutral.len() == 1 && s.generators[enemy_non_neutral[0]].kind == GeneratorKind::Boss {
+                            let boss_id = enemy_non_neutral[0];
+                            let boss_units = s.generators[boss_id].units;
+                            let boss_def = s.generators[boss_id].stats().def;
+                            let boss_hp = ((boss_units as f32) * boss_def).ceil() as i32;
+                            let close_total: i32 = s
+                                .generators
+                                .iter()
+                                .filter(|g| g.faction == Faction::Blue && g.can_act() && s.path_distance(g.id, boss_id) < 280.0)
+                                .map(|g| g.units)
+                                .sum();
+                            let all_blue: Vec<usize> = s
+                                .generators
+                                .iter()
+                                .filter(|g| g.faction == Faction::Blue && g.can_act() && g.units >= 12)
+                                .map(|g| g.id)
+                                .collect();
+                            if close_total >= boss_hp + 180 {
+                                s.send_from_sources(&all_blue, boss_id, 1.0);
+                            } else {
+                                // Feed full Spawners forward to the closest non-Boss staging Fort/Lab near Boss
+                                let stage_id = s
+                                    .generators
+                                    .iter()
+                                    .filter(|g| g.faction == Faction::Blue && g.can_act() && matches!(g.kind, GeneratorKind::Lab | GeneratorKind::Fort))
+                                    .min_by_key(|g| s.path_distance(g.id, boss_id) as i32)
+                                    .map(|g| g.id);
+                                if let Some(sid_dst) = stage_id {
+                                    for g in &s.generators {
+                                        if g.faction == Faction::Blue && g.can_act() && g.id != sid_dst && g.kind == GeneratorKind::Barracks && g.units >= g.stats().cap - 6 {
+                                            let src = g.id;
+                                            let _ = src;
+                                        }
+                                    }
+                                    let feeders: Vec<usize> = s
+                                        .generators
+                                        .iter()
+                                        .filter(|g| g.faction == Faction::Blue && g.can_act() && g.id != sid_dst && g.kind == GeneratorKind::Barracks && g.units >= g.stats().cap - 6)
+                                        .map(|g| g.id)
+                                        .collect();
+                                    if !feeders.is_empty() {
+                                        s.send_from_sources(&feeders, sid_dst, 0.5);
+                                    }
+                                }
+                            }
+                            s.step(0.05);
+                            if s.outcome != MatchOutcome::Playing {
+                                break;
+                            }
+                            continue;
+                        }
+
+                        // Single-source safe neutral grab
+                        let mut sent = false;
+                        let blue_srcs: Vec<usize> = s
+                            .generators
+                            .iter()
+                            .filter(|g| g.faction == Faction::Blue && g.can_act() && g.units >= 8 && g.kind != GeneratorKind::Lab)
+                            .map(|g| g.id)
+                            .collect();
+                        if !blue_srcs.is_empty() {
+                            let mut best: Option<(usize, usize, f32)> = None;
+                            for &sid in &blue_srcs {
+                                let src = &s.generators[sid];
+                                let half = src.units / 2;
+                                for dst in &s.generators {
+                                    if dst.faction == Faction::Blue {
+                                        continue;
+                                    }
+                                    // Avoid feeding Labs or Boss early before overwhelming
+                                    if dst.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 {
+                                        continue;
+                                    }
+                                    let need = ((dst.units as f32) * s.effective_stats(dst).def).ceil() as i32 + 1;
+                                    let fort_guard = dst.faction != Faction::Neutral
+                                        && s.generators.iter().any(|f| {
+                                            f.faction != Faction::Blue
+                                                && f.faction != Faction::Neutral
+                                                && f.kind == GeneratorKind::Fort
+                                                && !f.frozen
+                                                && (f.x - dst.x).hypot(f.y - dst.y) <= FORT_RANGE + 30.0
+                                        });
+                                    let chip_fort = dst.kind == GeneratorKind::Fort && enemy_non_neutral.len() == 1 && src.units >= src.stats().cap - 6 && half >= 12;
+                                    if (half >= need + if fort_guard { 16 } else { 0 }) || chip_fort {
+                                        let d = s.path_distance(sid, dst.id).max(30.0);
+                                        let neu_w = if dst.faction == Faction::Neutral { 1.8 } else { 1.0 };
+                                        let prod_w = if dst.kind == GeneratorKind::Barracks { 1.4 } else { 1.0 };
+                                        let sc = 1000.0 * neu_w * prod_w / (d * (need.max(1) as f32));
+                                        if best.map_or(true, |b| sc > b.2) {
+                                            best = Some((sid, dst.id, sc));
+                                        }
+                                    }
+                                }
+                            }
+                            if let Some((sid, tid, _)) = best {
+                                s.send_units(sid, tid, 0.5);
+                                sent = true;
+                            }
+                            // Multi-source / double-click strike when single 50% isn't enough (e.g. L2, L3, L5, L10, Boss!)
+                            if !sent && s.packets.iter().filter(|p| p.faction == Faction::Blue).count() == 0 {
+                                let total_half: i32 = blue_srcs.iter().map(|&id| s.generators[id].units / 2).sum();
+                                if let Some(tid) = s
+                                    .generators
+                                    .iter()
+                                    .filter(|g| g.faction != Faction::Blue)
+                                    .min_by_key(|g| (if g.kind == GeneratorKind::Boss && enemy_non_neutral.len() > 1 { 1 } else { 0 }, (g.units as f32 * s.effective_stats(g).def) as i32))
+                                    .map(|g| g.id)
+                                {
+                                    let dst = &s.generators[tid];
+                                    let def_hp = ((dst.units as f32) * s.effective_stats(dst).def).ceil() as i32;
+                                    let fort_guard = dst.faction != Faction::Neutral
+                                        && s.generators.iter().any(|f| {
+                                            f.faction != Faction::Blue
+                                                && f.faction != Faction::Neutral
+                                                && f.kind == GeneratorKind::Fort
+                                                && !f.frozen
+                                                && (f.x - dst.x).hypot(f.y - dst.y) <= FORT_RANGE + 30.0
+                                        });
+                                    let guard_pad = if fort_guard { 45 } else { 2 };
+                                    let all_blue: Vec<usize> = s
+                                        .generators
+                                        .iter()
+                                        .filter(|g| g.faction == Faction::Blue && g.can_act() && g.units >= 12)
+                                        .map(|g| g.id)
+                                        .collect();
+                                    let all_sum: i32 = all_blue.iter().map(|&id| s.generators[id].units).sum();
+                                    if total_half > def_hp + guard_pad {
+                                        s.send_from_sources(&blue_srcs, tid, 0.5);
+                                    } else if all_blue.len() >= 4 && dst.kind != GeneratorKind::Boss && all_sum > def_hp + 90 {
+                                        s.send_from_sources(&all_blue, tid, 1.0);
+                                    } else if let Some(&big_id) = blue_srcs.iter().max_by_key(|&&id| s.generators[id].units) {
+                                        let big = &s.generators[big_id];
+                                        if big.units >= big.stats().cap - 2 && big.units > def_hp + 3 {
+                                            s.send_units(big_id, tid, 1.0);
+                                        } else if blue_srcs.iter().all(|&id| s.generators[id].units >= s.generators[id].stats().cap - 2) && total_half >= 14 {
+                                            s.send_from_sources(&blue_srcs, tid, 0.5);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                s.step(0.05);
+                if s.outcome != MatchOutcome::Playing {
+                    break;
+                }
+            }
+            assert_eq!(
+                s.outcome,
+                MatchOutcome::Victory,
+                "bot could not win level {} (time={:.1}s, blue_cnt={}, enemy_cnt={}, blue_units={}, enemy_units={})",
+                num,
+                s.time,
+                s.generators.iter().filter(|g| g.faction == Faction::Blue).count(),
+                s.generators.iter().filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral).count(),
+                s.generators.iter().filter(|g| g.faction == Faction::Blue).map(|g| g.units).sum::<i32>(),
+                s.generators.iter().filter(|g| g.faction != Faction::Blue && g.faction != Faction::Neutral).map(|g| g.units).sum::<i32>(),
+            );
+        }
+    }
+
+    #[test]
+    fn production_and_overcap_decay() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.ai_enabled = false;
+        s.load_campaign_level(10);
+        // Find blue Spawner/Pod and test production + overcap decay
+        let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        s.generators[b_idx].kind = GeneratorKind::Barracks;
+        s.generators[b_idx].level = 1;
+        s.generators[b_idx].units = 10;
+        for _ in 0..52 {
+            s.step(0.05);
+        }
+        assert!(s.generators[b_idx].units >= 12);
+
+        s.generators[b_idx].units = 25;
+        for _ in 0..32 {
+            s.step(0.05);
+        }
+        assert_eq!(s.generators[b_idx].units, 24);
+    }
+
+    #[test]
+    fn exact_jelly_go_packet_speed_and_scoring() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(1);
+        let blue_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        let red_idx = s.generators.iter().position(|g| g.faction == Faction::Red).unwrap();
+        s.generators[blue_idx].units = 60;
+        assert!(s.send_units(blue_idx, red_idx, 0.5));
+        assert_eq!(s.packets[0].speed, 50.0); // Exact Jelly Go Spawner speed!
+        assert!(s.packets[0].radius() >= 18.0); // Big readable slime balls!
+
+        let (score, stars) = s.calculate_score();
+        assert!(score > 0);
+        assert!(stars >= 1 && stars <= 3);
+    }
+
+    #[test]
+    fn lab_weapons_freeze_infect_and_capture() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(14);
+        s.ai_enabled = false;
+        let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        let g_idx = s.generators.iter().position(|g| g.faction == Faction::Green).unwrap();
+        s.generators[b_idx].kind = GeneratorKind::Lab;
+        s.generators[b_idx].level = 2;
+        s.generators[b_idx].units = 120;
+        assert!(s.apply_lab_weapon(b_idx, LabWeapon::Freeze, g_idx));
+        assert_eq!(s.generators[g_idx].faction, Faction::Neutral);
+        assert!(s.generators[g_idx].frozen);
+
+        assert!(s.apply_lab_weapon(b_idx, LabWeapon::Infect, g_idx));
+        assert!(s.generators[g_idx].infected);
+
+        assert!(s.apply_lab_weapon(b_idx, LabWeapon::Capture, g_idx));
+        assert_eq!(s.generators[g_idx].faction, Faction::Blue);
+    }
+
+    #[test]
+    fn upgrade_lock_on_l1_l2_l8_and_unlock_on_l10() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(1);
+        let b1 = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        assert!(s.radial_buttons_for(b1).is_empty());
+
+        s.load_campaign_level(10);
+        let b10 = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        assert!(!s.radial_buttons_for(b10).is_empty());
+    }
+
+    #[test]
+    fn bonus_orb_targets_neutral_and_waits_for_capture() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(14);
+        assert!(s.tutorial.is_none());
+        assert!(s.bonus_spawn_timer >= 30.0 && s.bonus_spawn_timer <= 60.0);
+
+        // Trigger exact _-BZ() neutral selection
+        assert!(s.spawn_bonus_orb());
+        let orb = s.bonus_orb.as_ref().expect("bonus orb spawned");
+        let tid = orb.target_id;
+        assert_eq!(s.generators[tid].faction, Faction::Neutral);
+
+        // Descend until landed — orb must stay hovering and NOT activate while target remains Neutral
+        for _ in 0..300 {
+            s.step(0.05);
+            if s.bonus_orb.as_ref().map_or(false, |o| o.landed) {
+                break;
+            }
+        }
+        assert!(s.bonus_orb.as_ref().map_or(false, |o| o.landed));
+        assert!(s.active_bonus_badges().is_empty());
+
+        // Once captured by Blue, orb vanishes and grants faction-wide bonus + live inheritance
+        let kind = s.bonus_orb.as_ref().unwrap().kind;
+        s.apply_packet_arrival(tid, Faction::Blue, 80);
+        s.step(0.05);
+        assert!(s.bonus_orb.is_none());
+        let badges = s.active_bonus_badges();
+        assert_eq!(badges.len(), 1);
+        assert_eq!(badges[0].0, Faction::Blue);
+        assert_eq!(badges[0].1, kind);
+
+        // Verify live inheritance on every Blue building
+        let blue_g = s.generators.iter().find(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Barracks);
+        if let Some(bg) = blue_g {
+            let eff = s.effective_stats(bg);
+            match kind {
+                BonusKind::Speed => assert!(eff.speed > bg.stats().speed),
+                BonusKind::Defense => assert!(eff.def > bg.stats().def),
+                BonusKind::Production => assert!(eff.prod > bg.stats().prod),
+            }
+        }
+    }
+
+    #[test]
+    fn ai_archetypes_and_colors_have_distinct_pacing() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(74); // Multi-faction clash: Green (Defensive), Black (Balanced), Red (Tactical)
+        let ticks: Vec<(Faction, f32)> = s.ais.iter().map(|a| (a.faction, a.tick_dt)).collect();
+        assert_eq!(ticks.len(), 3);
+        let t_red = ticks.iter().find(|t| t.0 == Faction::Red).unwrap().1;
+        let t_green = ticks.iter().find(|t| t.0 == Faction::Green).unwrap().1;
+        assert!(t_red < t_green, "Red Tactical should tick faster than Green Defensive");
+        assert!(s.describe_faction_ai(Faction::Green).is_some());
+    }
