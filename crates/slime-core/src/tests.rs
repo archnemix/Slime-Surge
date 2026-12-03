@@ -460,3 +460,130 @@ use crate::levels::CAMPAIGN_LEVELS;
         assert!(t_red < t_green, "Red Tactical should tick faster than Green Defensive");
         assert!(s.describe_faction_ai(Faction::Green).is_some());
     }
+
+    #[test]
+    fn neutral_fort_attacks_all_colors_and_colored_fort_spares_own() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(6); // Has Neutral Forts
+        s.ai_enabled = false;
+        let fort_idx = s
+            .generators
+            .iter()
+            .position(|g| g.kind == GeneratorKind::Fort && g.faction == Faction::Neutral)
+            .expect("level 6 has neutral fort");
+        let fx = s.generators[fort_idx].x;
+        let fy = s.generators[fort_idx].y;
+
+        // Spawn an incoming Blue packet inside FORT_RANGE aimed at the Neutral Fort
+        s.packets.push(Packet {
+            id: 901,
+            faction: Faction::Blue,
+            src_id: 1,
+            dst_id: fort_idx,
+            units: 12,
+            x: fx - 95.0,
+            y: fy,
+            vx: 5.0,
+            vy: 0.0,
+            speed: 5.0,
+            launch_timer: 0.0,
+            arrive_timer: 0.0,
+            phase: 0.0,
+            anim_phase: 0.0,
+            waypoints: vec![(fx, fy)],
+        });
+        s.step(0.05);
+        assert!(
+            !s.bolts.is_empty(),
+            "Neutral Fort must fire defensive bolts at incoming Blue packets!"
+        );
+
+        // Now capture the Fort as Red and place a Red packet in range: Red Fort must NOT shoot Red
+        s.bolts.clear();
+        s.packets.clear();
+        s.generators[fort_idx].faction = Faction::Red;
+        s.generators[fort_idx].turret_cooldown = 0.0;
+        s.packets.push(Packet {
+            id: 902,
+            faction: Faction::Red,
+            src_id: 0,
+            dst_id: fort_idx,
+            units: 12,
+            x: fx - 95.0,
+            y: fy,
+            vx: 5.0,
+            vy: 0.0,
+            speed: 5.0,
+            launch_timer: 0.0,
+            arrive_timer: 0.0,
+            phase: 0.0,
+            anim_phase: 0.0,
+            waypoints: vec![(fx, fy)],
+        });
+        s.step(0.05);
+        assert!(
+            s.bolts.is_empty(),
+            "Red Fort must spare its own Red packets!"
+        );
+    }
+
+    #[test]
+    fn lab_blocks_sending_while_preparing_until_cancelled() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(8); // Blue Lab at idx 1, Red Fort at idx 0
+        s.ai_enabled = false;
+        let lab_id = s
+            .generators
+            .iter()
+            .position(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Lab)
+            .unwrap();
+        let target_id = s
+            .generators
+            .iter()
+            .position(|g| g.faction == Faction::Red)
+            .unwrap();
+
+        assert!(s.execute_radial_action(lab_id, RadialAction::ChargeWeapon(LabWeapon::Freeze)));
+        assert!(s.generators[lab_id].lab_charge.is_some());
+        assert!(
+            !s.send_units(lab_id, target_id, 0.5),
+            "Must NOT allow sending jellies out of a Lab while brewing a chemical!"
+        );
+
+        // Even once loaded & ready, sending jellies remains blocked until fired or cancelled
+        for _ in 0..320 {
+            s.step(0.05);
+        }
+        assert_eq!(s.generators[lab_id].lab_ready, Some(LabWeapon::Freeze));
+        assert!(
+            !s.send_units(lab_id, target_id, 0.5),
+            "Must NOT allow sending jellies while holding a ready Lab chemical!"
+        );
+
+        // Radial menu offers CancelWeapon; cancelling unlocks sending again
+        let btns = s.radial_buttons_for(lab_id);
+        assert!(btns.iter().any(|b| b.action == RadialAction::CancelWeapon));
+        assert!(s.execute_radial_action(lab_id, RadialAction::CancelWeapon));
+        assert!(s.generators[lab_id].lab_charge.is_none());
+        assert!(s.generators[lab_id].lab_ready.is_none());
+        assert!(
+            s.send_units(lab_id, target_id, 0.5),
+            "Cancelling Lab weapon must unlock jelly dispatching!"
+        );
+    }
+
+    #[test]
+    fn demo_levels_cleanly_separated_from_playable_levels() {
+        use crate::levels::{is_demo_level, DEMO_LEVEL_IDS, PLAYABLE_LEVEL_IDS};
+        assert_eq!(DEMO_LEVEL_IDS.len(), 6);
+        assert_eq!(PLAYABLE_LEVEL_IDS.len(), 69);
+        assert_eq!(DEMO_LEVEL_IDS.len() + PLAYABLE_LEVEL_IDS.len(), 75);
+        for &d in &DEMO_LEVEL_IDS {
+            assert!(is_demo_level(d));
+            assert!(CAMPAIGN_LEVELS[(d - 1) as usize].ais.is_empty());
+        }
+        for &p in &PLAYABLE_LEVEL_IDS {
+            assert!(!is_demo_level(p));
+            assert!(!CAMPAIGN_LEVELS[(p - 1) as usize].ais.is_empty());
+        }
+    }

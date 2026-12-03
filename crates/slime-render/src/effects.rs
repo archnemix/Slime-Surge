@@ -239,17 +239,92 @@ impl Renderer {
                 sim.time * 1.8,
             );
         }
-        let glow_r = 25.0 + orb.pulse.sin() * 3.0;
-        fill_circle_aa(dst, orb.x, orb.y, glow_r, [c[0], c[1], c[2], 70]);
-        fill_circle_aa(dst, orb.x, orb.y, 17.0, [255, 255, 255, 238]);
-        fill_circle_aa(dst, orb.x, orb.y, 14.0, [c[0], c[1], c[2], 255]);
-        stroke_circle_aa(dst, orb.x, orb.y, 17.0, 2.4, [20, 28, 38, 240]);
-        let ch = match orb.kind {
-            BonusKind::Speed => "S",
-            BonusKind::Defense => "D",
-            BonusKind::Production => "P",
-        };
-        self.draw_text_outlined(dst, ch, orb.x, orb.y + 5.0, 15, [255, 255, 255, 255]);
+        let orb_y = orb.y + orb.pulse.sin() * 3.5;
+
+        // 3 orbiting diamond sparkles around the Giving Power relic
+        for k in 0..3 {
+            let ang = sim.time * 2.3 + (k as f32) * (std::f32::consts::TAU / 3.0);
+            let sx = orb.x + ang.cos() * 25.0;
+            let sy = orb_y + ang.sin() * 14.0;
+            fill_circle_aa(dst, sx, sy, 3.6, [c[0], c[1], c[2], 145]);
+            fill_circle_aa(dst, sx, sy, 1.9, [255, 255, 255, 245]);
+        }
+
+        // Expressive sculpted Relic Medallion (NOT a plain circle!)
+        match orb.kind {
+            BonusKind::Speed => {
+                // 8-point Golden Starburst Crest + Supersonic Winged Lightning Bolt
+                for k in 0..8 {
+                    let ang = (k as f32) * (std::f32::consts::PI / 4.0) + sim.time * 0.7;
+                    let tip = if k % 2 == 0 { 22.0 } else { 15.0 };
+                    draw_line_aa(
+                        dst,
+                        orb.x,
+                        orb_y,
+                        orb.x + ang.cos() * tip,
+                        orb_y + ang.sin() * tip,
+                        6.2,
+                        [24, 34, 48, 225],
+                    );
+                    draw_line_aa(
+                        dst,
+                        orb.x,
+                        orb_y,
+                        orb.x + ang.cos() * (tip - 2.0),
+                        orb_y + ang.sin() * (tip - 2.0),
+                        4.2,
+                        [c[0], c[1], c[2], 255],
+                    );
+                }
+                fill_circle_aa(dst, orb.x, orb_y, 13.0, [20, 42, 68, 248]);
+                stroke_circle_aa(dst, orb.x, orb_y, 13.0, 2.0, [255, 248, 170, 255]);
+                // Twin-chevron golden lightning bolt
+                draw_line_aa(dst, orb.x + 3.5, orb_y - 9.0, orb.x - 4.0, orb_y - 0.5, 3.4, [255, 232, 74, 255]);
+                draw_line_aa(dst, orb.x - 4.0, orb_y - 0.5, orb.x + 3.5, orb_y - 0.5, 3.2, [255, 255, 195, 255]);
+                draw_line_aa(dst, orb.x + 3.5, orb_y - 0.5, orb.x - 3.5, orb_y + 9.0, 3.4, [255, 214, 52, 255]);
+            }
+            BonusKind::Defense => {
+                // Faceted Aegis Crystal Shield Emblem (broad armored shoulders tapering to a point!)
+                fill_circle_aa(dst, orb.x, orb_y, 24.0, [c[0], c[1], c[2], 64]);
+                for row in -14..=16i32 {
+                    let t = ((row + 14) as f32 / 30.0).clamp(0.0, 1.0);
+                    let half_w = if t < 0.42 {
+                        15.0 - (0.42 - t) * 4.0
+                    } else {
+                        15.0 * (1.0 - ((t - 0.42) / 0.58).powf(1.28))
+                    };
+                    let hw = half_w.max(1.2);
+                    let py = orb_y + row as f32;
+                    draw_line_aa(dst, orb.x - hw - 1.5, py, orb.x + hw + 1.5, py, 2.0, [18, 28, 42, 245]);
+                    let fill_col = if t < 0.14 || hw < 3.0 {
+                        [255, 216, 86, 255]
+                    } else {
+                        [c[0], c[1], c[2], 255]
+                    };
+                    draw_line_aa(dst, orb.x - hw + 1.0, py, orb.x + hw - 1.0, py, 1.6, fill_col);
+                }
+                // Diagonal armored metallic sheen + glowing core diamond
+                draw_line_aa(dst, orb.x - 9.0, orb_y - 9.0, orb.x + 7.0, orb_y + 4.0, 4.0, [255, 255, 255, 95]);
+                draw_line_aa(dst, orb.x, orb_y - 6.0, orb.x, orb_y + 6.0, 4.2, [255, 248, 190, 250]);
+                draw_line_aa(dst, orb.x - 5.0, orb_y, orb.x + 5.0, orb_y, 3.4, [255, 248, 190, 250]);
+            }
+            BonusKind::Production => {
+                // Bubbling Bio-Catalyst Elixir Flask + Glowing +1 Vitality Cross
+                fill_circle_aa(dst, orb.x, orb_y + 2.0, 24.0, [c[0], c[1], c[2], 66]);
+                // Flask neck & flared cork rim
+                fill_rounded_rect_aa(dst, orb.x as i32 - 6, orb_y as i32 - 17, 12, 11, 3, [20, 32, 42, 245]);
+                fill_rounded_rect_aa(dst, orb.x as i32 - 4, orb_y as i32 - 15, 8, 9, 2, [196, 248, 224, 245]);
+                fill_rounded_rect_aa(dst, orb.x as i32 - 8, orb_y as i32 - 19, 16, 4, 2, [255, 216, 98, 255]);
+                // Round glass flask body + emerald elixir fill
+                fill_circle_aa(dst, orb.x, orb_y + 3.0, 15.0, [18, 28, 38, 245]);
+                fill_circle_aa(dst, orb.x, orb_y + 3.0, 13.0, [c[0], c[1], c[2], 255]);
+                fill_circle_aa(dst, orb.x - 4.0, orb_y - 1.0, 4.2, [220, 255, 232, 175]);
+                // Crisp glowing '+' catalyst sign inside the flask
+                draw_line_aa(dst, orb.x - 5.5, orb_y + 3.0, orb.x + 5.5, orb_y + 3.0, 3.2, [255, 255, 255, 255]);
+                draw_line_aa(dst, orb.x, orb_y - 2.5, orb.x, orb_y + 8.5, 3.2, [255, 255, 255, 255]);
+            }
+        }
+
         let cap_lbl = match orb.kind {
             BonusKind::Speed => "CAPTURE: +50 SPD",
             BonusKind::Defense => "CAPTURE: +1.5 DEF",
@@ -257,9 +332,9 @@ impl Renderer {
         };
         let cw = (self.measure_text(cap_lbl, 10) + 12.0).round() as i32;
         let cx0 = (orb.x as i32 - cw / 2).clamp(6, W_USIZE as i32 - cw - 6);
-        let cy0 = (orb.y as i32 - 34).max(42);
-        fill_rounded_rect_aa(dst, cx0, cy0, cw, 16, 6, [14, 22, 32, 215]);
-        stroke_rounded_rect_aa(dst, cx0, cy0, cw, 16, 6, [c[0], c[1], c[2], 220]);
+        let cy0 = (orb_y as i32 - 36).max(42);
+        fill_rounded_rect_aa(dst, cx0, cy0, cw, 16, 6, [14, 22, 32, 220]);
+        stroke_rounded_rect_aa(dst, cx0, cy0, cw, 16, 6, [c[0], c[1], c[2], 235]);
         self.draw_text_centered(
             dst,
             cap_lbl,
@@ -297,11 +372,11 @@ impl Renderer {
         for p in &sim.packets {
             let sq = p.squash_factor();
             let rad = p.radius() * (if is_single_zoom { 1.35 } else { 1.0 });
-            let stamp_idx = if rad < 20.0 {
+            let stamp_idx = if rad < 14.0 {
                 0
-            } else if rad < 23.0 {
+            } else if rad < 16.5 {
                 1
-            } else if rad < 26.0 {
+            } else if rad < 19.0 {
                 2
             } else {
                 3
@@ -352,11 +427,11 @@ impl Renderer {
 
             let txt = p.units.to_string();
             let fsz = if p.units >= 100 {
+                11
+            } else if rad >= 16.5 {
                 13
-            } else if rad >= 24.0 {
-                17
             } else {
-                15
+                12
             };
             self.draw_text_outlined(
                 dst,
@@ -385,7 +460,7 @@ impl Renderer {
         }
         for sp in &sim.splashes {
             let p = (sp.t / sp.duration).clamp(0.0, 1.0);
-            let r = 12.0 + sp.max_radius * p;
+            let r = 10.0 + sp.max_radius * p;
             let a = ((1.0 - p) * 205.0) as u8;
             let c = sp.faction.palette().1;
             stroke_circle_aa(
@@ -393,9 +468,22 @@ impl Renderer {
                 sp.x,
                 sp.y,
                 r,
-                3.2 * (1.0 - p * 0.5),
+                3.0 * (1.0 - p * 0.5),
                 [c[0], c[1], c[2], a],
             );
+            // Radial flying slime droplets for lively organic splat feedback
+            for k in 0..6 {
+                let ang = (k as f32) * (PI / 3.0) + (sp.x * 0.03);
+                let dr = r * 0.92;
+                let drop_r = (3.4 * (1.0 - p * 0.7)).max(1.2);
+                fill_circle_aa(
+                    dst,
+                    sp.x + ang.cos() * dr,
+                    sp.y + ang.sin() * dr,
+                    drop_r,
+                    [c[0], c[1], c[2], a],
+                );
+            }
         }
 
         if sim.mode == StageMode::InteractiveArena && sim.selected_ids.len() == 1 {

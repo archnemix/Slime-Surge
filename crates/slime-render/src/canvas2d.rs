@@ -1,36 +1,249 @@
 use std::f32::consts::TAU;
 
 use slime_core::{Faction, VatTheme};
-use zune_jpeg::JpegDecoder;
 
-use crate::assets::{backdrop_bytes_for_theme, SpriteRgba, H_USIZE, W_USIZE};
+use crate::assets::{cached_full_backdrop, SpriteRgba, H_USIZE, W_USIZE};
 
-/// Decodes the bespoke 1024x640 Jelly Go chapter backdrop JPEG cleanly into RGBA,
-/// softly balancing exposure & subtle horizontal flip on secondary stage variants.
-pub(crate) fn generate_jelly_backdrop(dst: &mut [u8], theme: VatTheme, variant: u8) {
-    let bytes = backdrop_bytes_for_theme(theme);
-    let mut dec = JpegDecoder::new(bytes);
-    let rgb = dec.decode().expect("embedded JPEG chapter backdrop valid");
-    let info = dec.dimensions().unwrap_or((W_USIZE, H_USIZE));
-    let src_w = info.0;
-    let src_h = info.1;
+#[inline]
+fn smooth01(t: f32) -> f32 {
+    let x = t.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+#[inline]
+fn blend_slice_px(dst: &mut [u8], w: usize, h: usize, x: i32, y: i32, r: u8, g: u8, b: u8, a: u8) {
+    if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 || a == 0 {
+        return;
+    }
+    let i = (y as usize * w + x as usize) * 4;
+    let au = a as u32;
+    let ia = 255 - au;
+    dst[i] = ((r as u32 * au + dst[i] as u32 * ia) >> 8) as u8;
+    dst[i + 1] = ((g as u32 * au + dst[i + 1] as u32 * ia) >> 8) as u8;
+    dst[i + 2] = ((b as u32 * au + dst[i + 2] as u32 * ia) >> 8) as u8;
+}
+
+/// Applies per-level distinct organic underwater shapes (dripping slime canopies, reef arches,
+/// spires, cellular ring membranes, creature silhouettes, and caustic god-rays) + rich hue grading
+/// onto any RGBA buffer `(w x h)` — shared identically between full arenas and 240x150 thumbnails.
+pub(crate) fn apply_level_organic_shapes(
+    dst: &mut [u8],
+    w: usize,
+    h: usize,
+    _theme: VatTheme,
+    level_num: u8,
+) {
+    if level_num == 0 {
+        return;
+    }
+    let seed = level_num as f32;
+    let archetype = (level_num.wrapping_mul(5).wrapping_add(level_num / 4)) % 6;
+    let palette_idx = (level_num.wrapping_mul(7).wrapping_add(level_num / 3)) % 10;
+
+    // 10 crisp underwater Jelly Go harmonies inspired by all 45+ stages (coral, lime, cobalt, plum, teal, peach...)
+    let palettes: [([f32; 3], [u8; 3], [u8; 3]); 10] = [
+        ([0.92, 1.06, 0.94], [28, 78, 56], [116, 242, 168]),   // Emerald Reef
+        ([1.06, 1.02, 0.80], [92, 68, 22], [255, 220, 118]),   // Sunlit Lime-Amber
+        ([0.82, 0.94, 1.14], [18, 42, 92], [118, 212, 255]),   // Cobalt Trench
+        ([1.10, 0.86, 0.94], [82, 28, 54], [255, 146, 186]),   // Coral Rose
+        ([0.96, 0.84, 1.10], [48, 24, 78], [210, 148, 255]),   // Mystic Plum
+        ([0.84, 1.08, 1.04], [18, 66, 72], [112, 246, 232]),   // Seafoam Lagoon
+        ([1.12, 0.92, 0.78], [86, 44, 24], [255, 184, 116]),   // Peach Grotto
+        ([0.98, 1.10, 0.82], [44, 72, 20], [192, 248, 102]),   // Electric Bio-Lime
+        ([0.86, 0.88, 1.10], [22, 26, 68], [142, 168, 255]),   // Sapphire Nocturne
+        ([1.06, 0.80, 0.82], [68, 18, 32], [255, 112, 146]),   // Crimson Abyss
+    ];
+    let (tint, cave_col, glow_col) = palettes[palette_idx as usize];
+    let phase_a = seed * 1.37;
+    let phase_b = seed * 2.13;
+    let flip = if (level_num % 2) == 1 { 1.0f32 } else { -1.0f32 };
+
+    let wf = w.max(1) as f32;
+    let hf = h.max(1) as f32;
+
+    // Precompute per-column curves & beam factors to run in < 1.5 ms even at 1024x640
+    let mut top_drip = vec![0.0f32; w];
+    let mut bot_reef = vec![1.0f32; w];
+    for x in 0..w {
+        let u = x as f32 / wf;
+        let uu = if flip < 0.0 { 1.0 - u } else { u };
+        let w1 = (uu * TAU * 1.4 + phase_a).sin();
+        let w2 = (uu * TAU * 3.1 + phase_b).cos();
+        let w3 = (uu * TAU * 5.2 - phase_a * 0.6).sin();
+        top_drip[x] = match archetype {
+            0 => 0.14 + 0.065 * w1 + 0.042 * w2.abs() + 0.018 * w3,
+            1 => 0.08 + 0.055 * (uu - 0.5).abs() * 2.0 + 0.03 * w2,
+            2 => 0.06 + 0.03 * w1 + 0.02 * w3,
+            3 => 0.05 + 0.035 * (uu * TAU * 2.0 + phase_a).cos(),
+            4 => 0.11 + 0.09 * smooth01(1.0 - uu) + 0.03 * w2,
+            _ => 0.12 + 0.055 * w1.abs() + 0.03 * w3,
+        };
+        bot_reef[x] = match archetype {
+            0 => 0.89 - 0.045 * w2 - 0.025 * w1.abs(),
+            1 => 0.90 - 0.06 * smooth01((uu - 0.5).abs() * 2.0) - 0.02 * w3,
+            2 => {
+                // Rising coral spires at deterministic positions along bottom
+                let spire_a = (-((uu - (0.18 + (seed * 0.07).fract() * 0.12)) / 0.055).powi(2)).exp();
+                let spire_b = (-((uu - (0.54 + (seed * 0.11).fract() * 0.14)) / 0.048).powi(2)).exp();
+                let spire_c = (-((uu - (0.82 - (seed * 0.05).fract() * 0.10)) / 0.060).powi(2)).exp();
+                0.93 - spire_a * 0.44 - spire_b * 0.34 - spire_c * 0.48 - 0.02 * w1
+            }
+            3 => 0.92 - 0.035 * w1 - 0.02 * w2,
+            4 => 0.88 - 0.11 * smooth01(uu) - 0.025 * w2,
+            _ => 0.87 - 0.05 * w1.abs() - 0.03 * w3,
+        };
+    }
+
+    // Ring & creature coordinates for archetypes 3, 4, 5
+    let ring1 = (
+        0.28 + (seed * 0.13).fract() * 0.42,
+        0.34 + (seed * 0.19).fract() * 0.28,
+        0.22 + (seed * 0.07).fract() * 0.10,
+    );
+    let ring2 = (
+        0.68 - (seed * 0.17).fract() * 0.36,
+        0.58 - (seed * 0.11).fract() * 0.22,
+        0.16 + (seed * 0.09).fract() * 0.09,
+    );
+    let beam_shift = (seed * 0.29).fract();
+
+    for y in 0..h {
+        let v = y as f32 / hf;
+        let side_in_base = match archetype {
+            1 => 0.12 + 0.09 * ((v - 0.45).abs() * 2.0).powf(1.3) + 0.025 * (v * 9.0 + phase_a).sin(),
+            4 => 0.07 + 0.07 * (1.0 - v) + 0.02 * (v * 8.0 + phase_b).cos(),
+            5 => 0.09 + 0.06 * (v * 7.5 + phase_a).sin().abs(),
+            _ => 0.0,
+        };
+        let row = y * w * 4;
+        for x in 0..w {
+            let u = x as f32 / wf;
+            let uu = if flip < 0.0 { 1.0 - u } else { u };
+            let i = row + x * 4;
+
+            // Gentle per-level hue harmony wash
+            let mut r = (dst[i] as f32 * (0.64 + 0.36 * tint[0])).min(255.0);
+            let mut g = (dst[i + 1] as f32 * (0.64 + 0.36 * tint[1])).min(255.0);
+            let mut b = (dst[i + 2] as f32 * (0.64 + 0.36 * tint[2])).min(255.0);
+
+            // Diagonal sunlit caustic shafts (unique slant/phase per stage)
+            let shaft_u = uu * 1.85 + v * (0.55 * flip) + beam_shift;
+            let shaft = ((shaft_u * TAU * 1.5).sin().max(0.0)).powf(2.2) * (1.0 - v * 0.72);
+            if shaft > 0.02 {
+                let s = shaft * 0.18;
+                r = r * (1.0 - s) + glow_col[0] as f32 * s;
+                g = g * (1.0 - s) + glow_col[1] as f32 * s;
+                b = b * (1.0 - s) + glow_col[2] as f32 * s;
+            }
+
+            // Giant translucent cellular rings & curved organic ribbons (Archetype 3 / 2 / 4)
+            if matches!(archetype, 2 | 3 | 4) {
+                let d1 = ((uu - ring1.0) * 1.45).hypot(v - ring1.1);
+                let ring_band1 = (1.0 - ((d1 - ring1.2).abs() / 0.028)).clamp(0.0, 1.0);
+                let d2 = ((uu - ring2.0) * 1.45).hypot(v - ring2.1);
+                let ring_band2 = (1.0 - ((d2 - ring2.2).abs() / 0.022)).clamp(0.0, 1.0);
+                let ribbon = if archetype == 4 {
+                    let cur = 0.42 + 0.16 * (uu * 5.0 + phase_a).sin();
+                    (1.0 - ((v - cur).abs() / 0.045)).clamp(0.0, 1.0) * 0.55
+                } else {
+                    0.0
+                };
+                let glow_m = (ring_band1 * 0.22 + ring_band2 * 0.18 + ribbon * 0.20).min(0.32);
+                if glow_m > 0.005 {
+                    r = r * (1.0 - glow_m) + glow_col[0] as f32 * glow_m;
+                    g = g * (1.0 - glow_m) + glow_col[1] as f32 * glow_m;
+                    b = b * (1.0 - glow_m) + glow_col[2] as f32 * glow_m;
+                }
+            }
+
+            // Sculpted foreground/midground cave silhouettes (top drip + bottom reef/spires + side arches)
+            let td = top_drip[x];
+            let br = bot_reef[x];
+            let mut sil = 0.0f32;
+            let mut rim = 0.0f32;
+
+            if v < td + 0.015 {
+                sil = sil.max(smooth01((td + 0.012 - v) / 0.025) * 0.62);
+                rim = rim.max((1.0 - ((v - td).abs() / 0.012)).clamp(0.0, 1.0) * 0.25);
+            }
+            if v > br - 0.015 {
+                sil = sil.max(smooth01((v - (br - 0.012)) / 0.025) * 0.66);
+                rim = rim.max((1.0 - ((v - br).abs() / 0.012)).clamp(0.0, 1.0) * 0.28);
+            }
+            if side_in_base > 0.0 {
+                let d_side = uu.min(1.0 - uu);
+                if d_side < side_in_base + 0.015 {
+                    sil = sil.max(smooth01((side_in_base + 0.012 - d_side) / 0.028) * 0.58);
+                    rim = rim.max((1.0 - ((d_side - side_in_base).abs() / 0.012)).clamp(0.0, 1.0) * 0.22);
+                }
+            }
+
+            if sil > 0.005 {
+                r = r * (1.0 - sil) + cave_col[0] as f32 * sil;
+                g = g * (1.0 - sil) + cave_col[1] as f32 * sil;
+                b = b * (1.0 - sil) + cave_col[2] as f32 * sil;
+            }
+            if rim > 0.005 {
+                r = r * (1.0 - rim) + glow_col[0] as f32 * rim;
+                g = g * (1.0 - rim) + glow_col[1] as f32 * rim;
+                b = b * (1.0 - rim) + glow_col[2] as f32 * rim;
+            }
+
+            dst[i] = r.clamp(0.0, 255.0) as u8;
+            dst[i + 1] = g.clamp(0.0, 255.0) as u8;
+            dst[i + 2] = b.clamp(0.0, 255.0) as u8;
+        }
+    }
+
+    // Archetype 5 (or boss stages): peeking cavern monster eyes subtly glowing inside cave shadows
+    if archetype == 5 || level_num == 45 || level_num == 75 {
+        let ex = ((if flip > 0.0 { 0.87 } else { 0.13 }) * wf) as f32;
+        let ey = (0.14 * hf) as f32;
+        let er = (w as f32 * 0.0065).max(1.8);
+        let sep = er * 2.5;
+        for ox in [-sep, sep] {
+            let cx = ex + ox;
+            let x0 = (cx - er * 1.4).floor() as i32;
+            let x1 = (cx + er * 1.4).ceil() as i32;
+            let y0 = (ey - er * 1.4).floor() as i32;
+            let y1 = (ey + er * 1.4).ceil() as i32;
+            for py in y0..=y1 {
+                for px in x0..=x1 {
+                    let d = (px as f32 - cx).hypot(py as f32 - ey);
+                    if d < er * 1.25 {
+                        let a = ((1.0 - d / (er * 1.25)) * 185.0) as u8;
+                        blend_slice_px(dst, w, h, px, py, glow_col[0], glow_col[1], glow_col[2], a);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Decodes the cached 1024x640 Jelly Go chapter backdrop JPEG into RGBA and layers
+/// each stage's unique organic cave/coral/spire silhouette + lighting mood.
+pub(crate) fn generate_jelly_backdrop(
+    dst: &mut [u8],
+    theme: VatTheme,
+    level_num: u8,
+    variant: u8,
+) {
+    let rgb = cached_full_backdrop(theme);
     let mirror = variant % 2 == 1;
 
     for y in 0..H_USIZE {
-        let sy = (y * src_h / H_USIZE).min(src_h.saturating_sub(1));
+        let row = y * W_USIZE;
         for x in 0..W_USIZE {
-            let mut sx = (x * src_w / W_USIZE).min(src_w.saturating_sub(1));
-            if mirror {
-                sx = src_w.saturating_sub(1) - sx;
-            }
-            let si = (sy * src_w + sx) * 3;
-            let di = (y * W_USIZE + x) * 4;
+            let sx = if mirror { W_USIZE - 1 - x } else { x };
+            let si = (row + sx) * 3;
+            let di = (row + x) * 4;
             dst[di] = rgb[si];
             dst[di + 1] = rgb[si + 1];
             dst[di + 2] = rgb[si + 2];
             dst[di + 3] = 255;
         }
     }
+    apply_level_organic_shapes(dst, W_USIZE, H_USIZE, theme, level_num);
 }
 
 pub(crate) fn fill_ellipse_shadow(

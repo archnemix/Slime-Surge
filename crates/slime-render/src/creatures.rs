@@ -140,16 +140,22 @@ pub(crate) fn draw_creature_eyes(
         (-(time * 0.8 + g.phase).cos() * 0.35, 0.1)
     };
     let fierce = matches!(g.faction, Faction::Red | Faction::Black) && !g.frozen;
+    let spirited = g.faction == Faction::Orange && !g.frozen;
+    let calm_lid = g.faction == Faction::Green && !g.frozen;
 
     match g.kind {
         GeneratorKind::House => {
             let ey = draw_y - 11.5 * sy;
             let sep = 5.4 * sx;
             let r = 3.9 * sx;
-            let lb = if fierce { -1 } else { 0 };
-            let rb = if fierce { 1 } else { 0 };
+            let lb = if fierce { -1 } else if spirited { 1 } else { 0 };
+            let rb = if fierce { 1 } else if spirited { -1 } else { 0 };
             draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, lb);
             draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, rb);
+            if calm_lid && !blink {
+                draw_line_aa(dst, g.x - sep - r, ey - r * 0.55, g.x - sep + r, ey - r * 0.55, 1.8, [18, 28, 36, 220]);
+                draw_line_aa(dst, g.x + sep - r, ey - r * 0.55, g.x + sep + r, ey - r * 0.55, 1.8, [18, 28, 36, 220]);
+            }
         }
         GeneratorKind::Barracks => {
             let ey = draw_y - (10.5 + g.level as f32 * 0.8) * sy;
@@ -159,6 +165,10 @@ pub(crate) fn draw_creature_eyes(
             let rb = if fierce { 1 } else { 0 };
             draw_single_eye(dst, g.x - sep, ey, r, gx, gy, blink, g.frozen, g.infected, lb);
             draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, rb);
+            if calm_lid && !blink {
+                draw_line_aa(dst, g.x - sep - r, ey - r * 0.55, g.x - sep + r, ey - r * 0.55, 1.8, [18, 28, 36, 220]);
+                draw_line_aa(dst, g.x + sep - r, ey - r * 0.55, g.x + sep + r, ey - r * 0.55, 1.8, [18, 28, 36, 220]);
+            }
         }
         GeneratorKind::Fort => {
             let ey = draw_y - (12.5 + g.level as f32 * 1.2) * sy;
@@ -178,8 +188,13 @@ pub(crate) fn draw_creature_eyes(
                 [24, 30, 38, 240],
             );
             let r = (5.4 + g.level as f32 * 0.35) * sx;
-            fill_circle_aa(dst, g.x, ey, r + 2.0, [74, 86, 98, 250]);
+            fill_circle_aa(dst, g.x, ey, r + 2.4, [212, 168, 72, 240]);
+            fill_circle_aa(dst, g.x, ey, r + 1.5, [74, 86, 98, 250]);
             draw_single_eye(dst, g.x, ey, r, gx, gy, blink, g.frozen, g.infected, 0);
+            if let Some(w) = g.active_lab_weapon() {
+                let wc = w.fume_rgb();
+                fill_circle_aa(dst, g.x - r * 0.35, ey - r * 0.35, (r * 0.25).max(1.2), [wc[0], wc[1], wc[2], 145]);
+            }
         }
         GeneratorKind::Boss => {
             let ey = draw_y - 19.5 * sy;

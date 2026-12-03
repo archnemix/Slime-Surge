@@ -315,6 +315,15 @@ pub extern "C" fn wasm_maxed_forts() -> u32 {
     })
 }
 #[no_mangle]
+pub extern "C" fn wasm_is_demo_level(level: u32) -> u32 {
+    if slime_core::is_demo_level(level as u8) {
+        1
+    } else {
+        0
+    }
+}
+
+#[no_mangle]
 pub extern "C" fn wasm_maxed_labs() -> u32 {
     with_runtime(|rt| {
         rt.sim

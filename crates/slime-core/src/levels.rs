@@ -418,3 +418,20 @@ pub static CAMPAIGN_LEVELS: [CampaignLevel; 75] = [
     CampaignLevel { num: 74, chapter: 4, par_time_s: 214, three_star_score: 2146, upgrades_locked: false, buildings: B_74, walls: W_74, waypoints: WP_74, ais: A_74 },
     CampaignLevel { num: 75, chapter: 4, par_time_s: 245, three_star_score: 4040, upgrades_locked: false, buildings: B_75, walls: W_75, waypoints: WP_75, ais: A_75 },
 ];
+
+/// Interactive zero-AI guided demo/tutorial missions (separated from full skirmish battles).
+pub const DEMO_LEVEL_IDS: [u8; 6] = [1, 2, 3, 5, 8, 10];
+
+/// All 69 tactical campaign battle levels with active AI opponents.
+pub const PLAYABLE_LEVEL_IDS: [u8; 69] = [
+     4,  6,  7,  9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+    36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+    51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+    66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
+];
+
+pub fn is_demo_level(level: u8) -> bool {
+    matches!(level, 1 | 2 | 3 | 5 | 8 | 10)
+}
+

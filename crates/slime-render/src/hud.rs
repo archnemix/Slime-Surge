@@ -1,14 +1,15 @@
-use slime_core::levels::{LevelKind, CAMPAIGN_LEVELS};
+use slime_core::levels::{is_demo_level, LevelKind, CAMPAIGN_LEVELS};
 use slime_core::{
-    Faction, GeneratorKind, RadialAction, SimState, StageMode, VatTheme, CANVAS_H, CANVAS_W,
+    BonusKind, Faction, GeneratorKind, LabWeapon, RadialAction, SimState, StageMode, VatTheme,
+    CANVAS_H, CANVAS_W,
 };
 
 use crate::assets::{
     cached_thumb_backdrop, CachedGlyph, H_USIZE, THUMB_CACHE_H, THUMB_CACHE_W, W_USIZE,
 };
 use crate::canvas2d::{
-    fill_circle_aa, fill_rect_blend, fill_rounded_rect_aa, stroke_arc_aa, stroke_circle_aa,
-    stroke_rounded_rect_aa,
+    apply_level_organic_shapes, draw_line_aa, fill_circle_aa, fill_rect_blend,
+    fill_rounded_rect_aa, stroke_arc_aa, stroke_circle_aa, stroke_rounded_rect_aa,
 };
 use crate::Renderer;
 
@@ -86,6 +87,7 @@ impl Renderer {
                     };
                     (bg, [c[0], c[1], c[2], if btn.enabled { 255 } else { 125 }])
                 }
+                RadialAction::CancelWeapon => ([206, 38, 54, 248], [255, 202, 210, 255]),
                 RadialAction::BuildBarracks => {
                     let bg = if btn.enabled {
                         [24, 86, 162, 242]
@@ -149,7 +151,11 @@ impl Renderer {
                 [175, 188, 198, 220]
             };
             let cost_s = format!("-{}", btn.cost);
-            if btn.action == RadialAction::Upgrade {
+            if btn.action == RadialAction::CancelWeapon {
+                draw_line_aa(dst, bx - 6.0, by - 9.0, bx + 6.0, by + 3.0, 2.8, [255, 255, 255, 255]);
+                draw_line_aa(dst, bx + 6.0, by - 9.0, bx - 6.0, by + 3.0, 2.8, [255, 255, 255, 255]);
+                self.draw_text_centered(dst, "Cancel", bx, by + 14.0, 10, [255, 240, 240, 255], false);
+            } else if btn.action == RadialAction::Upgrade {
                 self.draw_text_outlined(
                     dst,
                     "\u{2191}",
@@ -165,6 +171,45 @@ impl Renderer {
                     by + 14.0,
                     12,
                     [255, 248, 185, fg[3]],
+                );
+            } else if let RadialAction::ChargeWeapon(w) = btn.action {
+                let wc = w.fume_rgb();
+                let iy = by - 7.0;
+                match w {
+                    LabWeapon::Freeze => {
+                        for k in 0..3 {
+                            let a = (k as f32) * (std::f32::consts::PI / 3.0);
+                            draw_line_aa(
+                                dst,
+                                bx - a.cos() * 6.5,
+                                iy - a.sin() * 6.5,
+                                bx + a.cos() * 6.5,
+                                iy + a.sin() * 6.5,
+                                1.8,
+                                [wc[0], wc[1], wc[2], fg[3]],
+                            );
+                        }
+                    }
+                    LabWeapon::Infect => {
+                        fill_circle_aa(dst, bx - 3.0, iy + 1.0, 2.8, [wc[0], wc[1], wc[2], fg[3]]);
+                        fill_circle_aa(dst, bx + 3.0, iy + 1.0, 2.8, [wc[0], wc[1], wc[2], fg[3]]);
+                        fill_circle_aa(dst, bx, iy - 3.5, 2.8, [wc[0], wc[1], wc[2], fg[3]]);
+                    }
+                    LabWeapon::Capture => {
+                        draw_line_aa(dst, bx - 6.5, iy, bx + 6.5, iy, 2.2, [wc[0], wc[1], wc[2], fg[3]]);
+                        draw_line_aa(dst, bx, iy - 6.5, bx, iy + 6.5, 2.2, [wc[0], wc[1], wc[2], fg[3]]);
+                        fill_circle_aa(dst, bx, iy, 2.6, [255, 255, 255, fg[3]]);
+                    }
+                }
+                self.draw_text_centered(dst, btn.title, bx, by + 4.5, 10, fg, false);
+                self.draw_text_centered(
+                    dst,
+                    &cost_s,
+                    bx,
+                    by + 15.0,
+                    10,
+                    [255, 224, 110, fg[3]],
+                    false,
                 );
             } else {
                 let sub = match btn.action {
@@ -211,8 +256,11 @@ impl Renderer {
 
     pub(crate) fn draw_hud(&self, dst: &mut [u8], sim: &SimState, is_single_zoom: bool) {
         let badge = match sim.mode {
+            StageMode::InteractiveArena if is_demo_level(sim.current_level) => {
+                format!("DEMO · LESSON {} · {}", sim.current_level, sim.theme.name())
+            }
             StageMode::InteractiveArena => {
-                format!("STAGE {}/75 · {}", sim.current_level, sim.theme.name())
+                format!("BATTLE · MAP {} · {}", sim.current_level, sim.theme.name())
             }
             StageMode::GeneratorFillLab if is_single_zoom => format!(
                 "UNIT LAB · {} {} L{}",
@@ -220,8 +268,8 @@ impl Renderer {
                 sim.unit_focus.unwrap().label(),
                 sim.tester_level
             ),
-            StageMode::GeneratorFillLab => format!("ALL TIER EVOLUTIONS · {}", sim.theme.name()),
-            StageMode::FactionsShowcase => "ALL FACTIONS & BOSS".to_string(),
+            StageMode::GeneratorFillLab => format!("DEMO · UNIT MATRIX · {}", sim.theme.name()),
+            StageMode::FactionsShowcase => "DEMO · ALL FACTIONS & BOSS".to_string(),
             _ => "SLIME SURGE".to_string(),
         };
         let bw = (self.measure_text(&badge, 11) + 20.0).round().max(154.0) as i32;
@@ -315,16 +363,31 @@ impl Renderer {
                 );
                 let cx = px as f32 + 13.0;
                 let cy = py as f32 + 11.5;
-                fill_circle_aa(dst, cx, cy, 7.2, [24, 38, 54, 255]);
+                fill_circle_aa(dst, cx, cy, 8.0, [24, 38, 54, 255]);
                 stroke_arc_aa(
                     dst,
                     cx,
                     cy,
-                    7.0,
+                    7.6,
                     (*rem / dur.max(1.0)).clamp(0.0, 1.0),
                     [bcol[0], bcol[1], bcol[2], 255],
                 );
-                fill_circle_aa(dst, cx, cy, 3.0, [fcol[0], fcol[1], fcol[2], 255]);
+                match bkind {
+                    BonusKind::Speed => {
+                        draw_line_aa(dst, cx + 1.5, cy - 4.0, cx - 2.0, cy, 1.7, [bcol[0], bcol[1], bcol[2], 255]);
+                        draw_line_aa(dst, cx - 2.0, cy, cx + 2.0, cy, 1.5, [255, 255, 255, 255]);
+                        draw_line_aa(dst, cx + 2.0, cy, cx - 1.5, cy + 4.0, 1.7, [bcol[0], bcol[1], bcol[2], 255]);
+                    }
+                    BonusKind::Defense => {
+                        draw_line_aa(dst, cx - 3.2, cy - 2.5, cx + 3.2, cy - 2.5, 2.0, [bcol[0], bcol[1], bcol[2], 255]);
+                        draw_line_aa(dst, cx - 2.5, cy, cx + 2.5, cy, 2.0, [bcol[0], bcol[1], bcol[2], 255]);
+                        draw_line_aa(dst, cx, cy - 3.0, cx, cy + 3.5, 2.2, [255, 255, 255, 240]);
+                    }
+                    BonusKind::Production => {
+                        draw_line_aa(dst, cx - 3.2, cy, cx + 3.2, cy, 2.0, [bcol[0], bcol[1], bcol[2], 255]);
+                        draw_line_aa(dst, cx, cy - 3.2, cx, cy + 3.2, 2.0, [bcol[0], bcol[1], bcol[2], 255]);
+                    }
+                }
                 let btxt = format!("{} {}s", bkind.label(), rem.ceil() as i32);
                 self.draw_text_left(
                     dst,
@@ -607,6 +670,7 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
             out_rgba[di + 3] = 255;
         }
     }
+    apply_level_organic_shapes(out_rgba, wu, hu, theme, level_num);
 
     let sx = w as f32 / CANVAS_W as f32;
     let sy = h as f32 / CANVAS_H as f32;
@@ -662,11 +726,11 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
         let (base, hi, _) = fac.palette();
 
         let (rx, ry) = match b.kind {
-            LevelKind::Boss => (11.5 * sc, 9.8 * sc),
-            LevelKind::Fort => (7.8 * sc, 8.2 * sc),
-            LevelKind::Lab => (6.6 * sc, 8.6 * sc),
-            LevelKind::Spawner => (7.2 * sc, 7.6 * sc),
-            LevelKind::Pod => (6.4 * sc, 6.2 * sc),
+            LevelKind::Boss => (11.2 * sc, 9.5 * sc),
+            LevelKind::Fort => (6.3 * sc, 6.8 * sc),
+            LevelKind::Lab => (5.4 * sc, 7.1 * sc),
+            LevelKind::Spawner => (5.8 * sc, 6.2 * sc),
+            LevelKind::Pod => (5.1 * sc, 5.0 * sc),
         };
 
         // Grounded pedestal shadow oval

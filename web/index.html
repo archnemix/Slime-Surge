@@ -20,25 +20,27 @@
       </div>
       <div class="logo-wrap">
         <div class="logo-title"><span class="blue">SLIME</span> <span class="lime">SURGE</span></div>
-        <div class="logo-sub">75-LEVEL TACTICAL JELLY CAMPAIGN</div>
+        <div class="logo-sub">69-STAGE TACTICAL JELLY CAMPAIGN</div>
       </div>
       <div class="menu-bottom">
-        <button id="btn-play" class="start-btn">PLAY</button>
+        <button id="btn-play" class="start-btn">PLAY CAMPAIGN</button>
+        <button id="btn-demos" class="pill-btn gold" style="padding:13px 22px;font-size:15px;">Tutorials &amp; Demos</button>
       </div>
     </div>
 
-    <!-- 2. 5-PAGE LEVEL SELECT -->
+    <!-- 2. PLAYABLE CAMPAIGN + SEPARATED DEMO/TUTORIAL SELECT -->
     <div id="screen-levels" class="screen ch-0">
       <div class="ls-header">
         <div class="ls-tabs" id="chapter-tabs">
-          <button class="tab-btn active" data-ch="0">Easy 1-15</button>
-          <button class="tab-btn" data-ch="1">Normal 16-30</button>
-          <button class="tab-btn" data-ch="2">Hard 31-45</button>
-          <button class="tab-btn" data-ch="3">Crazy 46-60</button>
-          <button class="tab-btn" data-ch="4">Insane 61-75</button>
+          <button class="tab-btn active" data-ch="0">Easy (14)</button>
+          <button class="tab-btn" data-ch="1">Normal (15)</button>
+          <button class="tab-btn" data-ch="2">Hard (15)</button>
+          <button class="tab-btn" data-ch="3">Crazy (12)</button>
+          <button class="tab-btn" data-ch="4">Insane (13)</button>
+          <button class="tab-btn demo-tab" data-ch="demo">Demos &amp; Tutorials</button>
         </div>
         <div class="ls-meta">
-          <span class="meta-pill" id="stars-total">&#9733; 0 / 225</span>
+          <span class="meta-pill" id="stars-total">&#9733; 0 / 207</span>
           <span class="meta-pill" id="skips-total">Skips: 5</span>
         </div>
       </div>
@@ -48,9 +50,9 @@
           <button id="btn-ls-back" class="pill-btn">Back</button>
           <button id="btn-ls-hats" class="pill-btn">Hats &amp; Badges</button>
         </div>
-        <div id="ls-chapter-note" class="ls-chapter-note">Emerald Reef &middot; Tutorial &amp; Basics</div>
+        <div id="ls-chapter-note" class="ls-chapter-note">Emerald Reef &middot; Skirmish Battles 1–14</div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button id="btn-unlock-all" class="pill-btn">Unlock All 75</button>
+          <button id="btn-unlock-all" class="pill-btn">Unlock All 69</button>
         </div>
       </div>
     </div>
@@ -63,7 +65,7 @@
         <button id="g-pause" class="mini-icon-btn circle" title="Pause (P)">&#10074;&#10074;</button>
         <button id="g-speed" class="mini-icon-btn" title="Game Speed">1x</button>
         <button id="g-restart" class="mini-icon-btn circle" title="Restart Stage (R)">&#8635;</button>
-        <button id="g-guide" class="mini-icon-btn circle" title="Power-Ups &amp; Enemy Tactics">?</button>
+        <button id="g-guide" class="mini-icon-btn circle" title="Lab Rules, Forts &amp; Power-Ups">?</button>
         <button id="g-levels" class="mini-icon-btn" title="Stage Select">Map</button>
       </div>
       <div id="lab-bar" class="lab-bar">
@@ -89,14 +91,14 @@
     <!-- 4. RESULT MODAL (VICTORY / DEFEAT / SKIP) -->
     <div id="modal-result" class="modal-backdrop">
       <div class="modal-card">
-        <h2 id="res-title" class="modal-title">Level Complete!</h2>
+        <h2 id="res-title" class="modal-title">Battle Complete!</h2>
         <div id="res-stars" class="big-stars">&#9733;&#9733;&#9733;</div>
         <div id="res-info" class="res-info"></div>
         <div class="modal-actions">
-          <button id="res-next" class="pill-btn on">Next Level</button>
+          <button id="res-next" class="pill-btn on">Next Battle</button>
           <button id="res-retry" class="pill-btn">Replay</button>
-          <button id="res-skip" class="pill-btn">Skip Level</button>
-          <button id="res-levels" class="pill-btn">Level Select</button>
+          <button id="res-skip" class="pill-btn">Skip Battle</button>
+          <button id="res-levels" class="pill-btn">Map Select</button>
         </div>
       </div>
     </div>
@@ -119,23 +121,27 @@
     <div id="modal-guide" class="modal-backdrop">
       <div class="modal-card wide">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h2 class="modal-title" style="margin:0;">Battle Guide: Power-Ups &amp; Enemy Colors</h2>
+          <h2 class="modal-title" style="margin:0;">Battle Guide: Labs, Forts &amp; Power-Ups</h2>
           <button id="guide-close" class="pill-btn">Close</button>
         </div>
-        <h3 style="margin:12px 0 4px;font-size:15px;">Giving Powers (Contested Arena Orb)</h3>
+        <h3 style="margin:12px 0 4px;font-size:15px;">Forts &amp; Lab Weapons</h3>
         <div class="item-tile" style="margin-bottom:10px;line-height:1.45;">
-          Once per non-tutorial match (between <b>30s–60s</b>), a shimmering <b>Power Orb</b> drops under a spotlight onto a Neutral unit.
-          Whoever captures that Neutral node first unlocks a temporary <b>faction-wide buff</b> across all current &amp; newly captured units (shown by the countdown clock):<br/>
-          &bull; <b>Production (+1/s for 25s)</b> &mdash; Every Spawner &amp; Pod grows +1 faster per second.<br/>
-          &bull; <b>Defense (+1.5 Armor for 40s)</b> &mdash; Every building shrugs off much larger waves.<br/>
-          &bull; <b>Speed (+50 px/s for 80s)</b> &mdash; Outgoing jelly waves sprint across the arena.
+          &bull; <b>Forts Always Defend:</b> Uncaptured <b>Grey Neutral Forts</b> shoot at ALL incoming jelly waves in range. Captured colored Forts shoot every color except their own!<br/>
+          &bull; <b>Lab Chemical Preparation:</b> Choosing Freeze/Infect/Capture starts brewing (progress tube shown above the Lab). While preparing or holding a chemical, the Lab cannot send jellies out &mdash; click the Lab's red <b>Cancel</b> button anytime to abort and unlock sending!
         </div>
-        <h3 style="margin:12px 0 4px;font-size:15px;">Enemy Color Tactics &amp; Attack Cadence</h3>
+        <h3 style="margin:12px 0 4px;font-size:15px;">Giving Powers (Contested Arena Relic)</h3>
+        <div class="item-tile" style="margin-bottom:10px;line-height:1.45;">
+          Once per battle (30s–60s), a sculpted <b>Power Relic</b> drops under a spotlight onto a Neutral unit:<br/>
+          &bull; <b>Lightning Starburst (+50 px/s Speed, 80s)</b> &mdash; Outgoing jelly waves sprint faster.<br/>
+          &bull; <b>Aegis Shield (+1.5 Armor, 40s)</b> &mdash; Every node withstands much heavier attacks.<br/>
+          &bull; <b>Catalyst Elixir (+1/s Production, 25s)</b> &mdash; Every Spawner &amp; Pod multiplies faster.
+        </div>
+        <h3 style="margin:12px 0 4px;font-size:15px;">Enemy Color Tactics</h3>
         <div class="hat-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));">
-          <div class="item-tile"><b>Red (Aggressor)</b><br/>Fast reaction (~2.6–3.0s). Favors direct attacks, multi-wave surges, and Boss Rush pauses on Level 45.</div>
-          <div class="item-tile"><b>Green (Fortress)</b><br/>Methodical (~3.5s). Builds up to 3 Forts, feeds them first, and strikes only with 3x safety margin.</div>
-          <div class="item-tile"><b>Amber (Swarm)</b><br/>Fastest cadence (~2.4s). Races for Neutrals, flanking openings, and contested Power Orbs.</div>
-          <div class="item-tile"><b>Obsidian (Juggernaut)</b><br/>Patient stockpiler (~3.2–3.6s). Upgrades high, charges Labs, and lands heavy 85–100% punches.</div>
+          <div class="item-tile"><b>Red (Aggressor)</b><br/>Fast strikes &amp; multi-wave surges.</div>
+          <div class="item-tile"><b>Green (Fortress)</b><br/>Builds Forts, fortifies carefully before attacking.</div>
+          <div class="item-tile"><b>Amber (Swarm)</b><br/>Fastest cadence, races for Neutrals &amp; Power Relics.</div>
+          <div class="item-tile"><b>Obsidian (Juggernaut)</b><br/>Upgrades high, charges Labs, lands heavy punches.</div>
         </div>
       </div>
     </div>

@@ -9,7 +9,7 @@ const DEFAULT_TOTALS = {
 
 export function loadSave() {
   const base = {
-    unlocked: 1,
+    unlockedPlayable: 1,
     unlockAll: false,
     skipsLeft: 5,
     stars: {},

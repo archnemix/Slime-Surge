@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use slime_core::{
-    Faction, GeneratorKind, LabWeapon, SimState, StageMode, VatTheme, CANVAS_H, CANVAS_W,
+    Faction, GeneratorKind, LabWeapon, RadialAction, SimState, StageMode, VatTheme, CANVAS_H,
+    CANVAS_W,
 };
 use slime_render::{render_level_thumb, Renderer};
 use tiny_skia::Pixmap;
@@ -124,7 +125,7 @@ fn run_showcase(out_dir: PathBuf) {
         render_png(&mut renderer, &sim, &out_dir.join("06_isolated_fort.png"));
     }
 
-    // 7. Level Select miniature diorama contact sheet (12 levels across all 5 chapters)
+    // 7. Level Select miniature diorama contact sheet (adjacent stages within Chapter 1 + Chapters 2-5)
     {
         let mut sheet = Pixmap::new(CANVAS_W, CANVAS_H).expect("sheet pixmap");
         let dst = sheet.data_mut();
@@ -134,7 +135,7 @@ fn run_showcase(out_dir: PathBuf) {
             px[2] = 38;
             px[3] = 255;
         }
-        let sample_levels: [u8; 12] = [1, 5, 14, 18, 25, 31, 45, 50, 58, 63, 74, 75];
+        let sample_levels: [u8; 12] = [4, 6, 7, 9, 11, 14, 18, 25, 36, 45, 63, 75];
         let tw = 240u32;
         let th = 150u32;
         let mut thumb = vec![0u8; (tw * th * 4) as usize];
@@ -155,6 +156,22 @@ fn run_showcase(out_dir: PathBuf) {
         let p = out_dir.join("07_level_thumbs_grid.png");
         sheet.save_png(&p).expect("save thumb sheet");
         println!("Wrote {}", p.display());
+    }
+
+    // 8. Lab Preparation Tube + Cancel Radial UI Showcase (Stage 8 Lab)
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(8);
+        if let Some(lid) = sim.generators.iter().position(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Lab) {
+            let (lx, ly) = (sim.generators[lid].x, sim.generators[lid].y);
+            sim.execute_radial_action(lid, RadialAction::ChargeWeapon(LabWeapon::Freeze));
+            sim.pointer_down(lx, ly);
+            sim.pointer_up(lx, ly);
+            for _ in 0..130 {
+                sim.step(0.05);
+            }
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("08_lab_prep_cancel.png"));
     }
 
     // Cached-frame steady-state benchmark

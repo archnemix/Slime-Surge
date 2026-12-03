@@ -1,26 +1,68 @@
-const SFX_FILES = {
-  launch:  { url: "./assets/audio/send.mp3",     vol: 0.42, cooldown: 75,  jitter: 0.08 },
-  capture: { url: "./assets/audio/capture.mp3",  vol: 0.55, cooldown: 90,  jitter: 0.04 },
-  upgrade: { url: "./assets/audio/upgrade.mp3",  vol: 0.52, cooldown: 120, jitter: 0.03 },
-  bolt:    { url: "./assets/audio/bolt.wav",     vol: 0.26, cooldown: 95,  jitter: 0.10 },
-  weapon:  { url: "./assets/audio/weapon.wav",   vol: 0.56, cooldown: 140, jitter: 0.03 },
-  bonus:   { url: "./assets/audio/bonus.wav",    vol: 0.56, cooldown: 150, jitter: 0.00 },
-  victory: { url: "./assets/audio/victory.mp3",  vol: 0.65, cooldown: 400, jitter: 0.00 },
-  defeat:  { url: "./assets/audio/defeat.mp3",   vol: 0.58, cooldown: 400, jitter: 0.00 },
-  select:  { url: "./assets/audio/click.wav",    vol: 0.36, cooldown: 45,  jitter: 0.06 },
-  fight:   { url: "./assets/audio/splat.wav",    vol: 0.28, cooldown: 115, jitter: 0.12 },
-  jingle:  { url: "./assets/audio/jingle.ogg",   vol: 0.45, cooldown: 300, jitter: 0.00 }
+const SFX_POOLS = {
+  select:  { urls: ["./assets/audio/click_1.wav", "./assets/audio/click_2.wav", "./assets/audio/pop.wav"], vol: 0.34, cooldown: 45, jitter: 0.08 },
+  launch:  { urls: ["./assets/audio/slime_1.ogg", "./assets/audio/slime_2.ogg", "./assets/audio/slime_3.ogg", "./assets/audio/slime_step.ogg"], vol: 0.44, cooldown: 75, jitter: 0.08 },
+  fight:   { urls: ["./assets/audio/splat_1.wav", "./assets/audio/splat_2.wav", "./assets/audio/slime_squish.wav"], vol: 0.34, cooldown: 110, jitter: 0.12 },
+  capture: { urls: ["./assets/audio/capture.wav"], vol: 0.56, cooldown: 95, jitter: 0.05 },
+  upgrade: { urls: ["./assets/audio/upgrade.wav"], vol: 0.46, cooldown: 120, jitter: 0.03 },
+  bolt:    { urls: ["./assets/audio/bolt.wav"], vol: 0.28, cooldown: 95, jitter: 0.10 },
+  weapon:  { urls: ["./assets/audio/weapon_bio.wav"], vol: 0.55, cooldown: 140, jitter: 0.03 },
+  freeze:  { urls: ["./assets/audio/weapon_ice.wav"], vol: 0.56, cooldown: 140, jitter: 0.03 },
+  cancel:  { urls: ["./assets/audio/pop.wav"], vol: 0.42, cooldown: 80, jitter: 0.06 },
+  bonus:   { urls: ["./assets/audio/bonus.wav"], vol: 0.54, cooldown: 150, jitter: 0.00 },
+  victory: { urls: ["./assets/audio/victory.mp3"], vol: 0.62, cooldown: 400, jitter: 0.00 },
+  defeat:  { urls: ["./assets/audio/defeat.ogg"], vol: 0.54, cooldown: 400, jitter: 0.00 }
 };
+
+const BGM_URL = "./assets/audio/bgm_reef.ogg";
 
 export class AudioManager {
   constructor(save) {
     this.save = save;
     this.ctx = null;
     this.master = null;
+    this.rawCache = new Map();
     this.buffers = new Map();
-    this.loadingStarted = false;
+    this.bgmBuffer = null;
+    this.bgmSource = null;
+    this.bgmGain = null;
+    this.decodingStarted = false;
     this.lastPlayed = new Map();
-    this.musicTimer = null;
+    this.prefetchAll();
+  }
+
+  prefetchAll() {
+    const allUrls = new Set([BGM_URL]);
+    for (const cfg of Object.values(SFX_POOLS)) {
+      for (const u of cfg.urls) allUrls.add(u);
+    }
+    for (const url of allUrls) {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => {
+          if (arr) {
+            this.rawCache.set(url, arr);
+            if (this.ctx) this.decodeUrl(url, arr);
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  async decodeUrl(url, arr) {
+    if (!this.ctx) return;
+    if (url === BGM_URL) {
+      if (this.bgmBuffer) return;
+      try {
+        this.bgmBuffer = await this.ctx.decodeAudioData(arr.slice(0));
+        if (this.save.music) this.updateMusicLoop();
+      } catch (_) {}
+      return;
+    }
+    if (this.buffers.has(url)) return;
+    try {
+      const buf = await this.ctx.decodeAudioData(arr.slice(0));
+      this.buffers.set(url, buf);
+    } catch (_) {}
   }
 
   ensureContext() {
@@ -29,56 +71,49 @@ export class AudioManager {
       if (!Ctx) return null;
       this.ctx = new Ctx();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.85;
+      this.master.gain.value = 0.88;
       this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
     }
-    if (!this.loadingStarted) {
-      this.loadingStarted = true;
-      this.preloadAll();
+    if (!this.decodingStarted) {
+      this.decodingStarted = true;
+      for (const [url, arr] of this.rawCache.entries()) {
+        this.decodeUrl(url, arr);
+      }
+      this.decodeMissingUrls();
     }
     return this.ctx;
   }
 
-  async preloadAll() {
+  async decodeMissingUrls() {
     if (!this.ctx) return;
+    const allUrls = new Set([BGM_URL]);
+    for (const cfg of Object.values(SFX_POOLS)) {
+      for (const u of cfg.urls) allUrls.add(u);
+    }
     await Promise.all(
-      Object.entries(SFX_FILES).map(async ([key, cfg]) => {
+      [...allUrls].map(async (url) => {
+        if (url === BGM_URL && this.bgmBuffer) return;
+        if (url !== BGM_URL && this.buffers.has(url)) return;
         try {
-          const res = await fetch(cfg.url);
-          if (!res.ok) return;
-          const arr = await res.arrayBuffer();
-          const buf = await this.ctx.decodeAudioData(arr);
-          this.buffers.set(key, buf);
+          let arr = this.rawCache.get(url);
+          if (!arr) {
+            const res = await fetch(url);
+            if (!res.ok) return;
+            arr = await res.arrayBuffer();
+            this.rawCache.set(url, arr);
+          }
+          await this.decodeUrl(url, arr);
         } catch (_) {}
       })
     );
   }
 
-  playToneFallback(freq, dur, type = "sine", vol = 0.07, slide = 1.0) {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.master) return;
-    const t0 = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slide !== 1.0) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t0 + dur);
-    }
-    g.gain.setValueAtTime(vol, t0);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(g);
-    g.connect(this.master);
-    osc.start(t0);
-    osc.stop(t0 + dur);
-  }
-
   playClip(key) {
     if (!this.save.sound) return;
-    const cfg = SFX_FILES[key];
+    const cfg = SFX_POOLS[key];
     if (!cfg) return;
     const now = performance.now();
     const prev = this.lastPlayed.get(key) || 0;
@@ -87,14 +122,11 @@ export class AudioManager {
 
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return;
-    const buf = this.buffers.get(key);
-    if (!buf) {
-      if (key === "select") this.playToneFallback(520, 0.05, "sine", 0.05, 1.15);
-      else if (key === "launch") this.playToneFallback(320, 0.10, "sine", 0.07, 1.45);
-      else if (key === "capture") this.playToneFallback(480, 0.14, "triangle", 0.08, 1.25);
-      return;
-    }
 
+    const ready = cfg.urls.map((u) => this.buffers.get(u)).filter(Boolean);
+    if (ready.length === 0) return;
+
+    const buf = ready[Math.floor(Math.random() * ready.length)];
     const src = ctx.createBufferSource();
     src.buffer = buf;
     if (cfg.jitter > 0) {
@@ -112,7 +144,7 @@ export class AudioManager {
   }
 
   playJingle() {
-    this.playClip("jingle");
+    this.playClip("victory");
   }
 
   handleSoundEvents(mask) {
@@ -122,7 +154,9 @@ export class AudioManager {
     if (mask & (1 << 1)) this.playClip("capture");
     if (mask & (1 << 2)) this.playClip("upgrade");
     if (mask & (1 << 3)) this.playClip("bolt");
-    if (mask & (1 << 4)) this.playClip("weapon");
+    if (mask & (1 << 11)) this.playClip("freeze");
+    else if (mask & (1 << 4)) this.playClip("weapon");
+    if (mask & (1 << 10)) this.playClip("cancel");
     if (mask & (1 << 5)) this.playClip("bonus");
     if (mask & (1 << 9)) this.playClip("fight");
     if (mask & (1 << 6)) this.playClip("victory");
@@ -130,54 +164,26 @@ export class AudioManager {
   }
 
   updateMusicLoop() {
-    if (this.musicTimer) {
-      clearInterval(this.musicTimer);
-      this.musicTimer = null;
+    if (this.bgmSource) {
+      try { this.bgmSource.stop(); } catch (_) {}
+      this.bgmSource.disconnect();
+      this.bgmSource = null;
     }
     if (!this.save.music) return;
 
-    // Gentle ocean reef chord progression (C5-E5-G5-B5 -> A4-C5-E5-G5 -> F4-A4-C5-E5 -> G4-B4-D5-F5)
-    const motif = [
-      261.63, 329.63, 392.00, 493.88,
-      220.00, 261.63, 329.63, 392.00,
-      174.61, 220.00, 261.63, 329.63,
-      196.00, 246.94, 293.66, 392.00
-    ];
-    let step = 0;
-    this.musicTimer = setInterval(() => {
-      if (!this.save.music) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.master) return;
-      const t0 = ctx.currentTime;
-      const freq = motif[step % motif.length];
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master || !this.bgmBuffer) return;
 
-      const osc = ctx.createOscillator();
-      const sub = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, t0);
-      sub.type = "triangle";
-      sub.frequency.setValueAtTime(freq * 0.5, t0);
-
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(900, t0);
-
-      g.gain.setValueAtTime(0.001, t0);
-      g.gain.linearRampToValueAtTime(0.024, t0 + 0.08);
-      g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.95);
-
-      osc.connect(filter);
-      sub.connect(filter);
-      filter.connect(g);
-      g.connect(this.master);
-
-      osc.start(t0);
-      sub.start(t0);
-      osc.stop(t0 + 1.0);
-      sub.stop(t0 + 1.0);
-      step++;
-    }, 680);
+    const src = ctx.createBufferSource();
+    src.buffer = this.bgmBuffer;
+    src.loop = true;
+    if (!this.bgmGain) {
+      this.bgmGain = ctx.createGain();
+      this.bgmGain.gain.value = 0.18;
+      this.bgmGain.connect(this.master);
+    }
+    src.connect(this.bgmGain);
+    src.start(0);
+    this.bgmSource = src;
   }
 }

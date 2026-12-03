@@ -27,6 +27,8 @@ pub const SFX_VICTORY: u32 = 1 << 6;
 pub const SFX_DEFEAT: u32 = 1 << 7;
 pub const SFX_SELECT: u32 = 1 << 8;
 pub const SFX_FIGHT: u32 = 1 << 9;
+pub const SFX_CANCEL: u32 = 1 << 10;
+pub const SFX_FREEZE: u32 = 1 << 11;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Faction {
@@ -613,11 +615,11 @@ impl Generator {
 
     pub fn hit_radius(&self) -> f32 {
         let base = match self.kind {
-            GeneratorKind::Boss => 74.0,
-            GeneratorKind::Fort => 42.0 + (self.level as f32) * 2.5,
-            GeneratorKind::Barracks => 38.0 + (self.level as f32) * 3.0,
-            GeneratorKind::Lab => 40.0 + (self.level as f32) * 3.5,
-            GeneratorKind::House => 36.0,
+            GeneratorKind::Boss => 66.0,
+            GeneratorKind::Fort => 31.0 + (self.level as f32) * 2.0,
+            GeneratorKind::Barracks => 28.0 + (self.level as f32) * 2.2,
+            GeneratorKind::Lab => 30.0 + (self.level as f32) * 2.5,
+            GeneratorKind::House => 27.0,
         };
         base * self.scale.max(0.75)
     }
@@ -656,10 +658,10 @@ pub struct Packet {
 }
 
 impl Packet {
-    /// Big, readable Jelly Go slime orb scaled smoothly from 1.0x..1.5x by unit count (never alters speed!)
+    /// Crisp Jelly Go slime orb radius scaled smoothly by unit count (12..20 px, never alters speed)
     pub fn radius(&self) -> f32 {
-        let scale = ((self.units as f32 / 100.0) + 1.0).clamp(1.0, 1.5);
-        16.5 * scale + ((self.units as f32).clamp(1.0, 90.0).sqrt() * 0.44)
+        let scale = ((self.units as f32 / 110.0) + 1.0).clamp(1.0, 1.45);
+        10.8 * scale + ((self.units as f32).clamp(1.0, 100.0).sqrt() * 0.34)
     }
 
     /// Exact 39-frame squash-stretch envelope (0.913..1.087)
@@ -740,6 +742,7 @@ pub enum RadialAction {
     BuildLab,
     Upgrade,
     ChargeWeapon(LabWeapon),
+    CancelWeapon,
 }
 
 #[derive(Clone, Debug)]

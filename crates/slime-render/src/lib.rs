@@ -17,9 +17,9 @@ use assets::{
     SPR_POD_MASK, SPR_POD_SHELL, SPR_SPAWNER_MASKS, SPR_SPAWNER_SHELLS, W_USIZE,
 };
 use canvas2d::{
-    fill_circle_aa, fill_ellipse_glow, fill_ellipse_shadow, fill_rounded_rect_aa,
-    generate_jelly_backdrop, make_bolt_stamp, make_bubble_stamp, make_slime_stamp, stroke_arc_aa,
-    stroke_circle_aa, stroke_circle_dashed_aa, stroke_rounded_rect_aa,
+    draw_line_aa, fill_circle_aa, fill_ellipse_glow, fill_ellipse_shadow, fill_rounded_rect_aa,
+    generate_jelly_backdrop, make_bolt_stamp, make_bubble_stamp, make_slime_stamp, stroke_circle_aa,
+    stroke_circle_dashed_aa, stroke_rounded_rect_aa,
 };
 use creatures::{
     bake_slime_barrier, blit_pedestal_tinted, composite_jelly_creature,
@@ -28,6 +28,14 @@ use creatures::{
 use hud::fmt_rate;
 
 pub use hud::render_level_thumb;
+
+#[inline]
+pub(crate) fn unit_world_scale(g: &Generator) -> f32 {
+    match g.kind {
+        GeneratorKind::Boss => 1.06,
+        _ => 0.77,
+    }
+}
 
 pub struct Renderer {
     pub(crate) bg_baked: Vec<u8>,
@@ -96,10 +104,10 @@ impl Renderer {
         let packet_stamps = [0, 1, 2, 3, 4, 5].map(|fi| {
             let fac = Faction::from_u32(fi);
             [
-                make_slime_stamp(38, fac),
-                make_slime_stamp(46, fac),
-                make_slime_stamp(54, fac),
-                make_slime_stamp(64, fac),
+                make_slime_stamp(28, fac),
+                make_slime_stamp(34, fac),
+                make_slime_stamp(40, fac),
+                make_slime_stamp(48, fac),
             ]
         });
         let bolt_stamps =
@@ -165,6 +173,11 @@ impl Renderer {
             mode: sim.mode as u8,
             theme: sim.theme as u8,
             backdrop: sim.backdrop as u8,
+            level_num: if sim.mode == StageMode::InteractiveArena {
+                sim.current_level
+            } else {
+                0
+            },
             focus: sim.unit_focus.map(|k| k as u8 + 1).unwrap_or(0),
             gen_hash,
             wall_hash,
@@ -178,7 +191,12 @@ impl Renderer {
         }
         self.bake_key = Some(key);
 
-        generate_jelly_backdrop(&mut self.bg_baked, sim.theme, sim.backdrop as u8);
+        let lvl_for_bg = if sim.mode == StageMode::InteractiveArena {
+            sim.current_level
+        } else {
+            0
+        };
+        generate_jelly_backdrop(&mut self.bg_baked, sim.theme, lvl_for_bg, sim.backdrop as u8);
 
         if matches!(sim.mode, StageMode::MenuPreview | StageMode::VictoryPreview) {
             return;
@@ -213,13 +231,13 @@ impl Renderer {
 
         let is_single_zoom =
             sim.mode == StageMode::GeneratorFillLab && sim.unit_focus.is_some();
-        let zoom_scale: f32 = if is_single_zoom { 1.75 } else { 1.0 };
+        let zoom_scale: f32 = if is_single_zoom { 1.85 } else { 1.0 };
 
         for g in &sim.generators {
             let cx = g.x.round() as i32;
             let cy = g.y.round() as i32;
             let spec = self.unit_spec(g);
-            let s = g.scale * zoom_scale;
+            let s = g.scale * unit_world_scale(g) * zoom_scale;
             let pw = (self.pedestal.w as f32 * s * spec.ped_scale).round() as i32;
             let ph = (self.pedestal.h as f32 * s * spec.ped_scale * 0.78).round() as i32;
             let ped_x = cx - pw / 2;
@@ -232,15 +250,38 @@ impl Renderer {
                 (ph as f32) * 0.34,
                 72,
             );
-            if g.kind == GeneratorKind::Boss {
-                fill_ellipse_glow(
-                    &mut self.bg_baked,
-                    g.x,
-                    (ped_y as f32) + (ph as f32) * 0.45,
-                    (pw as f32) * 0.58,
-                    (ph as f32) * 0.38,
-                    [235, 72, 118, 48],
-                );
+            match g.kind {
+                GeneratorKind::Boss => {
+                    fill_ellipse_glow(
+                        &mut self.bg_baked,
+                        g.x,
+                        (ped_y as f32) + (ph as f32) * 0.45,
+                        (pw as f32) * 0.62,
+                        (ph as f32) * 0.42,
+                        [235, 72, 118, 56],
+                    );
+                }
+                GeneratorKind::Lab => {
+                    fill_ellipse_glow(
+                        &mut self.bg_baked,
+                        g.x,
+                        (ped_y as f32) + (ph as f32) * 0.42,
+                        (pw as f32) * 0.56,
+                        (ph as f32) * 0.32,
+                        [96, 232, 210, 34],
+                    );
+                }
+                GeneratorKind::Fort => {
+                    fill_ellipse_glow(
+                        &mut self.bg_baked,
+                        g.x,
+                        (ped_y as f32) + (ph as f32) * 0.42,
+                        (pw as f32) * 0.58,
+                        (ph as f32) * 0.32,
+                        [180, 215, 245, 28],
+                    );
+                }
+                _ => {}
             }
             blit_pedestal_tinted(
                 &mut self.bg_baked,
@@ -274,7 +315,7 @@ impl Renderer {
 
         let is_single_zoom =
             sim.mode == StageMode::GeneratorFillLab && sim.unit_focus.is_some();
-        let zoom_scale = if is_single_zoom { 1.75 } else { 1.0 };
+        let zoom_scale = if is_single_zoom { 1.85 } else { 1.0 };
 
         self.draw_fort_ranges_and_selection(dst, sim, is_single_zoom);
 
@@ -305,7 +346,7 @@ impl Renderer {
             self.draw_generator(
                 dst,
                 g,
-                g.scale * zoom_scale,
+                g.scale * unit_world_scale(g) * zoom_scale,
                 is_single_zoom,
                 show_all_stat_pills,
                 sim.hat_id,
@@ -493,22 +534,122 @@ impl Renderer {
             stroke_circle_aa(dst, g.x, g.y, r, 3.2, [255, 224, 96, a]);
         }
 
-        if let Some(w) = g.active_lab_weapon() {
+        if let Some((w, el, tot)) = g.lab_charge {
             let wc = w.fume_rgb();
-            let bx = g.x + 22.0 * scale_x;
+            let frac = (el / tot).clamp(0.02, 1.0);
+            let rem_s = (tot - el).max(0.0).ceil() as i32;
+
+            // Beaker swirling reagent aura + rising charge indicator bar directly above the Lab!
+            let bx = g.x + 16.0 * scale_x;
             let by = draw_y - 16.0 * scale_y;
-            fill_circle_aa(dst, bx, by, 7.0, [20, 28, 36, 235]);
-            fill_circle_aa(dst, bx, by, 4.8, [wc[0], wc[1], wc[2], 250]);
-            if let Some((_, el, tot)) = g.lab_charge {
-                let frac = (el / tot).clamp(0.0, 1.0);
-                stroke_arc_aa(dst, bx, by, 9.2, frac, [wc[0], wc[1], wc[2], 245]);
-            }
+            fill_circle_aa(dst, bx, by, 6.2, [18, 26, 36, 235]);
+            fill_circle_aa(dst, bx, by, 4.2, [wc[0], wc[1], wc[2], 252]);
+
+            let bar_w = 58i32;
+            let bar_h = 10i32;
+            let bx0 = (g.x as i32 - bar_w / 2).clamp(8, W_USIZE as i32 - bar_w - 8);
+            let by0 = (draw_y - 46.0 * scale_y) as i32;
+            fill_rounded_rect_aa(dst, bx0, by0, bar_w, bar_h, 5, [12, 22, 34, 235]);
+            let fill_w = ((bar_w as f32 - 4.0) * frac).round().max(4.0) as i32;
+            fill_rounded_rect_aa(
+                dst,
+                bx0 + 2,
+                by0 + 2,
+                fill_w,
+                bar_h - 4,
+                3,
+                [wc[0], wc[1], wc[2], 250],
+            );
+            fill_rounded_rect_aa(
+                dst,
+                bx0 + 2,
+                by0 + 2,
+                fill_w,
+                2,
+                1,
+                [255, 255, 255, 130],
+            );
+            stroke_rounded_rect_aa(dst, bx0, by0, bar_w, bar_h, 5, [wc[0], wc[1], wc[2], 240]);
+
+            let brew_lbl = format!("{} {}s", w.label().to_uppercase(), rem_s);
+            let lw = (self.measure_text(&brew_lbl, 10) + 10.0).round() as i32;
+            let lx0 = (g.x as i32 - lw / 2).clamp(6, W_USIZE as i32 - lw - 6);
+            fill_rounded_rect_aa(dst, lx0, by0 - 15, lw, 13, 5, [14, 24, 38, 225]);
+            self.draw_text_centered(
+                dst,
+                &brew_lbl,
+                g.x,
+                by0 as f32 - 5.0,
+                10,
+                [wc[0], wc[1], wc[2], 255],
+                false,
+            );
+        } else if let Some(w) = g.lab_ready {
+            let wc = w.fume_rgb();
+            let pulse = (time * 6.0).sin() * 0.5 + 0.5;
+            let by = draw_y - 36.0 * scale_y;
+            fill_circle_aa(
+                dst,
+                g.x,
+                by,
+                10.0 + pulse * 4.0,
+                [wc[0], wc[1], wc[2], (90.0 + pulse * 80.0) as u8],
+            );
+            fill_circle_aa(dst, g.x, by, 5.0, [255, 255, 255, 250]);
+            draw_line_aa(dst, g.x - 10.0, by, g.x + 10.0, by, 2.0, [255, 255, 255, 235]);
+            draw_line_aa(dst, g.x, by - 10.0, g.x, by + 10.0, 2.0, [255, 255, 255, 235]);
+
+            let ready_lbl = format!("READY: {}", w.label().to_uppercase());
+            let rw = (self.measure_text(&ready_lbl, 10) + 12.0).round() as i32;
+            let rx0 = (g.x as i32 - rw / 2).clamp(6, W_USIZE as i32 - rw - 6);
+            let ry0 = (by as i32 - 22).max(38);
+            fill_rounded_rect_aa(dst, rx0, ry0, rw, 14, 6, [18, 30, 44, 240]);
+            stroke_rounded_rect_aa(dst, rx0, ry0, rw, 14, 6, [wc[0], wc[1], wc[2], 255]);
+            self.draw_text_centered(
+                dst,
+                &ready_lbl,
+                g.x,
+                ry0 as f32 + 10.5,
+                10,
+                [255, 255, 255, 255],
+                false,
+            );
+        } else if let Some(w) = g.active_lab_weapon() {
+            let wc = w.fume_rgb();
+            let bx = g.x + 16.0 * scale_x;
+            let by = draw_y - 16.0 * scale_y;
+            fill_circle_aa(dst, bx, by, 5.5, [20, 28, 36, 225]);
+            fill_circle_aa(dst, bx, by, 3.6, [wc[0], wc[1], wc[2], 235]);
         }
 
         if g.frozen {
-            stroke_circle_aa(dst, g.x, g.y, 31.0 * scale_x, 2.4, [160, 240, 255, 225]);
+            let fr = 24.0 * scale_x;
+            stroke_circle_aa(dst, g.x, g.y, fr, 2.4, [160, 240, 255, 235]);
+            for k in 0..6 {
+                let ang = (k as f32) * (std::f32::consts::PI / 3.0) + 0.25;
+                draw_line_aa(
+                    dst,
+                    g.x + ang.cos() * (fr - 5.0),
+                    g.y + ang.sin() * (fr - 5.0),
+                    g.x + ang.cos() * (fr + 5.0),
+                    g.y + ang.sin() * (fr + 5.0),
+                    1.8,
+                    [220, 252, 255, 220],
+                );
+            }
         } else if g.infected {
-            stroke_circle_aa(dst, g.x, g.y, 31.0 * scale_x, 2.4, [130, 242, 46, 225]);
+            let ir = 24.0 * scale_x;
+            stroke_circle_aa(dst, g.x, g.y, ir, 2.2, [130, 242, 46, 225]);
+            for k in 0..4 {
+                let ang = time * 2.4 + (k as f32) * std::f32::consts::FRAC_PI_2;
+                fill_circle_aa(
+                    dst,
+                    g.x + ang.cos() * ir,
+                    g.y + ang.sin() * ir,
+                    2.6,
+                    [168, 255, 76, 235],
+                );
+            }
         } else if boosted_glow {
             let buff_col = if boosts.0 {
                 [88, 235, 122, 195]
@@ -517,18 +658,18 @@ impl Renderer {
             } else {
                 [60, 212, 255, 195]
             };
-            let br = (g.hit_radius() - 3.0) * scale_x + (time * 5.0).sin() * 1.5;
+            let br = (g.hit_radius() - 1.0) * scale_x + (time * 5.0).sin() * 1.5;
             stroke_circle_dashed_aa(dst, g.x, g.y, br, 2.0, buff_col, 14, -time * 1.5);
         }
 
         let belly_y = draw_y + spec.belly_dy * scale_y;
         let num_txt = g.units.to_string();
         let num_sz = if g.kind == GeneratorKind::Boss {
-            22
+            21
         } else if g.units >= 100 {
-            15
+            13
         } else {
-            17
+            15
         };
         self.draw_text_outlined(
             dst,

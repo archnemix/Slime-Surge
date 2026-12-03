@@ -73,6 +73,7 @@ pub(crate) static SPR_BOSS_SHELL: &[u8] = include_bytes!("../../../assets/sprite
 pub(crate) static SPR_BOSS_MASK: &[u8] = include_bytes!("../../../assets/sprites/boss_mask.png");
 
 static THUMB_CACHE: [OnceLock<Vec<u8>>; 5] = [const { OnceLock::new() }; 5];
+static FULL_BG_CACHE: [OnceLock<Vec<u8>>; 5] = [const { OnceLock::new() }; 5];
 
 pub(crate) fn backdrop_bytes_for_theme(theme: VatTheme) -> &'static [u8] {
     match theme {
@@ -82,6 +83,30 @@ pub(crate) fn backdrop_bytes_for_theme(theme: VatTheme) -> &'static [u8] {
         VatTheme::HardViolet => BG_CH4_AMBER,
         VatTheme::HardCrimson => BG_CH5_FORTRESS,
     }
+}
+
+/// Decodes each chapter's 1024x640 JPEG backdrop once into RGB (3 bytes/px) for instant re-tinting per stage.
+pub(crate) fn cached_full_backdrop(theme: VatTheme) -> &'static [u8] {
+    let idx = (theme as usize).min(4);
+    FULL_BG_CACHE[idx].get_or_init(|| {
+        let mut dec = JpegDecoder::new(backdrop_bytes_for_theme(theme));
+        let rgb = dec.decode().expect("embedded JPEG chapter backdrop valid");
+        let (src_w, src_h) = dec.dimensions().unwrap_or((W_USIZE, H_USIZE));
+        if src_w == W_USIZE && src_h == H_USIZE && rgb.len() == W_USIZE * H_USIZE * 3 {
+            return rgb;
+        }
+        let mut out = vec![0u8; W_USIZE * H_USIZE * 3];
+        for y in 0..H_USIZE {
+            let sy = (y * src_h / H_USIZE).min(src_h.saturating_sub(1));
+            for x in 0..W_USIZE {
+                let sx = (x * src_w / W_USIZE).min(src_w.saturating_sub(1));
+                let si = (sy * src_w + sx) * 3;
+                let di = (y * W_USIZE + x) * 3;
+                out[di..di + 3].copy_from_slice(&rgb[si..si + 3]);
+            }
+        }
+        out
+    })
 }
 
 /// Decodes each chapter's 1024x640 JPEG backdrop once and caches a crisp 240x150 RGBA tile
@@ -243,6 +268,7 @@ pub(crate) struct BakeKey {
     pub mode: u8,
     pub theme: u8,
     pub backdrop: u8,
+    pub level_num: u8,
     pub focus: u8,
     pub gen_hash: u64,
     pub wall_hash: u64,

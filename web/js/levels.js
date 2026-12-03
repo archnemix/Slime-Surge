@@ -1,31 +1,94 @@
-import { CHAPTERS, THUMB_H, THUMB_W } from "./constants.js";
+import {
+  DEMO_ITEMS,
+  PLAYABLE_CHAPTERS,
+  PLAYABLE_LEVELS,
+  THUMB_H,
+  THUMB_W,
+  playableNumberFor
+} from "./constants.js";
 import { persistSave } from "./storage.js";
 
-export function renderLevelGrid({ save, api, currentChapter, audio, onLaunchLevel }) {
+function renderThumbCanvas(api, lvl) {
+  const tc = document.createElement("canvas");
+  tc.width = THUMB_W;
+  tc.height = THUMB_H;
+  const tctx = tc.getContext("2d", { alpha: false });
+  const imgData = tctx.createImageData(THUMB_W, THUMB_H);
+  const ptr = api.wasm_render_thumb(lvl, THUMB_W, THUMB_H);
+  imgData.data.set(new Uint8ClampedArray(api.memory.buffer, ptr, THUMB_W * THUMB_H * 4));
+  tctx.putImageData(imgData, 0, 0);
+  return tc;
+}
+
+export function renderLevelGrid({ save, api, currentView, audio, onLaunchLevel, onLaunchSandbox }) {
   const lsScreen = document.getElementById("screen-levels");
+  const isDemoView = currentView === "demo";
+  const chIdx = isDemoView ? 0 : Number(currentView);
   for (let c = 0; c < 5; c++) {
-    lsScreen.classList.toggle(`ch-${c}`, c === currentChapter);
+    lsScreen.classList.toggle(`ch-${c}`, c === chIdx);
   }
+
   const chNote = document.getElementById("ls-chapter-note");
-  if (chNote && CHAPTERS[currentChapter]) {
-    chNote.textContent = CHAPTERS[currentChapter].biome;
+  const unlockBtn = document.getElementById("btn-unlock-all");
+  if (isDemoView) {
+    if (chNote) chNote.textContent = "Interactive Tutorials & Visual Sandboxes (Separate from Playable Campaign)";
+    if (unlockBtn) unlockBtn.style.display = "none";
+  } else {
+    if (chNote && PLAYABLE_CHAPTERS[chIdx]) chNote.textContent = PLAYABLE_CHAPTERS[chIdx].biome;
+    if (unlockBtn) unlockBtn.style.display = "";
   }
 
   const grid = document.getElementById("level-grid");
   grid.innerHTML = "";
+  grid.classList.toggle("demo-grid", isDemoView);
+
   let totalStars = 0;
-  for (let i = 1; i <= 75; i++) {
-    totalStars += save.stars[i] || 0;
+  for (const n of PLAYABLE_LEVELS) {
+    totalStars += save.stars[n] || 0;
   }
-  document.getElementById("stars-total").innerHTML = `&#9733; ${totalStars} / 225`;
+  document.getElementById("stars-total").innerHTML = `&#9733; ${totalStars} / ${PLAYABLE_LEVELS.length * 3}`;
   document.getElementById("skips-total").textContent = `Skips: ${save.skipsLeft}`;
 
-  const start = currentChapter * 15 + 1;
-  for (let i = 0; i < 15; i++) {
-    const n = start + i;
-    const isUnlocked = save.unlockAll || n <= save.unlocked || Boolean(save.skipped[n]);
+  if (isDemoView) {
+    DEMO_ITEMS.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "lvl-card demo-card";
+      card.style.animationDelay = `${idx * 22}ms`;
+
+      const previewLvl = item.kind === "level" ? item.lvl : (item.mode === 1 ? 14 : 45);
+      card.appendChild(renderThumbCanvas(api, previewLvl));
+
+      const badge = document.createElement("div");
+      badge.className = "lvl-num demo-tag";
+      badge.textContent = item.kind === "level" ? "TUTORIAL DEMO" : "SANDBOX DEMO";
+      card.appendChild(badge);
+
+      const foot = document.createElement("div");
+      foot.className = "lvl-stars demo-foot";
+      const earned = item.kind === "level" ? save.stars[item.lvl] || 0 : 0;
+      const starsMini =
+        item.kind === "level" && earned > 0 ? ` <span class="star-on">${"★".repeat(earned)}</span>` : "";
+      foot.innerHTML = `<span class="demo-title">${item.title}${starsMini}</span><span class="demo-sub">${item.desc}</span>`;
+      card.appendChild(foot);
+
+      card.addEventListener("click", () => {
+        audio.ensureContext();
+        audio.playUiClick();
+        if (item.kind === "level") onLaunchLevel(item.lvl);
+        else onLaunchSandbox(item.mode);
+      });
+      grid.appendChild(card);
+    });
+    return;
+  }
+
+  const ch = PLAYABLE_CHAPTERS[chIdx];
+  ch.levels.forEach((n, i) => {
+    const battleNum = playableNumberFor(n);
+    const isUnlocked = save.unlockAll || battleNum <= save.unlockedPlayable || Boolean(save.skipped[n]);
     const earned = save.stars[n] || 0;
-    const isFrontier = isUnlocked && n === save.unlocked && earned === 0;
+    const isFrontier = isUnlocked && battleNum === save.unlockedPlayable && earned === 0;
+
     const card = document.createElement("div");
     card.className =
       "lvl-card" +
@@ -34,19 +97,11 @@ export function renderLevelGrid({ save, api, currentChapter, audio, onLaunchLeve
       (earned === 3 ? " perfect" : "");
     card.style.animationDelay = `${i * 18}ms`;
 
-    const tc = document.createElement("canvas");
-    tc.width = THUMB_W;
-    tc.height = THUMB_H;
-    const tctx = tc.getContext("2d", { alpha: false });
-    const imgData = tctx.createImageData(THUMB_W, THUMB_H);
-    const ptr = api.wasm_render_thumb(n, THUMB_W, THUMB_H);
-    imgData.data.set(new Uint8ClampedArray(api.memory.buffer, ptr, THUMB_W * THUMB_H * 4));
-    tctx.putImageData(imgData, 0, 0);
-    card.appendChild(tc);
+    card.appendChild(renderThumbCanvas(api, n));
 
     const num = document.createElement("div");
     num.className = "lvl-num";
-    num.textContent = n;
+    num.textContent = `#${battleNum}`;
     card.appendChild(num);
 
     if (n === 45 || n === 75) {
@@ -78,11 +133,11 @@ export function renderLevelGrid({ save, api, currentChapter, audio, onLaunchLeve
           n !== 45 &&
           n !== 75 &&
           save.skipsLeft > 0 &&
-          confirm(`Skip to Level ${n}? (${save.skipsLeft} skips remaining)`)
+          confirm(`Skip to Battle #${battleNum}? (${save.skipsLeft} skips remaining)`)
         ) {
           save.skipsLeft--;
           save.skipped[n] = true;
-          save.unlocked = Math.max(save.unlocked, n);
+          save.unlockedPlayable = Math.max(save.unlockedPlayable, battleNum);
           persistSave(save);
         } else {
           return;
@@ -92,5 +147,5 @@ export function renderLevelGrid({ save, api, currentChapter, audio, onLaunchLeve
       onLaunchLevel(n);
     });
     grid.appendChild(card);
-  }
+  });
 }

@@ -1,4 +1,5 @@
 import { AudioManager } from "./audio.js";
+import { DEMO_ITEMS, DEMO_LEVEL_SET, PLAYABLE_CHAPTERS, PLAYABLE_LEVELS, playableNumberFor } from "./constants.js";
 import { renderLevelGrid } from "./levels.js";
 import { openMetaModal, showResultModal } from "./modals.js";
 import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js";
@@ -22,9 +23,19 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
     game: document.getElementById("screen-game")
   };
 
+  function chapterForPlayableNum(pNum) {
+    let acc = 0;
+    for (let c = 0; c < PLAYABLE_CHAPTERS.length; c++) {
+      acc += PLAYABLE_CHAPTERS[c].levels.length;
+      if (pNum <= acc) return c;
+    }
+    return 0;
+  }
+
   let activeView = "menu";
-  let currentChapter = Math.min(4, Math.floor((Math.max(1, save.unlocked) - 1) / 15));
+  let currentLevelView = chapterForPlayableNum(Math.max(1, save.unlockedPlayable));
   let isLabMode = false;
+  let currentSandboxMode = 1;
   let paused = false;
   let speedIdx = 0;
   const speeds = [1.0, 2.0, 0.5];
@@ -35,7 +46,7 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
 
   function syncChapterTabUi() {
     document.querySelectorAll("#chapter-tabs button").forEach((b) => {
-      b.classList.toggle("active", Number(b.dataset.ch) === currentChapter);
+      b.classList.toggle("active", String(b.dataset.ch) === String(currentLevelView));
     });
   }
 
@@ -47,9 +58,10 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
       renderLevelGrid({
         save,
         api,
-        currentChapter,
+        currentView: currentLevelView,
         audio,
-        onLaunchLevel: launchLevel
+        onLaunchLevel: launchLevel,
+        onLaunchSandbox: launchSandbox
       });
     }
   }
@@ -68,6 +80,21 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
     showScreen("game");
   }
 
+  function launchSandbox(mode) {
+    isLabMode = true;
+    currentSandboxMode = mode;
+    paused = false;
+    outcomeShown = 0;
+    document.getElementById("modal-result").classList.remove("open");
+    api.wasm_set_paused(0);
+    api.wasm_set_mode(mode);
+    const isMatrix = mode === 1;
+    document.getElementById("lab-bar").classList.toggle("visible", isMatrix);
+    document.getElementById("game-corner-bar").classList.toggle("lab-top", isMatrix);
+    refreshLabButtons();
+    showScreen("game");
+  }
+
   function refreshLabButtons() {
     document.querySelectorAll("[data-lab-focus]").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.labFocus) === labFocus);
@@ -83,7 +110,21 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
   document.getElementById("btn-play").addEventListener("click", () => {
     audio.ensureContext();
     audio.playUiClick();
+    if (currentLevelView === "demo") {
+      currentLevelView = chapterForPlayableNum(Math.max(1, save.unlockedPlayable));
+    }
     showScreen("levels");
+  });
+  document.getElementById("btn-demos").addEventListener("click", () => {
+    audio.ensureContext();
+    audio.playUiClick();
+    currentLevelView = "demo";
+    showScreen("levels");
+  });
+  document.getElementById("btn-unit-lab").addEventListener("click", () => {
+    audio.ensureContext();
+    audio.playUiClick();
+    launchSandbox(1);
   });
   document.getElementById("btn-ls-back").addEventListener("click", () => {
     audio.playUiClick();
@@ -106,7 +147,14 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
     audio.playUiClick();
     save.unlockAll = !save.unlockAll;
     persistSave(save);
-    renderLevelGrid({ save, api, currentChapter, audio, onLaunchLevel: launchLevel });
+    renderLevelGrid({
+      save,
+      api,
+      currentView: currentLevelView,
+      audio,
+      onLaunchLevel: launchLevel,
+      onLaunchSandbox: launchSandbox
+    });
   });
 
   const btnSound = document.getElementById("btn-sound");
@@ -137,25 +185,19 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
     audio.updateMusicLoop();
   });
 
-  document.getElementById("btn-unit-lab").addEventListener("click", () => {
-    audio.ensureContext();
-    audio.playUiClick();
-    isLabMode = true;
-    paused = false;
-    api.wasm_set_paused(0);
-    api.wasm_set_mode(1);
-    document.getElementById("lab-bar").classList.add("visible");
-    document.getElementById("game-corner-bar").classList.add("lab-top");
-    refreshLabButtons();
-    showScreen("game");
-  });
-
   document.querySelectorAll("#chapter-tabs button").forEach((btn) => {
     btn.addEventListener("click", () => {
       audio.playUiClick();
-      currentChapter = Number(btn.dataset.ch);
+      currentLevelView = btn.dataset.ch === "demo" ? "demo" : Number(btn.dataset.ch);
       syncChapterTabUi();
-      renderLevelGrid({ save, api, currentChapter, audio, onLaunchLevel: launchLevel });
+      renderLevelGrid({
+        save,
+        api,
+        currentView: currentLevelView,
+        audio,
+        onLaunchLevel: launchLevel,
+        onLaunchSandbox: launchSandbox
+      });
     });
   });
 
@@ -207,12 +249,18 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
   });
   document.getElementById("g-restart").addEventListener("click", () => {
     audio.playUiClick();
-    if (isLabMode) api.wasm_set_mode(1);
+    if (isLabMode) launchSandbox(currentSandboxMode);
     else launchLevel(api.wasm_current_level());
   });
   document.getElementById("g-levels").addEventListener("click", () => {
     audio.playUiClick();
     document.getElementById("modal-result").classList.remove("open");
+    if (!isLabMode) {
+      const cur = api.wasm_current_level();
+      currentLevelView = DEMO_LEVEL_SET.has(cur)
+        ? "demo"
+        : chapterForPlayableNum(playableNumberFor(cur) || 1);
+    }
     showScreen("levels");
   });
   document.getElementById("g-guide").addEventListener("click", () => {
@@ -226,12 +274,27 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
     if (!paused) api.wasm_set_paused(0);
   });
 
-  // Result Modal Controls
+  // Result Modal Controls (Demo tracks stay inside Demos; Playable tracks stay inside Playable Campaign!)
+  const demoLevels = DEMO_ITEMS.filter((d) => d.kind === "level").map((d) => d.lvl);
   document.getElementById("res-next").addEventListener("click", () => {
     audio.playUiClick();
     const cur = api.wasm_current_level();
-    if (cur < 75) launchLevel(cur + 1);
-    else showScreen("levels");
+    if (DEMO_LEVEL_SET.has(cur)) {
+      const di = demoLevels.indexOf(cur);
+      if (di >= 0 && di + 1 < demoLevels.length) {
+        launchLevel(demoLevels[di + 1]);
+      } else {
+        currentLevelView = 0;
+        launchLevel(PLAYABLE_LEVELS[0]);
+      }
+    } else {
+      const idx = PLAYABLE_LEVELS.indexOf(cur);
+      if (idx >= 0 && idx + 1 < PLAYABLE_LEVELS.length) {
+        launchLevel(PLAYABLE_LEVELS[idx + 1]);
+      } else {
+        showScreen("levels");
+      }
+    }
   });
   document.getElementById("res-retry").addEventListener("click", () => {
     audio.playUiClick();
@@ -240,17 +303,22 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
   document.getElementById("res-levels").addEventListener("click", () => {
     audio.playUiClick();
     document.getElementById("modal-result").classList.remove("open");
+    const cur = api.wasm_current_level();
+    currentLevelView = DEMO_LEVEL_SET.has(cur)
+      ? "demo"
+      : chapterForPlayableNum(playableNumberFor(cur) || 1);
     showScreen("levels");
   });
   document.getElementById("res-skip").addEventListener("click", () => {
     const cur = api.wasm_current_level();
-    if (cur !== 45 && cur !== 75 && save.skipsLeft > 0) {
+    const bNum = playableNumberFor(cur);
+    if (!DEMO_LEVEL_SET.has(cur) && cur !== 45 && cur !== 75 && save.skipsLeft > 0) {
       audio.playUiClick();
       save.skipsLeft--;
       save.skipped[cur] = true;
-      save.unlocked = Math.max(save.unlocked, Math.min(75, cur + 1));
+      save.unlockedPlayable = Math.max(save.unlockedPlayable, Math.min(PLAYABLE_LEVELS.length, bNum + 1));
       persistSave(save);
-      if (cur < 75) launchLevel(cur + 1);
+      if (bNum < PLAYABLE_LEVELS.length) launchLevel(PLAYABLE_LEVELS[bNum]);
     }
   });
 
@@ -320,7 +388,15 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
           if (out === 1) {
             save.stars[lvl] = Math.max(save.stars[lvl] || 0, stars);
             save.scores[lvl] = Math.max(save.scores[lvl] || 0, score);
-            save.unlocked = Math.max(save.unlocked, Math.min(75, lvl + 1));
+            if (!DEMO_LEVEL_SET.has(lvl)) {
+              const bNum = playableNumberFor(lvl);
+              if (bNum > 0) {
+                save.unlockedPlayable = Math.max(
+                  save.unlockedPlayable,
+                  Math.min(PLAYABLE_LEVELS.length, bNum + 1)
+                );
+              }
+            }
             persistSave(save);
           }
           showResultModal({

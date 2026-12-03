@@ -992,14 +992,11 @@ impl SimState {
         self.tags.extend(spawned_tags);
 
         // Fort crystal targeting & firing (Range = 159.0, Speed = 200.0, Dmg = 2)
+        // Neutral Forts defend against ALL incoming packets; colored Forts spare only their own color.
         if self.mode == StageMode::InteractiveArena && self.outcome == MatchOutcome::Playing {
             let mut new_bolts = Vec::new();
             for g in &mut self.generators {
-                if g.kind != GeneratorKind::Fort
-                    || g.faction == Faction::Neutral
-                    || g.frozen
-                    || g.is_locked()
-                {
+                if g.kind != GeneratorKind::Fort || g.frozen || g.is_locked() {
                     continue;
                 }
                 let firerate = g.stats().firerate;
@@ -1483,16 +1480,33 @@ impl SimState {
             return false;
         }
         let speed = self.effective_stats(&self.generators[src_id]).speed;
-        let (fac, units, sx, sy, can_send) = {
+        let (fac, units, sx, sy, can_send, lab_busy) = {
             let g = &self.generators[src_id];
+            let busy = g.kind == GeneratorKind::Lab
+                && (g.lab_charge.is_some() || g.lab_ready.is_some());
             (
                 g.faction,
                 g.units,
                 g.x,
                 g.y,
-                !g.is_locked() && !g.frozen && g.faction != Faction::Neutral,
+                !g.is_locked() && !g.frozen && g.faction != Faction::Neutral && !busy,
+                busy,
             )
         };
+        if lab_busy {
+            if fac == Faction::Blue {
+                self.tags.push(FloatingTag {
+                    x: sx,
+                    y: sy - 46.0,
+                    text: "Cancel Lab chemical first!".to_string(),
+                    color: [0xFF, 0x9E, 0x5E],
+                    t: 0.0,
+                    duration: 1.0,
+                });
+                self.sound_events |= SFX_CANCEL;
+            }
+            return false;
+        }
         if !can_send || units <= 0 {
             return false;
         }
@@ -1611,7 +1625,11 @@ impl SimState {
             t: 0.0,
             duration: 0.55,
         });
-        self.sound_events |= SFX_WEAPON;
+        self.sound_events |= if weapon == LabWeapon::Freeze {
+            SFX_WEAPON | SFX_FREEZE
+        } else {
+            SFX_WEAPON
+        };
         match weapon {
             LabWeapon::Freeze => {
                 let t = &mut self.generators[target_id];
@@ -1764,21 +1782,32 @@ impl SimState {
             }
             GeneratorKind::Lab => {
                 let mut items: Vec<(RadialAction, i32, &'static str, bool)> = Vec::new();
-                if !self.upgrades_locked {
+                let lab_busy = g.lab_charge.is_some() || g.lab_ready.is_some();
+                if !self.upgrades_locked && !lab_busy {
                     if let Some(cost) = g.kind.next_upgrade_cost(g.level) {
                         items.push((RadialAction::Upgrade, cost, "Upgrade", g.units >= cost));
                     }
                 }
-                for w in [LabWeapon::Freeze, LabWeapon::Infect, LabWeapon::Capture] {
-                    if g.level >= w.min_lab_level() {
+                if lab_busy {
+                    if let Some(w) = g.lab_ready {
                         items.push((
                             RadialAction::ChargeWeapon(w),
                             w.cost(),
-                            w.label(),
-                            g.units >= w.cost()
-                                && g.lab_charge.is_none()
-                                && (g.lab_ready.is_none() || g.lab_ready == Some(w)),
+                            "Fire!",
+                            g.units >= w.cost(),
                         ));
+                    }
+                    items.push((RadialAction::CancelWeapon, 0, "Cancel", true));
+                } else {
+                    for w in [LabWeapon::Freeze, LabWeapon::Infect, LabWeapon::Capture] {
+                        if g.level >= w.min_lab_level() {
+                            items.push((
+                                RadialAction::ChargeWeapon(w),
+                                w.cost(),
+                                w.label(),
+                                g.units >= w.cost(),
+                            ));
+                        }
                     }
                 }
                 let n = items.len() as f32;
@@ -1872,6 +1901,14 @@ impl SimState {
                 true
             }
             RadialAction::Upgrade if !self.upgrades_locked => {
+                let lab_busy = {
+                    let g = &self.generators[id];
+                    g.kind == GeneratorKind::Lab
+                        && (g.lab_charge.is_some() || g.lab_ready.is_some())
+                };
+                if lab_busy {
+                    return false;
+                }
                 if let Some(cost) = kind.next_upgrade_cost(level) {
                     if units >= cost {
                         let g = &mut self.generators[id];
@@ -1906,13 +1943,42 @@ impl SimState {
                         self.sound_events |= SFX_SELECT;
                         return true;
                     }
-                    if g.lab_charge.is_none() {
+                    if g.lab_charge.is_none() && g.lab_ready.is_none() {
                         g.lab_charge = Some((w, 0.0, LAB_CHARGE_TIME));
                         self.sound_events |= SFX_UPGRADE;
                         return true;
                     }
                 }
                 false
+            }
+            RadialAction::CancelWeapon if kind == GeneratorKind::Lab => {
+                let (had, gx, gy) = {
+                    let g = &mut self.generators[id];
+                    let h = g.lab_charge.is_some() || g.lab_ready.is_some();
+                    g.lab_charge = None;
+                    g.lab_ready = None;
+                    if h {
+                        g.bounce_t = 0.65;
+                    }
+                    (h, g.x, g.y)
+                };
+                if let Some((pid, _)) = self.pending_weapon {
+                    if pid == id {
+                        self.pending_weapon = None;
+                    }
+                }
+                if had {
+                    self.tags.push(FloatingTag {
+                        x: gx,
+                        y: gy - 42.0,
+                        text: "Cancelled".to_string(),
+                        color: [0xFF, 0xB8, 0x70],
+                        t: 0.0,
+                        duration: 0.85,
+                    });
+                    self.sound_events |= SFX_CANCEL;
+                }
+                had
             }
             _ => false,
         }
@@ -2032,6 +2098,14 @@ impl SimState {
                     self.last_click_time = self.time;
                     self.selected_ids.clear();
                     self.sync_selected_primary();
+                    return;
+                }
+                if sources.len() == 1
+                    && self.generators[sources[0]].kind == GeneratorKind::Lab
+                    && (self.generators[sources[0]].lab_charge.is_some()
+                        || self.generators[sources[0]].lab_ready.is_some())
+                    && !hit_playable
+                {
                     return;
                 }
             }
