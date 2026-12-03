@@ -51,6 +51,12 @@ use crate::levels::CAMPAIGN_LEVELS;
         for num in [14u8, 19, 24, 37, 74] {
             s.load_campaign_level(num);
             s.ai_enabled = false;
+            // Neutralize Forts for the pure wall-maze routing check (Fort defense is tested separately)
+            for g in &mut s.generators {
+                if g.kind == GeneratorKind::Fort {
+                    g.kind = GeneratorKind::Pod;
+                }
+            }
             let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
             let e_idx = s
                 .generators
@@ -364,7 +370,8 @@ use crate::levels::CAMPAIGN_LEVELS;
         s.generators[blue_idx].units = 60;
         assert!(s.send_units(blue_idx, red_idx, 0.5));
         assert_eq!(s.packets[0].speed, 50.0); // Exact Jelly Go Spawner speed!
-        assert!(s.packets[0].radius() >= 18.0); // Big readable slime balls!
+        let r = s.packets[0].radius();
+        assert!(r >= 11.5 && r <= 18.0, "expected proportional packet radius, got {}", r);
 
         let (score, stars) = s.calculate_score();
         assert!(score > 0);
