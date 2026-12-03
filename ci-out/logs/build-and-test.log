@@ -1,89 +1,132 @@
-=== Slime-Surge Build & Test (Wed Dec  2 22:44:38 UTC 2026) ===
+=== Slime-Surge Build & Test (Thu Dec  3 14:20:21 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 217 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 9.91s
-[1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/8e299ec13097065b/out/slime_app-8e299ec13097065b)
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:121:39
+    [1m[94m|[0m
+[1m[94m121[0m [1m[94m|[0m                         && g.units >= LabWeapon::Freeze.cost() + lab_thresh
+    [1m[94m|[0m                                       [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-running 0 tests
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:125:63
+    [1m[94m|[0m
+[1m[94m125[0m [1m[94m|[0m                     let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 4 {
+    [1m[94m|[0m                                                               [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:126:25
+    [1m[94m|[0m
+[1m[94m126[0m [1m[94m|[0m                         LabWeapon::Capture
+    [1m[94m|[0m                         [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-core/452d6d5966ed4e81/out/slime_core-452d6d5966ed4e81)
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:127:62
+    [1m[94m|[0m
+[1m[94m127[0m [1m[94m|[0m                     } else if lab.level >= 1 && lab.units >= LabWeapon::Infect.cost() + 4 {
+    [1m[94m|[0m                                                              [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-running 10 tests
-test tests::bonus_orb_targets_neutral_and_waits_for_capture ... ok
-test tests::ai_archetypes_and_colors_have_distinct_pacing ... ok
-test tests::exact_jelly_go_packet_speed_and_scoring ... ok
-test tests::lab_weapons_freeze_infect_and_capture ... ok
-test tests::packets_route_cleanly_around_multi_wall_mazes ... ok
-test tests::production_and_overcap_decay ... ok
-test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
-test tests::all_75_campaign_levels_load_cleanly ... ok
-test tests::all_75_levels_visibility_graph_connected ... ok
-test tests::headless_campaign_bot_beats_benchmark_levels ... ok
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:128:25
+    [1m[94m|[0m
+[1m[94m128[0m [1m[94m|[0m                         LabWeapon::Infect
+    [1m[94m|[0m                         [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:130:25
+    [1m[94m|[0m
+[1m[94m130[0m [1m[94m|[0m                         LabWeapon::Freeze
+    [1m[94m|[0m                         [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/842134328329d21a/out/slime_render-842134328329d21a)
+[1m[91merror[E0425][0m[1m: cannot find value `LAB_CHARGE_TIME` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:132:69
+    [1m[94m|[0m
+[1m[94m132[0m [1m[94m|[0m                     self.generators[lid].lab_charge = Some((w, 0.0, LAB_CHARGE_TIME));
+    [1m[94m|[0m                                                                     [1m[91m^^^^^^^^^^^^^^^[0m [1m[91mnot found in this scope[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this constant through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LAB_CHARGE_TIME;[0m
+    [1m[94m|[0m
 
-running 0 tests
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:202:64
+    [1m[94m|[0m
+[1m[94m202[0m [1m[94m|[0m                 let target_thresh = if kind == LevelAi::Rush { LabWeapon::Freeze.cost() } else { LabWeapon::Capture.cost() };
+    [1m[94m|[0m                                                                [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+[1m[91merror[E0433][0m[1m: cannot find type `LabWeapon` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:202:98
+    [1m[94m|[0m
+[1m[94m202[0m [1m[94m|[0m                 let target_thresh = if kind == LevelAi::Rush { LabWeapon::Freeze.cost() } else { LabWeapon::Capture.cost() };
+    [1m[94m|[0m                                                                                                  [1m[91m^^^^^^^^^[0m [1m[91muse of undeclared type `LabWeapon`[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum through its public re-export
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::LabWeapon;[0m
+    [1m[94m|[0m
 
-[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-wasm/793fa379a34d103a/out/slime_wasm-793fa379a34d103a)
+[1m[91merror[E0425][0m[1m: cannot find type `LevelAi` in this scope[0m
+   [1m[94m--> [0mcrates/slime-core/src/types.rs:425:15
+    [1m[94m|[0m
+[1m[94m425[0m [1m[94m|[0m     pub kind: LevelAi,
+    [1m[94m|[0m               [1m[91m^^^^^^^[0m [1m[91mnot found in this scope[0m
+    [1m[94m|[0m
+[1m[96mhelp[0m: consider importing this enum
+    [1m[94m|[0m
+[1m[94m  1[0m [92m+ use crate::levels::LevelAi;[0m
+    [1m[94m|[0m
 
-running 0 tests
+[1m[91merror[E0624][0m[1m: method `step_ais` is private[0m
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:1110:22
+     [1m[94m|[0m
+[1m[94m1110[0m [1m[94m|[0m                 self.step_ais(dt);
+     [1m[94m|[0m                      [1m[91m^^^^^^^^[0m [1m[91mprivate method[0m
+     [1m[94m|[0m
+    [1m[94m::: [0mcrates/slime-core/src/ai.rs:22:5
+     [1m[94m|[0m
+[1m[94m  22[0m [1m[94m|[0m     fn step_ais(&mut self, dt: f32) {
+     [1m[94m|[0m     [1m[94m-------------------------------[0m [1m[94mprivate method defined here[0m
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-[1m[92m   Doc-tests[0m slime_core
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
-
-[1m[92m   Doc-tests[0m slime_render
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
---- cargo build --release -p slime-app ---
-[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 8.50s
---- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_level1_tutorial.png (first render 8.38 ms)
-Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 10.09 ms)
-Wrote ci-out/screenshots/03_level45_boss.png (first render 12.17 ms)
-Wrote ci-out/screenshots/04_all_units_matrix.png (first render 9.54 ms)
-Wrote ci-out/screenshots/05_factions_boss.png (first render 6.74 ms)
-Wrote ci-out/screenshots/06_isolated_fort.png (first render 6.06 ms)
-Steady-state cached frame benchmark: 4.054 ms / frame
---- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
-[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 4.64s
---- Output Sizes ---
--rwxr-xr-x 2 runner runner 2.0M Dec  2 22:44 target/release/slime-app
-
-ci-out/screenshots/:
-total 3.7M
--rw-r--r-- 1 runner runner 642K Dec  2 22:44 01_level1_tutorial.png
--rw-r--r-- 1 runner runner 677K Dec  2 22:44 02_level14_walls_lab.png
--rw-r--r-- 1 runner runner 676K Dec  2 22:44 03_level45_boss.png
--rw-r--r-- 1 runner runner 684K Dec  2 22:44 04_all_units_matrix.png
--rw-r--r-- 1 runner runner 529K Dec  2 22:45 05_factions_boss.png
--rw-r--r-- 1 runner runner 557K Dec  2 22:45 06_isolated_fort.png
-
-ci-out/web/:
-total 1.7M
--rwxr-xr-x 1 runner runner 1.7M Dec  2 22:45 slime_surge.wasm
+[1mSome errors have detailed explanations: E0425, E0433, E0624.[0m
+[1mFor more information about an error, try `rustc --explain E0425`.[0m
+[1m[91merror[0m: could not compile `slime-core` (lib test) due to 11 previous errors
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+[1m[91merror[0m: could not compile `slime-core` (lib) due to 11 previous errors
