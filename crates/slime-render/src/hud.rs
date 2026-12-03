@@ -620,7 +620,7 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
         let dx = x2 - x1;
         let dy = y2 - y1;
         let len2 = (dx * dx + dy * dy).max(1.0);
-        let rad = (wl.thickness * sx).max(2.6);
+        let rad = (14.0 * sx).max(2.6);
         let pad = (rad + 4.0) as i32;
         let min_x = (x1.min(x2) as i32 - pad).max(0);
         let max_x = (x1.max(x2) as i32 + pad).min(wu as i32 - 1);
@@ -665,8 +665,8 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
             LevelKind::Boss => (11.5 * sc, 9.8 * sc),
             LevelKind::Fort => (7.8 * sc, 8.2 * sc),
             LevelKind::Lab => (6.6 * sc, 8.6 * sc),
-            LevelKind::Barracks => (7.2 * sc, 7.6 * sc),
-            LevelKind::House => (6.4 * sc, 6.2 * sc),
+            LevelKind::Spawner => (7.2 * sc, 7.6 * sc),
+            LevelKind::Pod => (6.4 * sc, 6.2 * sc),
         };
 
         // Grounded pedestal shadow oval
