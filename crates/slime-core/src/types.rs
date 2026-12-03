@@ -485,9 +485,9 @@ impl TutorialGuide {
                 _ => Some("Capture the Fort or overwhelm its defense by double-clicking!"),
             },
             8 => match self.step {
-                0 => Some("Labs hold special weapons! Click your blue Lab to see Freeze (-25)."),
-                1 => Some("Charge Freeze, then click the Lab and click an enemy to turn it Neutral!"),
-                _ => Some("Frozen jellies cannot produce or fire while frozen!"),
+                0 => Some("Labs hold special weapons! Click your blue Lab to brew Freeze (-25)."),
+                1 => Some("Brewing Freeze! Sending is locked (click Cancel anytime) — wait until READY, then click a Red Fort!"),
+                _ => Some("Frozen forts turn Neutral and cannot shoot while frozen!"),
             },
             9 => match self.step {
                 0 => Some("Upgrade your Lab to Tier 1 (-15) to unlock Infect!"),

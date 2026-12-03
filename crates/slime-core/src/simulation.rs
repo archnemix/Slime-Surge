@@ -1813,14 +1813,15 @@ impl SimState {
                 let n = items.len() as f32;
                 if n > 0.0 {
                     let span = if n == 1.0 { 0.0 } else { 0.68 * (n - 1.0) };
+                    let lab_ring_r = if lab_busy { ring_r + 32.0 } else { ring_r + 12.0 };
                     for (idx, (act, cost, title, enabled)) in items.into_iter().enumerate() {
                         let ang = -std::f32::consts::FRAC_PI_2
                             - span * 0.5
                             + if n > 1.0 { (idx as f32) * (span / (n - 1.0)) } else { 0.0 };
                         out.push(RadialButton {
                             action: act,
-                            x: g.x + ang.cos() * (ring_r + 12.0),
-                            y: g.y + ang.sin() * (ring_r + 12.0),
+                            x: g.x + ang.cos() * lab_ring_r,
+                            y: g.y + ang.sin() * lab_ring_r,
                             radius: 19.0,
                             cost,
                             enabled,
@@ -1946,6 +1947,11 @@ impl SimState {
                     if g.lab_charge.is_none() && g.lab_ready.is_none() {
                         g.lab_charge = Some((w, 0.0, LAB_CHARGE_TIME));
                         self.sound_events |= SFX_UPGRADE;
+                        if let Some(tut) = &mut self.tutorial {
+                            if tut.level == 8 && tut.step == 0 {
+                                tut.step = 1;
+                            }
+                        }
                         return true;
                     }
                 }
@@ -1968,6 +1974,11 @@ impl SimState {
                     }
                 }
                 if had {
+                    if let Some(tut) = &mut self.tutorial {
+                        if tut.level == 8 && tut.step == 1 {
+                            tut.step = 0;
+                        }
+                    }
                     self.tags.push(FloatingTag {
                         x: gx,
                         y: gy - 42.0,
