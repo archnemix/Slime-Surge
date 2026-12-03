@@ -1,6 +1,6 @@
 use crate::levels::LevelAi;
 use crate::simulation::SimState;
-use crate::types::{Faction, GeneratorKind};
+use crate::types::{Faction, GeneratorKind, LabWeapon, LAB_CHARGE_TIME};
 
 impl SimState {
     pub fn describe_faction_ai(&self, fac: Faction) -> Option<&'static str> {
@@ -19,7 +19,7 @@ impl SimState {
     }
 
 
-    fn step_ais(&mut self, dt: f32) {
+    pub(crate) fn step_ais(&mut self, dt: f32) {
         let num_ais = self.ais.len();
         let bonus_target = self.bonus_orb.as_ref().and_then(|o| {
             if self.generators.get(o.target_id).map_or(false, |g| g.faction == Faction::Neutral) {

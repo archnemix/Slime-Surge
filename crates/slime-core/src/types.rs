@@ -1,4 +1,4 @@
-use crate::levels::{LevelFaction, LevelKind};
+use crate::levels::{LevelAi, LevelFaction, LevelKind};
 
 pub const LOGICAL_W: f32 = 1024.0;
 pub const LOGICAL_H: f32 = 640.0;
