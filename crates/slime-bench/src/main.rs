@@ -36,6 +36,11 @@ fn scenes() -> Vec<Scene> {
 
 fn main() {
     let mut renderer = Renderer::new();
+    // The bench measures the SHIPPING frame. Renderer::new() defaults to
+    // HudMode::Clean, so these numbers no longer include the diagnostic pills --
+    // which is why the instruction total dropped ~11% when the HUD was gated. Keep
+    // it explicit so nobody reads that drop as a renderer optimisation.
+    renderer.hud_mode = slime_render::HudMode::Clean;
     let mut buf = vec![0u8; (CANVAS_W * CANVAS_H * 4) as usize];
 
     // Renderer::new() rasterises 855 glyphs; report it as its own number because
@@ -76,6 +81,32 @@ fn main() {
             render_ms / FRAMES as f64,
             step_ms / FRAMES as f64,
         );
+    }
+
+    // Attribution: the same scene with the diagnostic HUD enabled. The difference
+    // against `D_matrix` is the cost of the six pills + inspector line + timer --
+    // exactly what gating the HUD removed from the shipping frame. Without this,
+    // the ~11% instruction drop would be unattributed and could be mistaken for a
+    // renderer win.
+    {
+        renderer.hud_mode = slime_render::HudMode::Diagnostic;
+        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::HardCrimson);
+        renderer.render_into(&sim, &mut buf);
+        let mut step_ms = 0.0f64;
+        let t1 = Instant::now();
+        for _ in 0..FRAMES {
+            let ts = Instant::now();
+            sim.step(1.0 / 60.0);
+            step_ms += ts.elapsed().as_secs_f64() * 1000.0;
+            renderer.render_into(&sim, &mut buf);
+        }
+        let total = t1.elapsed().as_secs_f64() * 1000.0;
+        println!(
+            "scene=E_matrix_diagnostic bake_ms=0.000 frame_ms={:.4} sim_ms={:.4}",
+            total - step_ms,
+            step_ms / FRAMES as f64,
+        );
+        renderer.hud_mode = slime_render::HudMode::Clean;
     }
 
     // A checksum over the final frame of every scene. Two builds that produce
