@@ -1,5 +1,5 @@
 wasm_raw_bytes=1177579
 wasm_gzip_bytes=797816
-frame_ms=2.725
-tests_passed=31
-desktop_bin_bytes=0
+frame_ms=n/a
+tests_passed=n/a
+desktop_bin_bytes=2284264
