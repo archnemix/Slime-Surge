@@ -14,8 +14,16 @@ jobs:
         run: cargo build --profile profiling -p slime-bench
       - name: phase timing
         run: |
-          SLIME_PHASE_TIMING=1 SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=8 \
-            ./target/profiling/slime-bench 2>/tmp/phases.txt | tee /tmp/wall.txt
-          echo "=== wall ==="; cat /tmp/wall.txt
-          echo "=== phases (first 6 frames vs last 6 frames) ==="
-          awk '/phase /{split($0,a," "); k=a[2]" "a[3]; n[k]++; s[k]+=a[3]; if(n[k]<=2) print}' /tmp/phases.txt | head -60
+          mkdir -p probe-out
+          SLIME_PHASE_TIMING=1 SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=10 \
+            ./target/profiling/slime-bench 2>probe-out/phases.txt | tee probe-out/wall.txt
+      - name: publish results to the branch
+        run: |
+          git config user.name "probe-bot"
+          git config user.email "probe@users.noreply.github.com"
+          git add probe-out/
+          git commit -m "probe: phase timings [skip ci]" || echo "no changes"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep 2
+          done
