@@ -1,7 +1,7 @@
 # callgrind format
 version: 1
 creator: callgrind-3.26.0
-pid: 2636
+pid: 2630
 cmd:  ./target/profiling/slime-bench
 part: 1
 
@@ -10,103 +10,22 @@ desc: I1 cache:
 desc: D1 cache: 
 desc: LL cache: 
 
-desc: Timerange: Basic block 0 - 752134653
+desc: Timerange: Basic block 0 - 752141113
 desc: Trigger: Program termination
 
 positions: line
 events: Ir
-summary: 6485494668
+summary: 6485524575
 
 
 ob=(3) ???
 fl=(152) ???
-fn=(528) 0x00000000049bf000
-0 7
-
-fn=(550) 0x0000000004a0d000
-0 7
-
-fn=(680) 0x0000000004b05650
-0 2
-cob=(2) /usr/lib/x86_64-linux-gnu/libc.so.6
-cfi=(197) ./string/../sysdeps/x86_64/multiarch/strchr-avx2.S
-cfn=(682) __strchr_avx2
-calls=1 53 
-0 21
-
-fn=(642) 0x0000000004b053d0
-0 6
-cob=(2)
-cfi=(155) ./malloc/./malloc/malloc.c
-cfn=(644) malloc
-calls=3 3283 
-0 693
-
-fn=(738) 0x0000000004b054e0
-0 616
-cob=(2)
-cfi=(209) ./string/../sysdeps/x86_64/multiarch/strlen-avx2.S
-cfn=(740) __strlen_avx2
-calls=308 52 
-0 5000
-
-fn=(2818) 0x00000000049bf030
-0 2
-cob=(2)
-cfi=(469) ./stdlib/./stdlib/cxa_finalize.c
-cfn=(2794) __cxa_finalize
-calls=1 45 
-0 76
-
-fn=(2866) 0x0000000004a0d0e0
-0 2
-cob=(2)
-cfi=(469)
-cfn=(2794)
-calls=1 45 
-0 76
-
-fn=(594) 0x0000000004b05770
-0 2
-cob=(1) /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
-cfi=(51) ./elf/./elf/dl-audit.c
-cfn=(596) _dl_audit_preinit
-calls=1 118 
-0 5
-
-fn=(792) 0x0000000004b05710
-0 1310
-cob=(2)
-cfi=(220) ./string/../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S
-cfn=(794) __memset_avx2_unaligned_erms
-calls=655 198 
-0 3797845
-
-fn=(2808) 0x0000000004174298
-0 4
-
-fn=(712) 0x0000000004b053f0
-0 6
-cob=(2)
-cfi=(155)
-cfn=(714) realloc
-calls=3 3380 
-0 811
-
-fn=(800) 0x0000000004b05430
-0 2
-cob=(2)
-cfi=(155)
-cfn=(802) calloc
-calls=1 3739 
-0 311
-
 fn=(582) 0x000000000417427c
 0 7
 
 fn=(708) 0x0000000004b05460
 0 108
-cob=(2)
+cob=(2) /usr/lib/x86_64-linux-gnu/libc.so.6
 cfi=(203) ./string/../sysdeps/x86_64/multiarch/memchr-avx2.S
 cfn=(710) __memchr_avx2
 calls=54 61 
@@ -115,29 +34,32 @@ calls=54 61
 fn=(754) 0x0000000004b053c0
 0 12
 cob=(2)
-cfi=(155)
+cfi=(155) ./malloc/./malloc/malloc.c
 cfn=(756) free
 calls=6 3319 
 0 504
 
-fn=(2858) 0x00000000049f4fb8
-0 4
-
 fn=(500) 0x0000000004b056f0
 0 30
-cob=(1)
+cob=(1) /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
 cfi=(11) ./elf/./elf/dl-tunables.c
 cfn=(28) __tunable_get_val
 calls=15 435 
 0 260
 
 fn=(720) 0x0000000004b05680
-0 14048
+0 14042
 cob=(2)
 cfi=(204) ./string/../sysdeps/x86_64/multiarch/memmove-vec-unaligned-erms.S
 cfn=(722) __memcpy_avx_unaligned_erms
-calls=7024 255 
-0 919886
+calls=7021 255 
+0 919777
+
+fn=(2832) 0x00000000049bf294
+0 4
+
+fn=(2880) 0x0000000004a8d2e0
+0 4
 
 fn=(560) 0x00000000049d2000
 0 7
@@ -158,40 +80,118 @@ cfn=(1816) __strncmp_avx2
 calls=1548 206 
 0 38880
 
-fn=(2828) 0x00000000049bf294
-0 4
-
-fn=(2876) 0x0000000004a8d2e0
-0 4
-
-fn=(2848) 0x00000000049d23a0
+fn=(2852) 0x00000000049d23a0
 0 2
 cob=(2)
-cfi=(469)
-cfn=(2794)
+cfi=(469) ./stdlib/./stdlib/cxa_finalize.c
+cfn=(2798) __cxa_finalize
 calls=1 45 
 0 76
 
-ob=(4) /usr/libexec/valgrind/vgpreload_core-amd64-linux.so
-fl=(157) ???
-fn=(532) 0x0000000000001110
-0 12
+fn=(528) 0x00000000049bf000
+0 7
 
-fn=(2822) 0x0000000000001060
+fn=(550) 0x0000000004a0d000
+0 7
+
+fn=(680) 0x0000000004b05650
+0 2
+cob=(2)
+cfi=(197) ./string/../sysdeps/x86_64/multiarch/strchr-avx2.S
+cfn=(682) __strchr_avx2
+calls=1 53 
+0 21
+
+fn=(2822) 0x00000000049bf030
+0 2
+cob=(2)
+cfi=(469)
+cfn=(2798)
+calls=1 45 
+0 76
+
+fn=(2870) 0x0000000004a0d0e0
+0 2
+cob=(2)
+cfi=(469)
+cfn=(2798)
+calls=1 45 
+0 76
+
+fn=(642) 0x0000000004b053d0
+0 6
+cob=(2)
+cfi=(155)
+cfn=(644) malloc
+calls=3 3283 
+0 693
+
+fn=(738) 0x0000000004b054e0
+0 616
+cob=(2)
+cfi=(209) ./string/../sysdeps/x86_64/multiarch/strlen-avx2.S
+cfn=(740) __strlen_avx2
+calls=308 52 
+0 5000
+
+fn=(594) 0x0000000004b05770
+0 2
+cob=(1)
+cfi=(51) ./elf/./elf/dl-audit.c
+cfn=(596) _dl_audit_preinit
+calls=1 118 
 0 5
 
-fn=(2812) 0x00000000000010d0
+fn=(792) 0x0000000004b05710
+0 1310
+cob=(2)
+cfi=(220) ./string/../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S
+cfn=(794) __memset_avx2_unaligned_erms
+calls=655 198 
+0 3797845
+
+fn=(2812) 0x0000000004174298
+0 4
+
+fn=(712) 0x0000000004b053f0
+0 6
+cob=(2)
+cfi=(155)
+cfn=(714) realloc
+calls=3 3380 
+0 811
+
+fn=(800) 0x0000000004b05430
+0 2
+cob=(2)
+cfi=(155)
+cfn=(802) calloc
+calls=1 3739 
+0 311
+
+fn=(2862) 0x00000000049f4fb8
+0 4
+
+ob=(4) /usr/libexec/valgrind/vgpreload_core-amd64-linux.so
+fl=(157) ???
+fn=(2826) 0x0000000000001060
+0 5
+
+fn=(2816) 0x00000000000010d0
 0 9
 cob=(3)
 cfi=(152)
-cfn=(2818)
+cfn=(2822)
 calls=1 0 
 0 78
 0 1
-cfn=(2822)
+cfn=(2826)
 calls=1 0 
 0 5
 0 3
+
+fn=(532) 0x0000000000001110
+0 12
 
 ob=(7) /home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench
 fl=(409) /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-jpeg-0.4.21/src/components.rs
@@ -359,7 +359,7 @@ fi=(285)
 fe=(436)
 118 27084
 
-fn=(2746) slime_render::creatures::draw_boss_pirate_crest
+fn=(2750) slime_render::creatures::draw_boss_pirate_crest
 242 549
 +7 244
 0 366
@@ -819,7 +819,7 @@ fn=(852) slime_bench::main
 cfi=(243) /home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render/src/lib.rs
 cfn=(854) <slime_render::Renderer>::new
 calls=1 +14 
-* 45365143
+* 45365268
 +5 1
 fi=(236) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/alloc/unix.rs
 -5 3
@@ -836,7 +836,7 @@ fe=(242)
 fi=(372) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/time/unix.rs
 74 1
 cfi=(369) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/pal/unix/time.rs
-cfn=(1644) <std::sys::pal::unix::time::Timespec>::now
+cfn=(1642) <std::sys::pal::unix::time::Timespec>::now
 calls=1 +1 
 * 28
 * 2
@@ -846,16 +846,16 @@ fe=(242)
 cfi=(243)
 cfn=(854)
 calls=1 +3 
-* 45294368
+* 45293555
 * 2
 cfi=(226)
 cfn=(1652) core::ptr::drop_glue::<slime_render::Renderer>
 calls=1 848 
-* 288158
+* 287977
 fi=(372)
 +10 1
 cfi=(369)
-cfn=(1644)
+cfn=(1642)
 calls=1 +1 
 * 28
 * 7
@@ -1114,7 +1114,7 @@ fi=(396)
 373 12
 cfn=(1870) <slime_core::simulation::SimState>::update_hud_shares
 calls=4 749 
-* 2481
+* 2449
 137 20
 cob=(2)
 cfi=(204)
@@ -1127,11 +1127,11 @@ fe=(242)
 cfi=(396)
 cfn=(1834)
 calls=3 207 
-* 832405
+* 832556
 fi=(372)
 +1 4
 cfi=(369)
-cfn=(1644)
+cfn=(1642)
 calls=4 +1 
 * 112
 * 12
@@ -1140,11 +1140,11 @@ fe=(242)
 cfi=(243)
 cfn=(1900) <slime_render::Renderer>::render_into
 calls=4 314 
-* 927109281
+* 927138214
 fi=(372)
 -6 4
 cfi=(369)
-cfn=(1644)
+cfn=(1642)
 calls=4 +1 
 * 112
 * 16
@@ -1165,7 +1165,7 @@ fe=(242)
 fi=(372)
 -7 4
 cfi=(369)
-cfn=(1644)
+cfn=(1642)
 calls=4 +1 
 * 112
 * 4
@@ -1196,7 +1196,7 @@ fe=(242)
 cfi=(243)
 cfn=(1900)
 calls=240 314 
-* 5455921323
+* 5455923130
 fi=(229)
 2215 240
 fi=(276)
@@ -1205,7 +1205,7 @@ fi=(369)
 107 720
 cob=(2)
 cfi=(370) ./time/../sysdeps/unix/sysv/linux/clock_gettime.c
-cfn=(1646) clock_gettime@@GLIBC_2.17
+cfn=(1644) clock_gettime@@GLIBC_2.17
 calls=240 -77 
 * 2640
 fi=(371) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/pal/unix/mod.rs
@@ -1223,12 +1223,12 @@ fe=(242)
 cfi=(396)
 cfn=(2540) <slime_core::simulation::SimState>::step
 calls=240 804 
-* 454035
+* 453905
 fi=(369)
 +18 720
 cob=(2)
 cfi=(370)
-cfn=(1646)
+cfn=(1644)
 calls=240 -77 
 * 2640
 fi=(371)
@@ -1257,7 +1257,7 @@ fi=(373)
 fi=(372)
 74 4
 cfi=(369)
-cfn=(1644)
+cfn=(1642)
 calls=4 +1 
 * 112
 * 24
@@ -1281,7 +1281,7 @@ fe=(242)
 cfi=(374)
 cfn=(1678)
 calls=4 1315 
-* 28245
+* 28126
 fi=(441) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/slice/cmp.rs
 -75 8
 fi=(229)
@@ -1300,7 +1300,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=4 3319 
-* 481
+* 437
 fi=(226)
 848 16
 fi=(246)
@@ -1348,7 +1348,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=3 3319 
-* 367
+* 219
 fi=(226)
 848 16
 fi=(246)
@@ -1365,7 +1365,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=47 3319 
-* 3189
+* 3317
 -65 47
 fi=(246)
 655 8
@@ -1392,7 +1392,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=47 3319 
-* 4113
+* 4233
 -65 47
 fi=(246)
 655 8
@@ -1442,17 +1442,17 @@ calls=1 196
 cfi=(246)
 cfn=(1842)
 calls=1 196 
-* 811
+* 348
 * 5
 cfi=(246)
 cfn=(1842)
 calls=1 196 
-* 679
+* 990
 * 5
 cfi=(246)
 cfn=(1842)
 calls=1 196 
-* 747
+* 812
 * 3
 fi=(396)
 0 1
@@ -1542,7 +1542,7 @@ fe=(242)
 cfi=(226)
 cfn=(1652)
 calls=1 848 
-* 330383
+* 330580
 * 8
 
 fl=(418) /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-jpeg-0.4.21/src/worker.rs
@@ -2331,7 +2331,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=1940 3319 
-* 294665
+* 294681
 -65 1942
 fi=(271)
 3242 8
@@ -2703,7 +2703,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=3 3319 
-* 382
+* 448
 fe=(226)
 848 18
 
@@ -2728,7 +2728,7 @@ fi=(236)
 fi=(372)
 74 244
 cfi=(369)
-cfn=(1644)
+cfn=(1642)
 calls=244 +1 
 * 6832
 * 244
@@ -2892,7 +2892,7 @@ fi=(375)
 cfi=(168)
 cfn=(1916) <std::sync::once_lock::OnceLock<alloc::vec::Vec<u8>>>::initialize::<<std::sync::once_lock::OnceLock<alloc::vec::Vec<u8>>>::get_or_init<slime_render::assets::cached_full_backdrop::{closure#0}>::{closure#0}, !>
 calls=3 4320 
-* 54773470
+* 54773339
 fi=(246)
 635 3
 fi=(267)
@@ -4322,7 +4322,7 @@ fi=(310)
 +2 290184
 cfn=(2294) <slime_render::canvas2d::BilinearRow>::new
 calls=48364 +45 
-* 80549436
+* 80549427
 0 1278264
 fi=(229)
 2215 1948596
@@ -4747,7 +4747,7 @@ fe=(243)
 +1 2
 -5 6
 cfi=(310)
-cfn=(2640) slime_render::canvas2d::fill_ellipse_glow
+cfn=(2636) slime_render::canvas2d::fill_ellipse_glow
 calls=2 475 
 * 2676070
 fi=(436)
@@ -4861,7 +4861,7 @@ fe=(243)
 +1 8
 -4 32
 cfi=(310)
-cfn=(2640)
+cfn=(2636)
 calls=8 475 
 * 1218636
 fi=(436)
@@ -4892,7 +4892,7 @@ fi=(436)
 cfi=(310)
 cfn=(2294)
 calls=1471 796 
-* 13407654
+* 13434461
 -40 147644
 fi=(229)
 2215 341433
@@ -5015,7 +5015,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=1471 3319 
-* 202190
+* 203004
 fi=(246)
 655 5884
 0 1471
@@ -5025,7 +5025,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=1471 3319 
-* 142580
+* 144032
 -65 1471
 fe=(243)
 293 24
@@ -5033,7 +5033,7 @@ fe=(243)
 +1 48
 -4 24
 cfi=(310)
-cfn=(2640)
+cfn=(2636)
 calls=12 475 
 * 2355103
 * 12
@@ -5114,7 +5114,7 @@ fe=(243)
 401 1708
 cfn=(2380)
 calls=1708 +28 
-* 3205744061
+* 3205745868
 fi=(301)
 1663 2867
 fi=(266)
@@ -6266,7 +6266,7 @@ fi=(313)
 731 732
 cob=(5)
 cfi=(453) ./math/../sysdeps/ieee754/flt-32/s_sincosf.c
-cfn=(2656) sincosf
+cfn=(2652) sincosf
 calls=732 44 
 * 35136
 * 732
@@ -6973,7 +6973,7 @@ fe=(243)
 596 610
 0 61
 cfi=(436)
-cfn=(2746)
+cfn=(2750)
 calls=61 242 
 0 4911333
 0 122
@@ -7380,7 +7380,7 @@ fi=(314)
 fe=(243)
 682 366
 cfi=(460) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/str.rs
-cfn=(2738) <str>::to_uppercase
+cfn=(2742) <str>::to_uppercase
 calls=183 -26 
 * 21777
 * 1281
@@ -7482,7 +7482,7 @@ fi=(313)
 -6 1098
 cob=(5)
 cfi=(453)
-cfn=(2656)
+cfn=(2652)
 calls=366 44 
 * 16348
 * 1098
@@ -7631,7 +7631,7 @@ fi=(313)
 731 61
 cob=(5)
 cfi=(453)
-cfn=(2656)
+cfn=(2652)
 calls=61 44 
 * 2540
 0 122
@@ -7650,7 +7650,7 @@ fi=(313)
 731 61
 cob=(5)
 cfi=(453)
-cfn=(2656)
+cfn=(2652)
 calls=61 44 
 * 2928
 * 122
@@ -7668,7 +7668,7 @@ fi=(313)
 -21 61
 cob=(5)
 cfi=(453)
-cfn=(2656)
+cfn=(2652)
 calls=61 44 
 * 2928
 * 122
@@ -7687,7 +7687,7 @@ fi=(313)
 731 61
 cob=(5)
 cfi=(453)
-cfn=(2656)
+cfn=(2652)
 calls=61 44 
 * 2928
 0 122
@@ -7747,7 +7747,7 @@ fe=(243)
 cfi=(358)
 cfn=(2434) <slime_render::Renderer>::draw_text_outlined
 calls=2867 +11 
-* 183910718
+* 183912525
 +9 22936
 0 2867
 fi=(314)
@@ -8258,7 +8258,7 @@ fi=(436)
 237 1159
 +1 6405
 cfi=(310)
-cfn=(2650) slime_render::canvas2d::draw_line_aa
+cfn=(2646) slime_render::canvas2d::draw_line_aa
 calls=915 508 
 * 6745593
 0 1830
@@ -10890,42 +10890,42 @@ fe=(243)
 0 18
 fi=(358)
 68 54
--68 2344
+-68 2313
 fi=(226)
-574 2218
+574 2187
 fi=(274)
-1570 6654
+1570 6561
 fi=(365)
-40 4436
--40 180
+40 4374
+-40 170
 fi=(283)
-628 180
+628 170
 fi=(363)
-1824 360
+1824 340
 fi=(232)
-1055 540
-0 180
+1055 510
+0 170
 fi=(229)
-2176 180
+2176 170
 fi=(286)
-512 184
+512 174
 fi=(283)
--26 180
+-26 170
 fi=(365)
-40 180
--40 712
+40 170
+-40 671
 fi=(338)
-434 172
+434 161
 fi=(286)
-+78 172
++78 161
 fi=(338)
--78 2046
+-78 2026
 fi=(286)
-+78 2046
++78 2026
 fi=(274)
-1570 2218
+1570 2187
 fi=(365)
-40 4436
+40 4374
 fi=(283)
 628 1960
 fi=(363)
@@ -10934,11 +10934,11 @@ fi=(274)
 1570 5880
 fi=(286)
 512 3920
-0 258
+0 227
 fi=(363)
-90 516
--1 258
-1805 258
+90 454
+-1 227
+1805 227
 2646 1960
 fi=(439) /cargo/registry/25cdd57fae9f0462/hashbrown-0.17.1/src/control/tag.rs
 17 1960
@@ -11828,99 +11828,6 @@ fn=(1946) <zune_jpeg::marker::Marker>::from_u8
 +28 30
 
 fl=(310)
-fn=(2314)
-1133 4697
-+8 1281
-0 427
-1142 854
-0 427
-fi=(311)
-1943 427
-cfn=(2244)
-calls=427 1343 
-* 9394
-fe=(310)
-1142 3416
-0 427
-1143 854
-0 427
-fi=(311)
-1971 427
-cfn=(2248)
-calls=427 1343 
-* 9394
-fe=(310)
-1143 2135
-0 427
-1144 854
-fi=(311)
-1943 427
-cfn=(2244)
-calls=427 1343 
-* 9394
-fe=(310)
-1144 2135
-0 427
-1145 854
-fi=(311)
-1971 427
-cfn=(2248)
-calls=427 1343 
-* 9394
-0 1708
-fe=(310)
-1145 2135
-0 854
-fi=(285)
-581 427
-0 427
-581 427
-fe=(310)
-1164 3416
-0 5978
-fi=(285)
-581 427
-0 31414
-581 31414
-0 15707
-fi=(415)
-2557 31414
-0 125656
-fe=(310)
-1150 47121
-0 1784570
-fi=(285)
-581 1784570
-0 892285
-fi=(415)
-2557 1784570
-fe=(310)
-1148 2676855
-fi=(311)
-2232 892285
-fe=(310)
-1148 892285
-fi=(311)
-2262 1784570
-fe=(310)
-1149 892285
-fi=(311)
-1767 892285
-fe=(310)
-1150 1784570
-+1 505989
-0 168663
-1098 674652
-0 1686630
-1098 337326
-+3 168311
-+1 168311
-+1 336622
-+1 1178177
-+1 1178177
-+1 1009866
-+1 168311
-
 fn=(1290)
 930 432
 fi=(314)
@@ -12108,51 +12015,6 @@ fe=(310)
 -4 240
 +6 384
 
-fn=(2650)
-508 4575
-+9 915
-0 915
-518 915
-0 915
-519 5490
-fi=(311)
-2262 1830
-0 915
-fe=(310)
-520 1830
-0 915
-523 915
-fi=(311)
-1971 915
-cfn=(2248)
-calls=915 1343 
-* 20130
-fe=(310)
-523 6405
-0 915
-fi=(285)
-581 915
-0 6405
-fe=(310)
-526 2745
-0 915
-527 7320
-cfn=(2400)
-calls=915 1116 
-* 1241380
--1 12030
-0 4010
-527 32080
-cfn=(2400)
-calls=4010 1116 
-* 5365023
-fi=(415)
-2557 4925
-fi=(285)
-581 14775
-fe=(310)
--52 4575
-
 fn=(2294)
 796 448515
 fi=(229)
@@ -12197,7 +12059,7 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=49835 3283 
-* 1841887
+* 1865055
 fi=(246)
 489 99670
 fi=(267)
@@ -12210,7 +12072,7 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=49835 3283 
-* 1663407
+* 1667037
 fi=(246)
 489 99670
 fi=(267)
@@ -12286,98 +12148,6 @@ fi=(267)
 fe=(310)
 824 448515
 +1 398680
-
-fn=(2640)
-475 308
-+8 44
-0 22
-fi=(311)
-1943 22
-cfn=(2244)
-calls=22 1343 
-* 484
-fe=(310)
-483 176
-0 22
-484 44
-0 22
-fi=(311)
-1971 22
-cfn=(2248)
-calls=22 1343 
-* 484
-fe=(310)
-484 110
-0 22
-485 44
-fi=(311)
-1943 22
-cfn=(2244)
-calls=22 1343 
-* 460
-fe=(310)
-485 110
-0 22
-486 44
-fi=(311)
-1971 22
-cfn=(2248)
-calls=22 1343 
-* 484
-fe=(310)
-486 110
-0 44
-fi=(285)
-581 22
-0 22
-581 22
-fe=(310)
--75 176
-0 506
-fi=(285)
-581 22
-0 1896
-581 1264
-0 632
-fi=(415)
-2557 632
-0 632
-2557 632
-0 149662
-fi=(285)
-581 140182
-0 70091
-fe=(310)
-489 140182
-fi=(415)
-2557 140182
-fe=(310)
-489 140182
-+2 140182
-+1 140182
-+1 86208
-fi=(313)
-362 86208
-cob=(5)
-cfi=(312)
-cfn=(1308)
-calls=43104 147 
-* 2758656
-0 129312
-fe=(310)
-1098 172416
-0 258624
-1098 86208
-+3 123210
-0 41070
-1104 82140
-0 164280
-1104 246420
-+1 123210
-0 82140
-1105 287490
-+1 410700
-+1 41070
 
 fn=(2260)
 1166 4354
@@ -12776,6 +12546,51 @@ fe=(310)
 +1 793488
 1344 10675
 
+fn=(2646)
+508 4575
++9 915
+0 915
+518 915
+0 915
+519 5490
+fi=(311)
+2262 1830
+0 915
+fe=(310)
+520 1830
+0 915
+523 915
+fi=(311)
+1971 915
+cfn=(2248)
+calls=915 1343 
+* 20130
+fe=(310)
+523 6405
+0 915
+fi=(285)
+581 915
+0 6405
+fe=(310)
+526 2745
+0 915
+527 7320
+cfn=(2400)
+calls=915 1116 
+* 1241380
+-1 12030
+0 4010
+527 32080
+cfn=(2400)
+calls=4010 1116 
+* 5365023
+fi=(415)
+2557 4925
+fi=(285)
+581 14775
+fe=(310)
+-52 4575
+
 fn=(1330)
 1043 80
 +1 24
@@ -13075,6 +12890,191 @@ fe=(310)
 +1 20893040
 +1 17908320
 +1 2984720
+
+fn=(2636)
+475 308
++8 44
+0 22
+fi=(311)
+1943 22
+cfn=(2244)
+calls=22 1343 
+* 484
+fe=(310)
+483 176
+0 22
+484 44
+0 22
+fi=(311)
+1971 22
+cfn=(2248)
+calls=22 1343 
+* 484
+fe=(310)
+484 110
+0 22
+485 44
+fi=(311)
+1943 22
+cfn=(2244)
+calls=22 1343 
+* 460
+fe=(310)
+485 110
+0 22
+486 44
+fi=(311)
+1971 22
+cfn=(2248)
+calls=22 1343 
+* 484
+fe=(310)
+486 110
+0 44
+fi=(285)
+581 22
+0 22
+581 22
+fe=(310)
+-75 176
+0 506
+fi=(285)
+581 22
+0 1896
+581 1264
+0 632
+fi=(415)
+2557 632
+0 632
+2557 632
+0 149662
+fi=(285)
+581 140182
+0 70091
+fe=(310)
+489 140182
+fi=(415)
+2557 140182
+fe=(310)
+489 140182
++2 140182
++1 140182
++1 86208
+fi=(313)
+362 86208
+cob=(5)
+cfi=(312)
+cfn=(1308)
+calls=43104 147 
+* 2758656
+0 129312
+fe=(310)
+1098 172416
+0 258624
+1098 86208
++3 123210
+0 41070
+1104 82140
+0 164280
+1104 246420
++1 123210
+0 82140
+1105 287490
++1 410700
++1 41070
+
+fn=(2314)
+1133 4697
++8 1281
+0 427
+1142 854
+0 427
+fi=(311)
+1943 427
+cfn=(2244)
+calls=427 1343 
+* 9394
+fe=(310)
+1142 3416
+0 427
+1143 854
+0 427
+fi=(311)
+1971 427
+cfn=(2248)
+calls=427 1343 
+* 9394
+fe=(310)
+1143 2135
+0 427
+1144 854
+fi=(311)
+1943 427
+cfn=(2244)
+calls=427 1343 
+* 9394
+fe=(310)
+1144 2135
+0 427
+1145 854
+fi=(311)
+1971 427
+cfn=(2248)
+calls=427 1343 
+* 9394
+0 1708
+fe=(310)
+1145 2135
+0 854
+fi=(285)
+581 427
+0 427
+581 427
+fe=(310)
+1164 3416
+0 5978
+fi=(285)
+581 427
+0 31414
+581 31414
+0 15707
+fi=(415)
+2557 31414
+0 125656
+fe=(310)
+1150 47121
+0 1784570
+fi=(285)
+581 1784570
+0 892285
+fi=(415)
+2557 1784570
+fe=(310)
+1148 2676855
+fi=(311)
+2232 892285
+fe=(310)
+1148 892285
+fi=(311)
+2262 1784570
+fe=(310)
+1149 892285
+fi=(311)
+1767 892285
+fe=(310)
+1150 1784570
++1 505989
+0 168663
+1098 674652
+0 1686630
+1098 337326
++3 168311
++1 168311
++1 336622
++1 1178177
++1 1178177
++1 1009866
++1 168311
 
 fl=(334)
 fn=(1396)
@@ -14336,7 +14336,7 @@ fi=(327)
 cfi=(242)
 cfn=(852)
 calls=1 52 
-* 6485129824
+* 6485159731
 fe=(241)
 -78 2
 
@@ -14380,7 +14380,7 @@ fi=(377)
 cfi=(376)
 cfn=(1686)
 calls=3 -81 
-* 54773413
+* 54773282
 0 3
 fi=(375)
 586 3
@@ -14812,7 +14812,7 @@ fe=(376)
 cfi=(377)
 cfn=(1920) <std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<alloc::vec::Vec<u8>>>::initialize<<std::sync::once_lock::OnceLock<alloc::vec::Vec<u8>>>::get_or_init<slime_render::assets::cached_full_backdrop::{closure#0}>::{closure#0}, !>::{closure#0}>::{closure#0}
 calls=3 +44 
-* 54773266
+* 54773135
 cfi=(377)
 cfn=(1690) <std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<std::sync::reentrant_lock::ReentrantLock<core::cell::RefCell<alloc::io::buffered::linewriter::LineWriter<std::io::stdio::StdoutRaw>>>>>::initialize<<std::sync::once_lock::OnceLock<std::sync::reentrant_lock::ReentrantLock<core::cell::RefCell<alloc::io::buffered::linewriter::LineWriter<std::io::stdio::StdoutRaw>>>>>::get_or_init<std::io::stdio::stdout::{closure#0}>::{closure#0}, !>::{closure#0}>::{closure#0}
 calls=1 +44 
@@ -14820,7 +14820,7 @@ calls=1 +44
 -6 5
 +6 1
 cfi=(377)
-cfn=(2754) <std::sync::once::Once>::call_once::<std::rt::cleanup::{closure#0}>::{closure#0}
+cfn=(2758) <std::sync::once::Once>::call_once::<std::rt::cleanup::{closure#0}>::{closure#0}
 calls=1 -16 
 * 243
 fi=(357)
@@ -15098,7 +15098,7 @@ calls=27 57
 +18 135
 cfn=(1948) <zune_jpeg::decoder::JpegDecoder<&[u8]>>::parse_marker_inner
 calls=27 +29 
-* 233285
+* 232917
 fi=(237)
 2176 54
 fi=(407)
@@ -15543,7 +15543,7 @@ fi=(246)
 453 9
 cfn=(1980) <alloc::raw_vec::RawVecInner>::try_allocate_in
 calls=3 +13 
-* 12766
+* 12394
 0 3
 453 6
 0 9
@@ -15592,7 +15592,7 @@ cob=(2)
 cfi=(204)
 cfn=(722)
 calls=9 255 
-* 689
+* 693
 fi=(267)
 1006 9
 fi=(229)
@@ -15622,7 +15622,619 @@ fe=(403)
 569 12
 -45 12
 
+fl=(446) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/strategy/dragon.rs
+fn=(2574) core::num::imp::flt2dec::strategy::dragon::mul_pow10
+64 2504
++3 626
+fi=(447) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/bignum.rs
+199 626
+fi=(271)
+1122 313
+fi=(301)
+1663 313
+fi=(266)
+180 313
+fe=(446)
+68 626
+fi=(447)
+201 313
+fi=(266)
+-21 626
+fe=(446)
+0 626
+fi=(271)
+3393 1252
+fi=(447)
+203 626
++3 626
++4 313
+fe=(446)
+94 2504
+
+fn=(2566) core::num::imp::flt2dec::strategy::dragon::format_exact
+296 2504
++5 939
+0 313
+302 939
+0 313
+303 939
+fi=(271)
+968 313
+fi=(286)
+535 313
+fi=(271)
+1122 626
+0 626
+fe=(446)
+308 313
+fi=(492) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/estimator.rs
+10 313
+fi=(271)
+154 939
+fi=(492)
+13 2191
+fi=(447)
++87 3443
++7 313
+fi=(448) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/profiling.rs
+-94 313
+fi=(447)
++80 3130
++2 313
+fi=(448)
+-82 313
+fe=(446)
+308 313
++5 313
++1 939
+0 313
+cfi=(447)
+cfn=(2570) <core::num::imp::bignum::Big64x20>::mul_pow2
+calls=313 215 
+0 18154
+0 313
+320 1252
++1 927
++2 16
+0 4
+cfn=(2574)
+calls=4 64 
+0 156
+0 309
+cfn=(2574)
+calls=309 64 
+0 12051
+0 626
+fi=(448)
+29 939
+cob=(2)
+cfi=(204)
+cfn=(722)
+calls=313 255 
+* 9390
+* 1252
+fe=(446)
++71 1272
+-2 2544
+fi=(447)
+328 2544
+fi=(271)
+1122 1272
+fi=(301)
+1663 1272
+fi=(266)
+25 1272
+fi=(232)
+971 2544
+0 1272
+fi=(447)
+331 1272
+50 29256
+332 2544
+fi=(301)
+1663 1272
+fi=(266)
+25 2544
+fe=(446)
++77 939
+fi=(447)
+326 313
++2 626
+fi=(271)
+1122 313
+fi=(301)
+1663 626
+fi=(266)
+25 313
+fi=(232)
+971 939
+0 313
+fi=(447)
+331 313
+50 1252
+cfi=(304)
+cfn=(2590) __udivti3
+calls=313 433 
+* 3443
+332 313
+50 939
+fi=(301)
+1663 313
+fi=(266)
+25 313
+fi=(447)
+149 939
+fi=(229)
+2316 1565
+fi=(271)
+1122 313
+fi=(295)
+300 1252
+0 626
+300 313
+fi=(447)
+152 313
+fi=(271)
+3020 626
+37 313
+3020 626
+fi=(447)
+153 313
+fi=(271)
+3020 313
+fi=(447)
+156 939
++4 313
+356 313
+fi=(229)
+2316 939
+fi=(271)
+1122 313
+fi=(451) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/double_ended.rs
+289 313
+0 313
+fi=(301)
+1663 313
+fi=(266)
+25 313
+fi=(284)
+716 313
+fi=(493) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/iterator.rs
+3768 313
+fi=(307)
+284 626
+fi=(254)
+660 313
+fi=(301)
+1663 2
+fi=(266)
+180 2
+fi=(447)
++21 2
+fi=(266)
+-21 4
+fe=(446)
+332 311
+0 311
+340 622
+0 2
+340 4
++6 2817
++6 626
+0 1565
+fi=(448)
+29 939
+cob=(2)
+cfi=(204)
+cfn=(722)
+calls=313 255 
+* 9390
+fe=(446)
+356 939
+cfi=(447)
+cfn=(2570)
+calls=313 215 
+* 18154
+* 313
+fi=(448)
+29 1252
+cob=(2)
+cfi=(204)
+cfn=(722)
+calls=313 255 
+* 9390
+fe=(446)
+358 939
+cfi=(447)
+cfn=(2570)
+calls=313 215 
+* 18154
+* 313
+fi=(448)
+29 1252
+cob=(2)
+cfi=(204)
+cfn=(722)
+calls=313 255 
+* 9390
+fe=(446)
+360 939
+cfi=(447)
+cfn=(2570)
+calls=313 215 
+* 18154
+* 1565
+0 313
+fi=(271)
+1122 313
+fe=(446)
+0 333
+fi=(271)
+1122 333
+0 1292
+fi=(266)
+309 1292
+0 646
+fi=(301)
+1663 646
+fi=(266)
+180 646
+fi=(301)
+1663 183
+fi=(266)
+180 183
+fi=(447)
+-52 646
+fi=(266)
+310 1292
+0 463
+fi=(229)
+2316 1389
+fi=(271)
+1122 463
+fi=(451)
+289 463
+0 463
+fi=(301)
+1663 463
+fi=(266)
+25 463
+fi=(451)
+290 463
+fi=(284)
+716 463
+fi=(307)
+284 463
+fi=(493)
+3768 463
+fi=(307)
+284 463
+fi=(254)
+660 463
+0 912
+660 456
+fi=(295)
+300 14
+0 14
+300 7
+fi=(447)
+187 14
+fi=(271)
+3020 14
+37 7
+3020 14
+fi=(447)
+188 7
+fi=(271)
+3020 7
+fi=(447)
+191 7
++1 14
+fi=(229)
+2316 28
+fi=(271)
+1122 7
+fi=(229)
+2316 1824
+fi=(271)
+1122 456
+fi=(451)
+289 463
+0 463
+fi=(301)
+1663 463
+fi=(266)
+25 463
+fi=(301)
+1663 61
+fi=(266)
+25 61
+fi=(284)
+716 463
+fi=(493)
+3768 463
+fi=(307)
+284 926
+fi=(254)
+660 402
+0 262
+660 262
+fi=(295)
+300 804
+0 402
+300 201
+fi=(447)
+187 402
+fi=(271)
+3020 402
+37 201
+3020 402
+fi=(447)
+188 201
+fi=(271)
+3020 201
+fi=(447)
+191 323
++1 201
+fe=(446)
+380 201
+fi=(229)
+2316 804
+fi=(271)
+1122 201
+fi=(229)
+2316 1048
+fi=(271)
+1122 262
+fi=(451)
+289 463
+0 463
+fi=(301)
+1663 463
+fi=(266)
+25 463
+fi=(301)
+1663 61
+fi=(266)
+25 61
+fi=(284)
+716 463
+fi=(493)
+3768 463
+fi=(307)
+284 926
+fi=(254)
+660 402
+0 204
+660 204
+fi=(295)
+300 1036
+0 518
+300 259
+fi=(447)
+187 518
+fi=(271)
+3020 518
+37 259
+3020 518
+fi=(447)
+188 259
+fi=(271)
+3020 259
+fi=(447)
+191 381
++1 259
+fe=(446)
+384 259
+fi=(229)
+2316 1036
+fi=(271)
+1122 259
+fi=(229)
+2316 816
+fi=(271)
+1122 204
+fi=(451)
+289 463
+0 463
+fi=(301)
+1663 463
+fi=(266)
+25 463
+fi=(301)
+1663 183
+fi=(266)
+25 183
+fi=(284)
+716 463
+fi=(493)
+3768 463
+fi=(307)
+284 926
+fi=(254)
+660 280
+0 199
+660 199
+fi=(295)
+300 1056
+0 528
+300 264
+fi=(447)
+187 528
+fi=(271)
+3020 528
+37 264
+3020 528
+fi=(447)
+188 264
+fi=(271)
+3020 264
+fi=(447)
+191 630
++1 264
+fe=(446)
+388 264
++4 2315
+fi=(301)
+1663 463
+fi=(266)
+180 463
+fi=(447)
++21 463
+fi=(266)
+-21 926
+0 926
+fi=(271)
+3393 1852
+fi=(447)
+203 926
++3 926
++4 463
+fi=(229)
+2215 463
+fi=(276)
+1100 463
+0 520
+fe=(446)
+352 130
+fi=(301)
+1663 130
+fi=(266)
+180 130
+0 130
+fi=(447)
+201 130
+fi=(266)
+-21 260
+fi=(447)
+0 549
+fi=(271)
+1122 183
+fi=(301)
+1663 549
+fi=(266)
+180 183
+fi=(262)
+-78 183
+fe=(446)
+367 366
+cob=(2)
+cfi=(220)
+cfn=(794)
+calls=183 198 
+* 3111
+* 183
+0 183
+370 915
+fi=(266)
+0 130
+fi=(271)
+3393 520
+fi=(447)
+203 260
++3 390
++4 130
+fi=(229)
+2316 390
+fi=(271)
+1122 130
+fi=(451)
+289 390
+0 130
+fi=(301)
+1663 130
+fi=(266)
+25 130
+fi=(284)
+716 130
+fi=(493)
+3768 130
+fi=(307)
+284 260
+0 260
+fe=(446)
+401 777
+0 3
+fi=(271)
+1122 3
+0 12
+fi=(301)
+1663 3
+fi=(266)
+25 3
+fi=(384) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/mod.rs
+149 3
+fi=(266)
+402 3
+fi=(384)
+152 6
+fi=(262)
+562 6
+fi=(387) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/slice/specialize.rs
+34 9
+cob=(2)
+cfi=(220)
+cfn=(794)
+calls=3 198 
+* 48
+* 6
+fe=(446)
+409 3
+0 130
+fi=(271)
+1122 130
+fe=(446)
+422 390
++1 2504
+0 4
+fi=(271)
+3393 8
+fi=(447)
+203 4
++3 4
++4 2
+fe=(446)
+330 2
+
 fl=(330)
+fn=(2506) <alloc::string::String as core::fmt::Write>::write_str
+3420 44408
+fi=(246)
+640 5551
+fi=(267)
+1381 5551
+fi=(271)
+2719 5551
+fi=(246)
+795 5551
+695 5551
+fi=(267)
+2932 9150
+0 5551
+fi=(232)
+971 5551
+fi=(226)
+574 11102
+cob=(2)
+cfi=(204)
+cfn=(722)
+calls=5551 255 
+* 91012
+fi=(267)
+2938 11102
+fe=(330)
+3423 38857
+fi=(246)
+699 4880
+cfn=(1090)
+calls=976 -16 
+* 91927
+* 976
+fi=(267)
+3055 976
+2932 976
+fe=(330)
+
 fn=(2420)
 3028 29097
 +5 6466
@@ -15692,7 +16304,7 @@ fe=(330)
 3042 9699
 +1 25864
 
-fn=(2730) <alloc::string::String as core::fmt::Display>::fmt
+fn=(2734) <alloc::string::String as core::fmt::Display>::fmt
 2789 732
 fi=(246)
 635 732
@@ -15705,55 +16317,31 @@ calls=732 1910
 * 67222
 fe=(330)
 
-fn=(2506) <alloc::string::String as core::fmt::Write>::write_str
-3420 44408
-fi=(246)
-640 5551
-fi=(267)
-1381 5551
-fi=(271)
-2719 5551
-fi=(246)
-795 5551
-695 5551
-fi=(267)
-2932 9150
-0 5551
-fi=(232)
-971 5551
-fi=(226)
-574 11102
-cob=(2)
-cfi=(204)
-cfn=(722)
-calls=5551 255 
-* 91012
-fi=(267)
-2938 11102
-fe=(330)
-3423 38857
-fi=(246)
-699 4880
-cfn=(1090)
-calls=976 -16 
-* 91927
-* 976
-fi=(267)
-3055 976
-2932 976
-fe=(330)
-
 fl=(165) ???
+fn=(2806) 0x00000000000bdb10
+0 5
+
 fn=(574) (below main)
 0 12
 cob=(2)
 cfi=(166) ./csu/../csu/libc-start.c
 cfn=(576) __libc_start_main@@GLIBC_2.34
 calls=1 242 
-0 6485242649
+0 6485272556
 
-fn=(2802) 0x00000000000bdb10
+fn=(2790) 0x00000000000bdb80
+0 9
+cob=(2)
+cfi=(469)
+cfn=(2798)
+calls=1 45 
+0 76
+0 1
+0 1
+cfn=(2806)
+calls=1 0 
 0 5
+0 3
 
 fn=(606) main
 0 31
@@ -15836,7 +16424,7 @@ calls=1 27
 cfi=(241)
 cfn=(850)
 calls=1 162 
-0 6485129828
+0 6485159735
 0 4
 cob=(2)
 cfi=(239) ./csu/./csu/errno-loc.c
@@ -15857,20 +16445,6 @@ cfi=(155)
 cfn=(644)
 calls=92 3283 
 0 7567
-
-fn=(2786) 0x00000000000bdb80
-0 9
-cob=(2)
-cfi=(469)
-cfn=(2794)
-calls=1 45 
-0 76
-0 1
-0 1
-cfn=(2802)
-calls=1 0 
-0 5
-0 3
 
 fn=(588) 0x00000000000bdbc0
 0 12
@@ -16606,7 +17180,7 @@ cob=(2)
 cfi=(155)
 cfn=(802)
 calls=9 3739 
-* 150804
+* 150771
 fi=(246)
 489 18
 0 27
@@ -16733,7 +17307,7 @@ fi=(229)
 fi=(276)
 1100 46080
 0 46080
-fi=(387) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/slice/specialize.rs
+fi=(387)
 60 737280
 fe=(411)
 408 506880
@@ -16843,7 +17417,7 @@ fi=(477)
 613 12883962
 fi=(305) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/support/float_traits.rs
 183 6441981
-fi=(492) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/generic/trunc.rs
+fi=(494) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/generic/trunc.rs
 12 12883962
 fi=(305)
 188 6441981
@@ -16851,7 +17425,7 @@ fi=(477)
 386 12883962
 fi=(305)
 188 6441981
-fi=(492)
+fi=(494)
 16 12883962
 fi=(477)
 386 6441981
@@ -16860,7 +17434,18 @@ fi=(311)
 fe=(304)
 436 6441981
 
-fn=(2590) __udivti3
+fn=(2268)
+433 782364
+fi=(495) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/mod.rs
+13 391182
+cfi=(431) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/fmod.rs
+cfn=(2270) compiler_builtins::math::libm_math::fmod::fmodf
+calls=391182 -3 
+* 26342776
+fe=(304)
+436 782364
+
+fn=(2590)
 433 313
 fi=(449) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/int/specialized_div_rem/asymmetric.rs
 27 626
@@ -16871,17 +17456,6 @@ fi=(449)
 34 313
 fe=(304)
 436 626
-
-fn=(2268)
-433 782364
-fi=(493) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/mod.rs
-13 391182
-cfi=(431) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/fmod.rs
-cfn=(2270) compiler_builtins::math::libm_math::fmod::fmodf
-calls=391182 -3 
-* 26342776
-fe=(304)
-436 782364
 
 fl=(265)
 fn=(932)
@@ -16953,7 +17527,7 @@ fe=(265)
 +1 1240
 
 fl=(442)
-fn=(2734) <i32 as core::fmt::Display>::fmt
+fn=(2738) <i32 as core::fmt::Display>::fmt
 156 1952
 +8 488
 fi=(415)
@@ -16998,7 +17572,7 @@ calls=122 1826
 0 488
 220 1220
 
-fn=(2752) <u64 as core::fmt::LowerHex>::fmt
+fn=(2756) <u64 as core::fmt::LowerHex>::fmt
 14 3
 +19 3
 -33 2
@@ -17346,6 +17920,47 @@ fi=(226)
 1966 43113
 fe=(416)
 271 129339
+
+fl=(447)
+fn=(2570)
+215 7512
+87 2504
+-87 5008
+225 1252
+fi=(229)
+2215 1252
+fi=(276)
+1142 1252
+0 2504
+fi=(271)
+1222 1252
+fe=(447)
+226 8764
+fi=(229)
+2215 1252
+fi=(276)
+1142 1252
+fe=(447)
+0 1252
+fi=(229)
+2215 1252
+fi=(276)
+1100 1252
+fe=(447)
+233 2504
++1 2504
++2 10016
++1 2504
++4 1252
+fi=(229)
+2215 1252
+fi=(276)
+1142 1252
+fe=(447)
+245 2504
+-11 1252
++15 1252
++2 8764
 
 fl=(326)
 fn=(1370)
@@ -19803,7 +20418,7 @@ fi=(254)
 1065 10
 fi=(168)
 4319 6
-fi=(494) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/reentrant_lock.rs
+fi=(496) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/reentrant_lock.rs
 102 6
 287 6
 fi=(375)
@@ -19818,11 +20433,11 @@ fi=(254)
 1065 2
 fi=(168)
 4408 18
-fi=(495) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/mutex/futex.rs
+fi=(497) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/mutex/futex.rs
 32 6
 fi=(168)
 4303 6
-fi=(494)
+fi=(496)
 0 12
 fe=(374)
 870 12
@@ -19832,7 +20447,7 @@ fi=(379) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/io/wri
 cfi=(378)
 cfn=(1706)
 calls=6 1631 
-* 30380
+* 30261
 0 6
 402 12
 0 6
@@ -19842,13 +20457,13 @@ fi=(390) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/io/err
 0 6
 fe=(374)
 870 6
-fi=(494)
+fi=(496)
 422 6
 +1 6
 fi=(168)
 4303 6
 +35 12
-fi=(495)
+fi=(497)
 90 12
 fe=(374)
 1208 12
@@ -19891,16 +20506,16 @@ fi=(301)
 1663 54
 fi=(266)
 25 27
--25 166
+-25 164
 fi=(301)
-1663 332
+1663 328
 fi=(266)
-25 166
-402 166
+25 164
+402 164
 fi=(380)
-144 166
+144 164
 fi=(266)
-402 166
+402 164
 fi=(380)
 0 340
 154 136
@@ -20013,7 +20628,7 @@ cob=(2)
 cfi=(204)
 cfn=(722)
 calls=62 255 
-* 970
+* 973
 fi=(381)
 -97 62
 fi=(267)
@@ -20184,7 +20799,7 @@ fi=(267)
 +90 28
 +1 15
 cfi=(246)
-cfn=(2676) <alloc::raw_vec::RawVec<slime_core::types::WeaponBubble>>::grow_one
+cfn=(2672) <alloc::raw_vec::RawVec<slime_core::types::WeaponBubble>>::grow_one
 calls=5 196 
 * 475
 * 5
@@ -20539,7 +21154,7 @@ fe=(396)
 1155 480
 cfn=(1870)
 calls=240 749 
-* 176989
+* 176910
 +1 1920
 0 180
 fi=(267)
@@ -20614,7 +21229,7 @@ fi=(246)
 699 30
 cfn=(1090)
 calls=5 -16 
-* 1171
+* 1120
 * 5
 fi=(267)
 3055 5
@@ -20802,7 +21417,7 @@ fi=(267)
 cfi=(246)
 cfn=(1842)
 calls=8 196 
-* 3983
+* 3760
 * 104
 0 6
 fe=(396)
@@ -20832,7 +21447,7 @@ fi=(267)
 999 8
 +1 3
 cfi=(246)
-cfn=(2616) <alloc::raw_vec::RawVec<slime_core::types::SlimeWall>>::grow_one
+cfn=(2612) <alloc::raw_vec::RawVec<slime_core::types::SlimeWall>>::grow_one
 calls=1 196 
 * 95
 * 2
@@ -20886,7 +21501,7 @@ fi=(267)
 cfi=(246)
 cfn=(1850) <alloc::raw_vec::RawVec<(slime_core::types::Faction, i32)>>::grow_one
 calls=8 196 
-* 2154
+* 2255
 * 16
 1785 6
 fi=(301)
@@ -21305,7 +21920,7 @@ fi=(267)
 cfi=(246)
 cfn=(1850)
 calls=1 196 
-* 348
+* 220
 * 1
 fi=(246)
 635 2
@@ -21567,7 +22182,7 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=6 3283 
-* 297
+* 273
 fi=(246)
 489 12
 0 12
@@ -21704,11 +22319,11 @@ fi=(271)
 fi=(397)
 104 1890
 267 3402
-cfn=(2626) slime_core::pathfinding::segment_to_segment_distance
+cfn=(2622) slime_core::pathfinding::segment_to_segment_distance
 calls=378 -29 
 * 89178
 * 6885
-cfn=(2626)
+cfn=(2622)
 calls=765 -29 
 * 208086
 +1 3429
@@ -21941,22 +22556,22 @@ fi=(266)
 279 8
 0 2
 274 20
-fi=(496) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/adapters/filter.rs
+fi=(498) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/adapters/filter.rs
 138 10
 fi=(400)
 -83 2
-fi=(496)
+fi=(498)
 +83 10
 fi=(400)
 -83 2
 fi=(266)
 279 6
 -5 40
-fi=(496)
+fi=(498)
 138 20
 fi=(400)
 -83 4
-fi=(496)
+fi=(498)
 +83 20
 fi=(400)
 -83 4
@@ -21988,7 +22603,7 @@ fi=(267)
 0 10
 1000 2
 cfi=(246)
-cfn=(2634) <alloc::raw_vec::RawVec<slime_core::types::AiAgent>>::grow_one
+cfn=(2630) <alloc::raw_vec::RawVec<slime_core::types::AiAgent>>::grow_one
 calls=2 196 
 * 190
 * 32
@@ -22005,7 +22620,7 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=47 3283 
-* 3125
+* 3528
 * 47
 fi=(246)
 489 94
@@ -22017,7 +22632,7 @@ cob=(2)
 cfi=(204)
 cfn=(722)
 calls=47 255 
-* 2971
+* 2969
 1966 141
 fi=(232)
 971 47
@@ -22063,7 +22678,7 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=41 3283 
-* 1845
+* 1869
 fi=(246)
 489 94
 0 94
@@ -22302,14 +22917,14 @@ fi=(267)
 cfi=(246)
 cfn=(1850)
 calls=61 196 
-* 24060
+* 23801
 * 122
 0 866
 1000 1732
 cfi=(246)
 cfn=(1850)
 calls=433 196 
-* 42701
+* 42794
 * 1299
 fi=(246)
 635 433
@@ -22327,7 +22942,7 @@ fn=(1870)
 +1 500
 cfn=(1872)
 calls=250 2380 
-* 141810
+* 141644
 fi=(246)
 635 250
 fi=(267)
@@ -22395,7 +23010,7 @@ cob=(2)
 cfi=(155)
 cfn=(756)
 calls=250 3319 
-* 15655
+* 15710
 fi=(287)
 345 250
 fe=(396)
@@ -22458,15 +23073,15 @@ fe=(382)
 98 39
 cfn=(1740) core::fmt::float::float_to_decimal_common_exact::<f64>
 calls=13 -62 
-* 23316
+* 23197
 
-fn=(2718) core::fmt::float::float_to_decimal_common_exact::<f32>
+fn=(2722) core::fmt::float::float_to_decimal_common_exact::<f32>
 36 6588
 fi=(311)
 1343 732
 fi=(477)
 613 1464
-fi=(497) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/traits.rs
+fi=(499) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/traits.rs
 179 5124
 fi=(383) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/decoder.rs
 71 1464
@@ -22480,7 +23095,7 @@ fi=(383)
 72 3660
 +12 7320
 -84 1464
-fi=(384) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/mod.rs
+fi=(384)
 617 3660
 319 2928
 617 732
@@ -22508,8 +23123,8 @@ calls=732 177
 0 915
 fi=(385)
 776 915
-cfi=(446) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/strategy/dragon.rs
-cfn=(2566) core::num::imp::flt2dec::strategy::dragon::format_exact
+cfi=(446)
+cfn=(2566)
 calls=305 296 
 * 305244
 fi=(384)
@@ -22524,17 +23139,30 @@ calls=732 1981
 * 194773
 +1 5856
 
+fn=(2718) <f32 as core::fmt::Display>::fmt
+217 732
++1 732
+fi=(378)
+2316 732
+517 1464
+2316 1464
+fe=(382)
+98 2196
+cfn=(2722)
+calls=732 -62 
+* 703269
+
 fn=(1740)
 36 130
-fi=(498) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/f64.rs
+fi=(500) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/f64.rs
 1321 13
 fi=(477)
 613 26
-fi=(497)
+fi=(499)
 179 104
 fi=(383)
 71 26
-fi=(498)
+fi=(500)
 796 182
 fi=(383)
 72 52
@@ -22557,7 +23185,7 @@ fi=(385)
 774 65
 cfn=(1746)
 calls=13 473 
-* 2985
+* 2990
 * 26
 +1 20
 fi=(384)
@@ -22575,7 +23203,7 @@ fi=(385)
 cfi=(446)
 cfn=(2566)
 calls=8 296 
-* 12241
+* 12128
 fi=(384)
 657 8
 +1 16
@@ -22585,21 +23213,8 @@ fe=(382)
 cfi=(378)
 cfn=(1762)
 calls=13 1981 
-* 6024
+* 6013
 +1 104
-
-fn=(2714) <f32 as core::fmt::Display>::fmt
-217 732
-+1 732
-fi=(378)
-2316 732
-517 1464
-2316 1464
-fe=(382)
-98 2196
-cfn=(2718)
-calls=732 -62 
-* 703269
 
 fl=(294) /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/png-0.18.1/src/filter/mod.rs
 fn=(1144) png::filter::unfilter
@@ -22837,7 +23452,7 @@ calls=4 390
 fn=(1764) <core::fmt::Formatter>::write_formatted_parts
 2031 8195
 +9 745
-fi=(499) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/mod.rs
+fi=(501) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/mod.rs
 176 745
 fe=(378)
 2040 745
@@ -22857,7 +23472,7 @@ calls=1952 3420
 cfi=(379)
 cfn=(1710)
 calls=35 390 
-* 4312
+* 4301
 fi=(237)
 2176 3974
 0 2235
@@ -22983,32 +23598,32 @@ fi=(301)
 627 1492
 fe=(378)
 -50 4476
-fi=(500) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/fmt/rt.rs
+fi=(502) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/fmt/rt.rs
 144 746
 +8 1492
 cfi=(442)
-cfn=(2752)
+cfn=(2756)
 calls=1 14 
 * 361
 cfi=(382)
-cfn=(2714)
+cfn=(2718)
 calls=732 +65 
 * 710589
 cfi=(382)
 cfn=(1736)
 calls=13 +65 
-* 23446
+* 23327
 fe=(378)
 577 3855
-fi=(500)
+fi=(502)
 144 1285
 +8 2570
 cfi=(442)
-cfn=(2734)
+cfn=(2738)
 calls=488 +4 
 * 96197
 cfi=(330)
-cfn=(2730)
+cfn=(2734)
 calls=732 2789 
 * 70882
 cfi=(378)
@@ -23031,7 +23646,7 @@ fn=(1762)
 +3 7450
 cfn=(1764)
 calls=745 +46 
-* 183662
+* 183651
 
 fn=(2514)
 1847 5500
@@ -23702,586 +24317,6 @@ fe=(384)
 +1 992
 +1 504
 
-fl=(446)
-fn=(2574) core::num::imp::flt2dec::strategy::dragon::mul_pow10
-64 2504
-+3 626
-fi=(447) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/bignum.rs
-199 626
-fi=(271)
-1122 313
-fi=(301)
-1663 313
-fi=(266)
-180 313
-fe=(446)
-68 626
-fi=(447)
-201 313
-fi=(266)
--21 626
-fe=(446)
-0 626
-fi=(271)
-3393 1252
-fi=(447)
-203 626
-+3 626
-+4 313
-fe=(446)
-94 2504
-
-fn=(2566)
-296 2504
-+5 939
-0 313
-302 939
-0 313
-303 939
-fi=(271)
-968 313
-fi=(286)
-535 313
-fi=(271)
-1122 626
-0 626
-fe=(446)
-308 313
-fi=(501) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/imp/flt2dec/estimator.rs
-10 313
-fi=(271)
-154 939
-fi=(501)
-13 2191
-fi=(447)
-+87 3443
-+7 313
-fi=(448) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/profiling.rs
--94 313
-fi=(447)
-+80 3130
-+2 313
-fi=(448)
--82 313
-fe=(446)
-308 313
-+5 313
-+1 939
-0 313
-cfi=(447)
-cfn=(2570) <core::num::imp::bignum::Big64x20>::mul_pow2
-calls=313 215 
-0 18154
-0 313
-320 1252
-+1 927
-+2 16
-0 4
-cfn=(2574)
-calls=4 64 
-0 156
-0 309
-cfn=(2574)
-calls=309 64 
-0 12051
-0 626
-fi=(448)
-29 939
-cob=(2)
-cfi=(204)
-cfn=(722)
-calls=313 255 
-* 9390
-* 1252
-fe=(446)
-+71 1272
--2 2544
-fi=(447)
-328 2544
-fi=(271)
-1122 1272
-fi=(301)
-1663 1272
-fi=(266)
-25 1272
-fi=(232)
-971 2544
-0 1272
-fi=(447)
-331 1272
-50 29256
-332 2544
-fi=(301)
-1663 1272
-fi=(266)
-25 2544
-fe=(446)
-+77 939
-fi=(447)
-326 313
-+2 626
-fi=(271)
-1122 313
-fi=(301)
-1663 626
-fi=(266)
-25 313
-fi=(232)
-971 939
-0 313
-fi=(447)
-331 313
-50 1252
-cfi=(304)
-cfn=(2590)
-calls=313 433 
-* 3443
-332 313
-50 939
-fi=(301)
-1663 313
-fi=(266)
-25 313
-fi=(447)
-149 939
-fi=(229)
-2316 1565
-fi=(271)
-1122 313
-fi=(295)
-300 1252
-0 626
-300 313
-fi=(447)
-152 313
-fi=(271)
-3020 626
-37 313
-3020 626
-fi=(447)
-153 313
-fi=(271)
-3020 313
-fi=(447)
-156 939
-+4 313
-356 313
-fi=(229)
-2316 939
-fi=(271)
-1122 313
-fi=(451) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/double_ended.rs
-289 313
-0 313
-fi=(301)
-1663 313
-fi=(266)
-25 313
-fi=(284)
-716 313
-fi=(502) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/iterator.rs
-3768 313
-fi=(307)
-284 626
-fi=(254)
-660 313
-fi=(301)
-1663 1
-fi=(266)
-180 1
-fi=(447)
-+21 1
-fi=(266)
--21 2
-fe=(446)
-332 312
-0 312
-340 624
-0 1
-340 2
-+6 2817
-+6 626
-0 1565
-fi=(448)
-29 939
-cob=(2)
-cfi=(204)
-cfn=(722)
-calls=313 255 
-* 9390
-fe=(446)
-356 939
-cfi=(447)
-cfn=(2570)
-calls=313 215 
-* 18154
-* 313
-fi=(448)
-29 1252
-cob=(2)
-cfi=(204)
-cfn=(722)
-calls=313 255 
-* 9390
-fe=(446)
-358 939
-cfi=(447)
-cfn=(2570)
-calls=313 215 
-* 18154
-* 313
-fi=(448)
-29 1252
-cob=(2)
-cfi=(204)
-cfn=(722)
-calls=313 255 
-* 9390
-fe=(446)
-360 939
-cfi=(447)
-cfn=(2570)
-calls=313 215 
-* 18154
-* 1565
-0 313
-fi=(271)
-1122 313
-fe=(446)
-0 334
-fi=(271)
-1122 334
-0 1294
-fi=(266)
-309 1294
-0 647
-fi=(301)
-1663 647
-fi=(266)
-180 647
-fi=(301)
-1663 183
-fi=(266)
-180 183
-fi=(447)
--52 647
-fi=(266)
-310 1294
-0 464
-fi=(229)
-2316 1392
-fi=(271)
-1122 464
-fi=(451)
-289 464
-0 464
-fi=(301)
-1663 464
-fi=(266)
-25 464
-fi=(451)
-290 464
-fi=(284)
-716 464
-fi=(307)
-284 464
-fi=(502)
-3768 464
-fi=(307)
-284 464
-fi=(254)
-660 464
-0 916
-660 458
-fi=(295)
-300 12
-0 12
-300 6
-fi=(447)
-187 12
-fi=(271)
-3020 12
-37 6
-3020 12
-fi=(447)
-188 6
-fi=(271)
-3020 6
-fi=(447)
-191 6
-+1 12
-fi=(229)
-2316 24
-fi=(271)
-1122 6
-fi=(229)
-2316 1832
-fi=(271)
-1122 458
-fi=(451)
-289 464
-0 464
-fi=(301)
-1663 464
-fi=(266)
-25 464
-fi=(301)
-1663 61
-fi=(266)
-25 61
-fi=(284)
-716 464
-fi=(502)
-3768 464
-fi=(307)
-284 928
-fi=(254)
-660 403
-0 269
-660 269
-fi=(295)
-300 780
-0 390
-300 195
-fi=(447)
-187 390
-fi=(271)
-3020 390
-37 195
-3020 390
-fi=(447)
-188 195
-fi=(271)
-3020 195
-fi=(447)
-191 317
-+1 195
-fe=(446)
-380 195
-fi=(229)
-2316 780
-fi=(271)
-1122 195
-fi=(229)
-2316 1076
-fi=(271)
-1122 269
-fi=(451)
-289 464
-0 464
-fi=(301)
-1663 464
-fi=(266)
-25 464
-fi=(301)
-1663 61
-fi=(266)
-25 61
-fi=(284)
-716 464
-fi=(502)
-3768 464
-fi=(307)
-284 928
-fi=(254)
-660 403
-0 204
-660 204
-fi=(295)
-300 1040
-0 520
-300 260
-fi=(447)
-187 520
-fi=(271)
-3020 520
-37 260
-3020 520
-fi=(447)
-188 260
-fi=(271)
-3020 260
-fi=(447)
-191 382
-+1 260
-fe=(446)
-384 260
-fi=(229)
-2316 1040
-fi=(271)
-1122 260
-fi=(229)
-2316 816
-fi=(271)
-1122 204
-fi=(451)
-289 464
-0 464
-fi=(301)
-1663 464
-fi=(266)
-25 464
-fi=(301)
-1663 183
-fi=(266)
-25 183
-fi=(284)
-716 464
-fi=(502)
-3768 464
-fi=(307)
-284 928
-fi=(254)
-660 281
-0 197
-660 197
-fi=(295)
-300 1068
-0 534
-300 267
-fi=(447)
-187 534
-fi=(271)
-3020 534
-37 267
-3020 534
-fi=(447)
-188 267
-fi=(271)
-3020 267
-fi=(447)
-191 633
-+1 267
-fe=(446)
-388 267
-+4 2320
-fi=(301)
-1663 464
-fi=(266)
-180 464
-fi=(447)
-+21 464
-fi=(266)
--21 928
-0 928
-fi=(271)
-3393 1856
-fi=(447)
-203 928
-+3 928
-+4 464
-fi=(229)
-2215 464
-fi=(276)
-1100 464
-0 520
-fe=(446)
-352 130
-fi=(301)
-1663 130
-fi=(266)
-180 130
-0 130
-fi=(447)
-201 130
-fi=(266)
--21 260
-fi=(447)
-0 549
-fi=(271)
-1122 183
-fi=(301)
-1663 549
-fi=(266)
-180 183
-fi=(262)
--78 183
-fe=(446)
-367 366
-cob=(2)
-cfi=(220)
-cfn=(794)
-calls=183 198 
-* 3111
-* 183
-0 183
-370 915
-fi=(266)
-0 130
-fi=(271)
-3393 520
-fi=(447)
-203 260
-+3 390
-+4 130
-fi=(229)
-2316 390
-fi=(271)
-1122 130
-fi=(451)
-289 390
-0 130
-fi=(301)
-1663 130
-fi=(266)
-25 130
-fi=(284)
-716 130
-fi=(502)
-3768 130
-fi=(307)
-284 260
-0 260
-fe=(446)
-401 775
-0 5
-fi=(271)
-1122 5
-0 20
-fi=(301)
-1663 5
-fi=(266)
-25 5
-fi=(271)
--25 1
-fi=(301)
-1663 1
-fi=(266)
-25 1
-fi=(384)
-149 6
-fi=(266)
-402 6
-fi=(384)
-152 10
-fi=(262)
-562 10
-fi=(387)
-34 15
-cob=(2)
-cfi=(220)
-cfn=(794)
-calls=5 198 
-* 81
-* 10
-fe=(446)
-409 5
-0 130
-fi=(271)
-1122 130
-fe=(446)
-422 390
-+1 2504
-0 2
-fi=(271)
-3393 4
-fi=(447)
-203 2
-+3 2
-+4 1
-fe=(446)
-330 1
-
 fl=(246)
 fn=(1842)
 196 48
@@ -24293,7 +24328,7 @@ fe=(246)
 550 72
 cfn=(1094) <alloc::raw_vec::RawVecInner>::finish_grow
 calls=12 +15 
-* 6027
+* 5717
 fi=(237)
 2176 24
 +1 12
@@ -24340,32 +24375,13 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=3 3283 
-* 12652
+* 12280
 * 6
 fe=(246)
 489 6
 +8 6
 0 6
 504 18
-
-fn=(2634)
-196 8
-514 2
-+30 2
-fi=(229)
-2316 6
-fe=(246)
-550 12
-cfn=(1094)
-calls=2 +15 
-* 142
-fi=(237)
-2176 4
-+1 2
-fe=(246)
-804 2
-+2 2
-199 8
 
 fn=(1094)
 565 7808
@@ -24520,7 +24536,7 @@ cob=(2)
 cfi=(155)
 cfn=(714)
 calls=77 3380 
-* 28376
+* 27729
 fi=(237)
 965 1058
 fi=(287)
@@ -24539,7 +24555,7 @@ cob=(2)
 cfi=(155)
 cfn=(644)
 calls=452 3283 
-* 15126
+* 15219
 -31 452
 fe=(246)
 565 372
@@ -24562,25 +24578,6 @@ fi=(237)
 fe=(246)
 0 124
 587 248
-
-fn=(2676)
-196 20
-514 5
-+30 5
-fi=(229)
-2316 15
-fe=(246)
-550 30
-cfn=(1094)
-calls=5 +15 
-* 355
-fi=(237)
-2176 10
-+1 5
-fe=(246)
-804 5
-+2 5
-199 20
 
 fn=(1090)
 683 4880
@@ -24673,7 +24670,7 @@ fe=(246)
 550 18
 cfn=(1094)
 calls=6 +15 
-* 1097
+* 1046
 fi=(237)
 2176 12
 +1 6
@@ -24706,24 +24703,24 @@ fe=(246)
 +2 62
 693 248
 
-fn=(2616)
-196 4
-514 1
-+30 1
+fn=(2630)
+196 8
+514 2
++30 2
 fi=(229)
-2316 3
+2316 6
 fe=(246)
-550 6
+550 12
 cfn=(1094)
-calls=1 +15 
-* 71
+calls=2 +15 
+* 142
 fi=(237)
-2176 2
-+1 1
+2176 4
++1 2
 fe=(246)
-804 1
-+2 1
-199 4
+804 2
++2 2
+199 8
 
 fn=(1850)
 196 2012
@@ -24735,7 +24732,7 @@ fe=(246)
 550 3018
 cfn=(1094)
 calls=503 +15 
-* 57191
+* 56998
 fi=(237)
 2176 1006
 +1 503
@@ -24743,6 +24740,25 @@ fe=(246)
 804 503
 +2 503
 199 2012
+
+fn=(2672)
+196 20
+514 5
++30 5
+fi=(229)
+2316 15
+fe=(246)
+550 30
+cfn=(1094)
+calls=5 +15 
+* 355
+fi=(237)
+2176 10
++1 5
+fe=(246)
+804 5
++2 5
+199 20
 
 fn=(1530)
 196 24432
@@ -24763,49 +24779,24 @@ fe=(246)
 +2 6108
 199 24432
 
-fl=(369)
-fn=(1644)
-75 1310
-+32 524
-cob=(2)
-cfi=(370)
-cfn=(1646)
-calls=262 -77 
-* 2882
-fi=(371)
-230 262
-+10 262
-fe=(369)
-108 262
--41 262
+fn=(2612)
+196 4
+514 1
++30 1
+fi=(229)
+2316 3
+fe=(246)
+550 6
+cfn=(1094)
+calls=1 +15 
+* 71
 fi=(237)
-1230 262
-fe=(369)
-108 262
-+2 1048
-
-fn=(1674)
-112 1494
-fi=(229)
-2339 498
-fe=(369)
-25 1245
-fi=(229)
-554 249
-fe=(369)
-25 249
-fi=(229)
-554 249
-fe=(369)
-25 249
-+94 498
-+1 1743
-0 249
-fi=(373)
-275 498
-fe=(369)
-136 747
-+7 996
+2176 2
++1 1
+fe=(246)
+804 1
++2 1
+199 4
 
 fl=(414)
 fn=(2094)
@@ -25721,6 +25712,50 @@ fe=(422)
 147 124800
 +1 249600
 
+fl=(369)
+fn=(1642)
+75 1310
++32 524
+cob=(2)
+cfi=(370)
+cfn=(1644)
+calls=262 -77 
+* 2882
+fi=(371)
+230 262
++10 262
+fe=(369)
+108 262
+-41 262
+fi=(237)
+1230 262
+fe=(369)
+108 262
++2 1048
+
+fn=(1674)
+112 1494
+fi=(229)
+2339 498
+fe=(369)
+25 1245
+fi=(229)
+554 249
+fe=(369)
+25 249
+fi=(229)
+554 249
+fe=(369)
+25 249
++94 498
++1 1743
+0 249
+fi=(373)
+275 498
+fe=(369)
+136 747
++7 996
+
 fl=(233)
 fn=(828)
 112 10
@@ -25760,7 +25795,7 @@ calls=1 -91
 * 1
 fi=(168)
 4408 3
-fi=(495)
+fi=(497)
 32 1
 fi=(168)
 4319 1
@@ -25844,7 +25879,7 @@ fi=(477)
 613 5416
 fi=(305)
 183 2708
-fi=(492)
+fi=(494)
 12 5416
 fi=(305)
 188 2708
@@ -25852,7 +25887,7 @@ fi=(477)
 386 5416
 fi=(305)
 188 2708
-fi=(492)
+fi=(494)
 16 5416
 fi=(477)
 386 2708
@@ -26752,46 +26787,46 @@ fn=(1750) core::num::imp::flt2dec::strategy::grisu::format_exact_opt::possibly_r
 +25 1320
 +16 864
 0 432
-716 4302
-+22 15
+716 4296
++22 20
 0 8
 759 3520
-0 429
+0 428
 fi=(271)
-1122 429
+1122 428
 fe=(385)
-718 858
-0 3
+718 856
+0 4
 fi=(271)
-1122 3
-0 9
+1122 4
+0 12
 fi=(301)
-1663 3
+1663 4
 fi=(266)
-25 3
+25 4
 fi=(384)
-149 3
+149 4
 fi=(266)
-402 3
+402 4
 fi=(384)
-152 9
+152 12
 fi=(262)
-562 9
+562 12
 fi=(387)
-34 21
+34 28
 cob=(2)
 cfi=(220)
 cfn=(794)
-calls=3 198 
-* 48
-* 12
+calls=4 198 
+* 64
+* 16
 fe=(385)
-739 3
-0 3
+739 4
+0 4
 fi=(271)
-1122 3
+1122 4
 fe=(385)
-753 3
+753 4
 0 1296
 
 fn=(1746)
@@ -26829,10 +26864,10 @@ fe=(385)
 505 305
 760 610
 154 384
-+1 1302
++1 1309
 -4 1736
-+5 12
-+1 42
++5 10
++1 35
 526 1760
 +5 880
 0 440
@@ -26842,19 +26877,19 @@ fe=(385)
 565 1320
 +3 880
 +4 880
--7 714
-+3 476
-+4 476
-0 238
-582 476
-+8 714
--25 952
+-7 708
++3 472
++4 472
+0 236
+582 472
++8 708
+-25 944
 +8 1760
 +3 3960
 0 1760
 cfn=(1750)
 calls=440 650 
-0 18011
+0 18052
 760 5655
 
 fl=(391)
@@ -26945,7 +26980,7 @@ fe=(391)
 130 1548
 
 fl=(397)
-fn=(2626)
+fn=(2622)
 238 3429
 -6 35433
 +2 2286
@@ -27112,47 +27147,6 @@ fi=(311)
 fe=(397)
 256 3984
 
-fl=(447)
-fn=(2570)
-215 7512
-87 2504
--87 5008
-225 1252
-fi=(229)
-2215 1252
-fi=(276)
-1142 1252
-0 2504
-fi=(271)
-1222 1252
-fe=(447)
-226 8764
-fi=(229)
-2215 1252
-fi=(276)
-1142 1252
-fe=(447)
-0 1252
-fi=(229)
-2215 1252
-fi=(276)
-1100 1252
-fe=(447)
-233 2504
-+1 2504
-+2 10016
-+1 2504
-+4 1252
-fi=(229)
-2215 1252
-fi=(276)
-1142 1252
-fe=(447)
-245 2504
--11 1252
-+15 1252
-+2 8764
-
 fl=(379)
 fn=(1710)
 390 340
@@ -27160,183 +27154,62 @@ fn=(1710)
 cfi=(374)
 cfn=(1712)
 calls=68 895 
-* 8794
+* 8783
 * 340
 +7 272
 
 fl=(358)
-fn=(2322)
-76 793
-+1 244
-cfn=(2324)
-calls=61 783 
-* 213622
-* 61
-fi=(311)
-2004 61
-cfi=(304)
-cfn=(1272)
-calls=61 433 
-* 1220
-fe=(358)
-77 427
-+1 122
-fi=(229)
-2347 122
-fe=(358)
-78 732
-fi=(229)
-2353 244
-0 61
-2353 122
-0 61
-fe=(358)
-79 366
-fi=(229)
-2316 183
-fe=(358)
-80 488
-cfi=(310)
-cfn=(2338)
-calls=61 1265 
-* 9937388
-+1 488
-cfi=(310)
-cfn=(2338)
-calls=61 1265 
-* 9779276
-+1 488
-cfi=(310)
-cfn=(2346)
-calls=61 1305 
-* 4871338
-+4 244
-+1 61
--1 183
-+1 61
--87 61
-830 366
-cfn=(2324)
-calls=61 -47 
-* 213622
-+1 61
-0 61
-831 61
-+4 976
-cfn=(2354)
-calls=61 +3 
-* 2110600
-
-fn=(2324)
-783 63135
-fi=(301)
-1663 7015
-fi=(266)
-180 7015
-0 136823
-fi=(226)
-574 38613
-fi=(274)
-1570 115839
-fi=(365)
-40 77226
-fi=(283)
-628 38308
-fi=(363)
-2032 76616
-fi=(232)
-1055 114924
-fi=(229)
-2176 38308
-fi=(286)
-512 114924
-fi=(274)
-1570 915
-fi=(286)
-512 610
-fi=(363)
-0 76616
-fe=(358)
-787 38308
-0 38308
-fi=(301)
-1663 38308
-fi=(266)
-180 38308
-fi=(301)
-1663 305
-fi=(266)
-180 305
-fi=(438) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/validations.rs
-37 38613
-+1 77226
--38 38613
-38 38613
--38 77226
-fi=(440)
-241 115839
-cfi=(367)
-cfn=(1620)
-calls=38613 695 
-* 6293919
-fi=(439)
-47 308904
-fi=(438)
--47 7015
-fe=(358)
-791 56120
-
 fn=(2434)
 793 58560
 +9 15616
 cfn=(2324)
 calls=3904 -19 
-* 2805451
+* 2805620
 +1 7808
 0 15616
 815 46848
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 0 3904
 815 35136
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 0 3904
 815 42944
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 0 3904
 815 35136
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 * 3904
 0 3904
 815 42944
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 * 3904
 0 3904
 815 42944
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 * 35136
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 * 35136
 cfn=(2354)
 calls=3904 +23 
-* 37673863
+* 37674045
 +2 62464
 cfn=(2354)
 calls=3904 +21 
-* 37673863
+* 37674045
 
 fn=(2444)
 896 1708
@@ -27804,21 +27677,32 @@ fi=(274)
 fi=(365)
 40 265716
 fi=(283)
-628 130113
+628 130230
 fi=(363)
-2032 260226
+2032 260460
 fi=(232)
-1055 390339
+1055 390690
 fi=(229)
-2176 130113
+2176 130230
 fi=(286)
-512 130113
+512 130230
 0 130113
 512 260226
+fi=(283)
+-26 117
+fi=(365)
+40 117
+-40 234
+40 117
+-40 117
 fi=(274)
-1570 8235
+1570 351
 fi=(286)
-512 5490
+512 234
+fi=(274)
+1570 7884
+fi=(286)
+512 5256
 fi=(363)
 0 130113
 fe=(358)
@@ -27890,7 +27774,7 @@ fi=(301)
 1663 260226
 fi=(266)
 180 130113
-fi=(438)
+fi=(438) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/validations.rs
 37 132858
 +1 265716
 -38 265716
@@ -28279,6 +28163,138 @@ calls=61 3319
 * 2013
 fe=(358)
 761 488
+
+fn=(2322)
+76 793
++1 244
+cfn=(2324)
+calls=61 783 
+* 213622
+* 61
+fi=(311)
+2004 61
+cfi=(304)
+cfn=(1272)
+calls=61 433 
+* 1220
+fe=(358)
+77 427
++1 122
+fi=(229)
+2347 122
+fe=(358)
+78 732
+fi=(229)
+2353 244
+0 61
+2353 122
+0 61
+fe=(358)
+79 366
+fi=(229)
+2316 183
+fe=(358)
+80 488
+cfi=(310)
+cfn=(2338)
+calls=61 1265 
+* 9937388
++1 488
+cfi=(310)
+cfn=(2338)
+calls=61 1265 
+* 9779276
++1 488
+cfi=(310)
+cfn=(2346)
+calls=61 1305 
+* 4871338
++4 244
++1 61
+-1 183
++1 61
+-87 61
+830 366
+cfn=(2324)
+calls=61 -47 
+* 213622
++1 61
+0 61
+831 61
++4 976
+cfn=(2354)
+calls=61 +3 
+* 2110600
+
+fn=(2324)
+783 63135
+fi=(301)
+1663 7015
+fi=(266)
+180 7015
+0 136823
+fi=(226)
+574 38613
+fi=(274)
+1570 115839
+fi=(365)
+40 77226
+fi=(283)
+628 38321
+fi=(363)
+2032 76642
+fi=(232)
+1055 114963
+fi=(229)
+2176 38321
+fi=(286)
+512 114937
+fi=(283)
+-26 13
+fi=(365)
+40 13
+-40 13
+40 13
+-40 13
+fi=(274)
+1570 39
+fi=(286)
+512 26
+fi=(274)
+1570 876
+fi=(286)
+512 584
+fi=(363)
+0 76616
+fe=(358)
+787 38308
+0 38308
+fi=(301)
+1663 38308
+fi=(266)
+180 38308
+fi=(301)
+1663 305
+fi=(266)
+180 305
+fi=(438)
+37 38613
++1 77226
+-38 38613
+38 38613
+-38 77226
+fi=(440)
+241 115839
+cfi=(367)
+cfn=(1620)
+calls=38613 695 
+* 6293919
+fi=(439)
+47 308904
+fi=(438)
+-47 7015
+fe=(358)
+791 56120
 
 fl=(337)
 fn=(1410)
@@ -29182,6 +29198,72 @@ calls=62 848
 0 62
 1816 1984
 
+fl=(460)
+fn=(2742)
+656 2013
+fi=(236)
+31 366
+cob=(2)
+cfi=(155)
+cfn=(644)
+calls=183 3283 
+* 4758
+fi=(246)
+489 366
+fe=(460)
+995 183
++1 549
+fi=(461) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/mod.rs
+-99 915
+fe=(460)
+1001 183
+-6 183
++1 366
+fi=(461)
+-99 915
+fe=(460)
+1001 183
+-6 183
++1 366
+fi=(461)
+-99 915
+fe=(460)
+1001 183
+-6 183
++1 366
+fi=(461)
+-99 915
+fe=(460)
+1001 183
+-6 183
++1 366
+fi=(461)
+-99 915
+fe=(460)
+1001 183
+-6 183
++1 366
+fi=(461)
+-99 915
+fe=(460)
+1001 183
+fi=(260)
+139 183
+fe=(460)
+994 183
++1 61
++1 122
+fi=(461)
+-99 305
+fe=(460)
+1001 61
+659 183
++16 427
++1 488
+-17 366
++16 854
++1 976
+
 fl=(406)
 fn=(1954)
 306 72
@@ -29398,72 +29480,6 @@ fi=(276)
 fe=(408)
 415 24
 
-fl=(460)
-fn=(2738)
-656 2013
-fi=(236)
-31 366
-cob=(2)
-cfi=(155)
-cfn=(644)
-calls=183 3283 
-* 4758
-fi=(246)
-489 366
-fe=(460)
-995 183
-+1 549
-fi=(461) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/mod.rs
--99 915
-fe=(460)
-1001 183
--6 183
-+1 366
-fi=(461)
--99 915
-fe=(460)
-1001 183
--6 183
-+1 366
-fi=(461)
--99 915
-fe=(460)
-1001 183
--6 183
-+1 366
-fi=(461)
--99 915
-fe=(460)
-1001 183
--6 183
-+1 366
-fi=(461)
--99 915
-fe=(460)
-1001 183
--6 183
-+1 366
-fi=(461)
--99 915
-fe=(460)
-1001 183
-fi=(260)
-139 183
-fe=(460)
-994 183
-+1 61
-+1 122
-fi=(461)
--99 305
-fe=(460)
-1001 61
-659 183
-+16 427
-+1 488
--17 366
-+16 854
-+1 976
-
 fl=(377)
 fn=(1920)
 227 66
@@ -29499,7 +29515,7 @@ fi=(403)
 735 3
 cfn=(1930)
 calls=3 345 
-* 235325
+* 234957
 fi=(237)
 2176 9
 fi=(403)
@@ -29522,7 +29538,7 @@ cob=(2)
 cfi=(155)
 cfn=(802)
 calls=3 3739 
-* 350173
+* 350377
 fi=(246)
 489 6
 0 12
@@ -29553,7 +29569,7 @@ fi=(403)
 cfi=(411)
 cfn=(2030)
 calls=3 87 
-* 54181177
+* 54181144
 fi=(237)
 2176 9
 fi=(403)
@@ -29568,7 +29584,7 @@ fi=(226)
 848 12
 cfn=(1992)
 calls=3 * 
-* 5964
+* 6030
 * 18
 fi=(246)
 655 6
@@ -29579,7 +29595,7 @@ fi=(309)
 fe=(377)
 227 24
 
-fn=(2754)
+fn=(2758)
 167 5
 fi=(263)
 977 1
@@ -29602,16 +29618,16 @@ fi=(254)
 1065 2
 fi=(168)
 4319 1
-fi=(494)
+fi=(496)
 102 1
 334 1
 fi=(168)
 4408 3
-fi=(494)
+fi=(496)
 337 1
 fi=(168)
 4303 1
-fi=(494)
+fi=(496)
 0 1
 fi=(510) /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/io/buffered/linewriter.rs
 112 4
@@ -29642,7 +29658,7 @@ fi=(374)
 763 4
 fi=(263)
 978 1
-fi=(494)
+fi=(496)
 422 1
 +1 1
 fe=(377)
@@ -29650,7 +29666,7 @@ fe=(377)
 fi=(168)
 4303 1
 +35 2
-fi=(495)
+fi=(497)
 90 2
 fe=(377)
 
@@ -29677,10 +29693,6 @@ fe=(377)
 
 ob=(1)
 fl=(51)
-fn=(2810) _dl_audit_objclose
-97 6
-+1 24
-
 fn=(510) _dl_audit_activity_nsid
 41 3
 +4 6
@@ -29699,6 +29711,10 @@ fn=(596)
 fn=(152) _dl_audit_activity_map
 29 1
 +2 4
+
+fn=(2814) _dl_audit_objclose
+97 6
++1 24
 
 fl=(29) ./string/../sysdeps/x86_64/multiarch/../multiarch/memmove-vec-unaligned-erms.S
 fn=(80) memcpy
@@ -31745,7 +31761,7 @@ cob=(7)
 cfi=(165)
 cfn=(574)
 calls=1 0 
-0 6485242661
+0 6485272568
 
 fl=(70) ./io/../sysdeps/unix/sysv/linux/fstatat64.c
 fn=(230) fstatat
@@ -34386,6 +34402,20 @@ calls=1 435
 +28 3
 
 fl=(27)
+fn=(72)
+80 12
++4 12
+-4 48
++7 12
++1 36
+fi=(28)
+-32 12
+cfi=(27)
+cfn=(76)
+calls=12 -20 
+* 393
+fe=(27)
+
 fn=(140)
 97 1
 +2 4
@@ -34438,20 +34468,6 @@ calls=2 -4
 +1 2
 -2 2
 
-fn=(72)
-80 12
-+4 12
--4 48
-+7 12
-+1 36
-fi=(28)
--32 12
-cfi=(27)
-cfn=(76)
-calls=12 -20 
-* 393
-fe=(27)
-
 fl=(46)
 fn=(136)
 40 30
@@ -34490,7 +34506,7 @@ fn=(246) __libc_scratch_buffer_set_array_size
 +17 20
 
 fl=(468) ./elf/./elf/dl-call_fini.c
-fn=(2784) _dl_call_fini
+fn=(2788) _dl_call_fini
 24 48
 +4 12
 +6 6
@@ -34502,28 +34518,28 @@ fn=(2784) _dl_call_fini
 +5 4
 cob=(5)
 cfi=(163)
-cfn=(2860) 0x00000000000123e0
+cfn=(2864) 0x00000000000123e0
 calls=1 -43 
 * 96
 cob=(6)
 cfi=(164)
-cfn=(2830) 0x0000000000004970
+cfn=(2834) 0x0000000000004970
 calls=1 -43 
 * 42
 cob=(4)
 cfi=(157)
-cfn=(2812)
+cfn=(2816)
 calls=1 -43 
 * 96
 cob=(7)
 cfi=(165)
-cfn=(2786)
+cfn=(2790)
 calls=1 -43 
 * 95
 * 1
 cob=(6)
 cfi=(164)
-cfn=(2842) 0x0000000000005c80
+cfn=(2846) 0x0000000000005c80
 calls=1 -43 
 * 96
 -1 15
@@ -34534,28 +34550,28 @@ calls=1 -43
 -1 4
 cob=(3)
 cfi=(152)
-cfn=(2876)
+cfn=(2880)
 calls=1 -49 
 * 4
 cob=(3)
 cfi=(152)
-cfn=(2858)
+cfn=(2862)
 calls=1 -49 
 * 4
 cob=(3)
 cfi=(152)
-cfn=(2828)
+cfn=(2832)
 calls=1 -49 
 * 4
 cob=(3)
 cfi=(152)
-cfn=(2808)
+cfn=(2812)
 calls=1 -49 
 * 4
 +1 12
 
 fl=(465) ./elf/./elf/dl-fini.c
-fn=(2778) _dl_fini
+fn=(2782) _dl_fini
 26 6
 +17 1
 -17 4
@@ -34563,7 +34579,7 @@ fn=(2778) _dl_fini
 +3 2
 cob=(2)
 cfi=(466) ./nptl/./nptl/pthread_mutex_lock.c
-cfn=(2780) pthread_mutex_lock@@GLIBC_2.2.5
+cfn=(2784) pthread_mutex_lock@@GLIBC_2.2.5
 calls=1 +22 
 * 38
 +2 1
@@ -34605,7 +34621,7 @@ calls=1 298
 +9 2
 cob=(2)
 cfi=(467) ./nptl/./nptl/pthread_mutex_unlock.c
-cfn=(2782) pthread_mutex_unlock@@GLIBC_2.2.5
+cfn=(2786) pthread_mutex_unlock@@GLIBC_2.2.5
 calls=1 357 
 * 28
 +5 6
@@ -34622,12 +34638,12 @@ calls=1 -94
 * 2
 -15 24
 cfi=(468)
-cfn=(2784)
+cfn=(2788)
 calls=6 -96 
 * 643
 +3 12
 cfi=(51)
-cfn=(2810)
+cfn=(2814)
 calls=6 -26 
 * 30
 -9 12
@@ -35381,6 +35397,63 @@ calls=3 146
 * 28
 
 fl=(48)
+fn=(460)
+1138 1
++1 1
++3 4
++6 6
+-6 9
++2 12
++1 8
++6 1
++1 1
+
+fn=(274)
+517 7
+fi=(78) ./elf/./dl-tls_block_align.h
+23 1
+fe=(48)
++74 1
+523 2
+fi=(28)
+56 1
+cfi=(27)
+cfn=(76)
+calls=1 -20 
+* 18
+fe=(48)
+525 2
+fi=(78)
+41 2
++6 4
++5 1
+fi=(28)
+-8 1
+fi=(78)
++3 1
++1 1
++4 304
+fe=(48)
+535 1
+-70 1
++5 1
+fi=(28)
+44 1
+cfi=(27)
+cfn=(72)
+calls=1 +36 
+* 29
+fe=(48)
+471 2
+-2 1
++11 1
+-11 1
++11 1
++60 2
+-23 1
+103 1
+545 6
+
 fn=(462)
 612 10
 +1 2
@@ -35534,214 +35607,6 @@ fe=(48)
 344 3
 +6 3
 
-ob=(5)
-fl=(458) ./math/../sysdeps/ieee754/flt-32/math_errf.c
-fn=(2688) xflowf
-66 628
-+1 1884
-+1 628
-cfn=(2690) with_errnof.constprop.0
-calls=628 -40 
-* 1884
-
-fn=(2690)
-28 1256
-+2 628
-
-fn=(2686) __math_uflowf
-73 622
-+1 1244
-cfn=(2688)
-calls=622 -8 
-* 4976
-
-fn=(2692) __math_may_uflowf
-82 6
-+1 12
-cfn=(2688)
-calls=6 -17 
-* 48
-
-fl=(312)
-fn=(1308)
-147 2100487
-fi=(424) ./math/../sysdeps/ieee754/flt-32/math_config.h
--27 4200974
-fe=(312)
-+22 2100487
-+11 2100487
--11 2100487
-+11 4200974
--5 1121311
-+5 2242622
--99 1121311
-+6 1121311
-+5 1121311
--1 1121311
--9 1121311
-+1 1121311
-205 1121311
-70 1121311
--15 1121311
-+2 1121311
-+1 1121311
-+11 1121311
--9 1121311
-+1 1121311
-+4 1121311
--5 1121311
-+1 1121311
--1 1121311
-+4 1121311
-+1 1121311
-+4 1121311
-+1 1121311
--2 1121311
-+4 1121311
--1 1121311
-205 3363933
-+3 4485244
-103 1121311
-+13 1121311
--4 1121311
--9 1121311
-fi=(424)
-+39 1121311
-fe=(312)
--37 1121311
-+5 1121311
-+1 1121311
--1 1121311
-+2 1121311
--5 1121311
-+7 1121311
--2 1121311
-+2 1121311
-+4 1121311
--3 1121311
-+1 1121311
-+1 1121311
-+1 1121311
-239 2242622
--82 1958352
--15 1958352
-+29 1958352
-+2 979176
--25 979176
-+26 1958352
-+6 3916704
-+60 979176
-
-fl=(163)
-fn=(2870) 0x0000000000012370
-0 5
-
-fn=(554)
-0 12
-
-fn=(2860)
-0 9
-cob=(3)
-cfi=(152)
-cfn=(2866)
-calls=1 0 
-0 78
-0 1
-cfn=(2870)
-calls=1 0 
-0 5
-0 3
-
-fl=(453)
-fn=(2656)
-44 2684
-fi=(424)
-+76 1342
-fe=(453)
--76 1342
-+1 1342
-fi=(425) ./math/../sysdeps/ieee754/flt-32/s_sincosf.h
--6 4026
-fe=(453)
-+11 2684
-+2 80
-+2 160
-fi=(426) ./math/../sysdeps/x86/fpu/sincosf_poly.h
-+5 79
-+1 79
-+15 79
--11 79
--1 79
-+12 79
--11 79
-+12 79
--1 79
-+3 79
--51 158
-+1 79
-+1 79
-+52 79
-fi=(424)
-+40 1262
-fe=(453)
--55 2524
-fi=(425)
--6 2524
-+1 3786
-+2 1262
-fe=(453)
-+8 1262
-fi=(425)
--8 1262
-fe=(453)
-+8 1262
--23 2524
-+26 1262
--26 1262
-fi=(426)
-+19 6310
-+11 2524
-fe=(453)
--2 1262
-fi=(426)
--12 5048
--1 1262
-+15 1262
--2 1262
-+2 2524
--51 2524
-+1 1262
-+1 1262
-+52 1262
-fe=(453)
--24 2
-+2 1
-+1 1
-+1 1
--3 2
-
-fl=(399)
-fn=(1866)
-29 1315480
-+1 9208360
-+13 1315480
--5 7892880
-+2 3946440
-
-fl=(430)
-fn=(2266)
-99 380568
-fi=(424)
-+21 761136
-fe=(430)
-+5 380568
--1 380568
-+1 380568
--1 380568
-+2 761136
-
-ob=(1)
-fl=(48)
 fn=(240)
 161 2
 +16 2
@@ -35767,63 +35632,6 @@ fn=(458)
 +5 3
 -3 3
 +4 6
-
-fn=(460)
-1138 1
-+1 1
-+3 4
-+6 6
--6 9
-+2 12
-+1 8
-+6 1
-+1 1
-
-fn=(274)
-517 7
-fi=(78) ./elf/./dl-tls_block_align.h
-23 1
-fe=(48)
-+74 1
-523 2
-fi=(28)
-56 1
-cfi=(27)
-cfn=(76)
-calls=1 -20 
-* 18
-fe=(48)
-525 2
-fi=(78)
-41 2
-+6 4
-+5 1
-fi=(28)
--8 1
-fi=(78)
-+3 1
-+1 1
-+4 304
-fe=(48)
-535 1
--70 1
-+5 1
-fi=(28)
-44 1
-cfi=(27)
-cfn=(72)
-calls=1 +36 
-* 29
-fe=(48)
-471 2
--2 1
-+11 1
--11 1
-+11 1
-+60 2
--23 1
-103 1
-545 6
 
 fl=(23)
 fn=(62)
@@ -36091,7 +35899,140 @@ calls=5 210
 -15 5
 +2 5
 +13 10
-+6 1
+
+ob=(5)
+fl=(312)
+fn=(1308)
+147 2100487
+fi=(424) ./math/../sysdeps/ieee754/flt-32/math_config.h
+-27 4200974
+fe=(312)
++22 2100487
++11 2100487
+-11 2100487
++11 4200974
+-5 1121311
++5 2242622
+-99 1121311
++6 1121311
++5 1121311
+-1 1121311
+-9 1121311
++1 1121311
+205 1121311
+70 1121311
+-15 1121311
++2 1121311
++1 1121311
++11 1121311
+-9 1121311
++1 1121311
++4 1121311
+-5 1121311
++1 1121311
+-1 1121311
++4 1121311
++1 1121311
++4 1121311
++1 1121311
+-2 1121311
++4 1121311
+-1 1121311
+205 3363933
++3 4485244
+103 1121311
++13 1121311
+-4 1121311
+-9 1121311
+fi=(424)
++39 1121311
+fe=(312)
+-37 1121311
++5 1121311
++1 1121311
+-1 1121311
++2 1121311
+-5 1121311
++7 1121311
+-2 1121311
++2 1121311
++4 1121311
+-3 1121311
++1 1121311
++1 1121311
++1 1121311
+239 2242622
+-82 1958352
+-15 1958352
++29 1958352
++2 979176
+-25 979176
++26 1958352
++6 3916704
++60 979176
+
+fl=(457)
+fn=(2684)
+54 3072
+fi=(424)
++66 3072
+fe=(457)
+-71 6144
++11 3072
++1 6144
++18 2444
++10 2444
+-30 2444
++38 2444
++4 2444
+-12 4888
+fi=(424)
++53 2444
+fe=(457)
+-51 2444
++5 2444
++1 2444
+-1 2444
+-3 2444
++6 2444
+-2 2444
++2 2444
++4 2444
+-3 2444
++1 2444
++1 2444
++1 2444
++1 4888
+-40 1518
++2 1518
++2 1518
++2 2277
++3 411
++1 12
+cfi=(458) ./math/../sysdeps/ieee754/flt-32/math_errf.c
+cfn=(2692) __math_may_uflowf
+calls=6 +8 
+* 66
+-3 1244
+cfi=(458)
+cfn=(2686) __math_uflowf
+calls=622 +2 
+* 6842
+
+fl=(163)
+fn=(2874) 0x0000000000012370
+0 5
+
+fn=(554)
+0 12
+
+fn=(2864)
+0 3
+
+ob=(1)
+fl=(26)
+fn=(70)
+125 1
 +2 7
 +3 2
 -3 28
@@ -36260,49 +36201,41 @@ calls=72 206
 -1 72
 +3 72
 +2 144
-+4 71
--4 142
-+1 252
-cfi=(33)
-cfn=(94)
-calls=84 206 
-* 1988
-* 168
--5 13
-+11 111
--1 59
-+1 177
-
-fl=(13)
-fn=(26)
-289 2
-+1 2
--1 2
-+1 2
-cfi=(11)
-cfn=(28)
-calls=1 435 
-* 18
-+2 3
--1 1
-+2 2
-
-fn=(250)
-298 24
-+8 2
--8 2
-+8 4
--95 2
--28 2
--2 2
-+1 2
-+29 2
--28 4
 
 ob=(5)
+fl=(163)
+fn=(2864)
+0 6
+cob=(3)
+cfi=(152)
+cfn=(2870)
+calls=1 0 
+0 78
+0 1
+cfn=(2874)
+calls=1 0 
+0 5
+0 3
+
+fl=(399)
+fn=(1866)
+29 1315480
++1 9208360
++13 1315480
+-5 7892880
++2 3946440
+
 fl=(430)
 fn=(2266)
-126 761136
+99 380568
+fi=(424)
++21 761136
+fe=(430)
++5 380568
+-1 380568
++1 380568
+-1 380568
++2 1522272
 +13 761136
 +14 761136
 +13 759270
@@ -36356,67 +36289,19 @@ fn=(2266)
 +1 5598
 +34 5598
 
-fl=(457)
-fn=(2684)
-54 3072
-fi=(424)
-+66 3072
-fe=(457)
--71 6144
-+11 3072
-+1 6144
-+18 2444
-+10 2444
--30 2444
-+38 2444
-+4 2444
--12 4888
-fi=(424)
-+53 2444
-fe=(457)
--51 2444
-+5 2444
-+1 2444
--1 2444
--3 2444
-+6 2444
--2 2444
-+2 2444
-+4 2444
--3 2444
-+1 2444
-+1 2444
-+1 2444
-+1 4888
--40 1518
-+2 1518
-+2 1518
-+2 2277
-+3 411
-+1 12
-cfi=(458)
-cfn=(2692)
-calls=6 +8 
-* 66
--3 1244
-cfi=(458)
-cfn=(2686)
-calls=622 +2 
-* 6842
-
 fl=(427)
 fn=(2232)
 44 10717770
 +1 5358885
 fi=(424)
 +75 5358885
-fi=(425)
+fi=(425) ./math/../sysdeps/ieee754/flt-32/s_sincosf.h
 -81 16076655
 fe=(427)
 +11 10717770
 +4 741504
 -2 370676
-fi=(426)
+fi=(426) ./math/../sysdeps/x86/fpu/sincosf_poly.h
 +52 370676
 -1 1112028
 -1 370676
@@ -36428,102 +36313,8 @@ fi=(424)
 +64 4988133
 fe=(427)
 -62 9976266
-
-ob=(1)
-fl=(13)
-fn=(250)
-183 4
-+1 2
--1 2
-+1 2
--1 4
-+1 10
--1 10
-+1 10
--1 20
-+28 28
-+8 10
--3 8
-+2 8
-+3 38
-+2 12
--83 60
-cfn=(252) dfs_traversal.part.0
-calls=12 -5 
-* 393
-+86 48
-+18 14
-+19 6
-cfi=(29)
-cfn=(80)
-calls=2 -53 
-* 24
-+13 8
-+7 2
-+27 16
-
-fn=(252)
-135 60
-+10 12
--2 12
-+2 24
-+2 36
--7 18
-+7 87
--7 30
-+16 24
-+15 36
-+1 12
-+1 24
--17 18
-
-fl=(47)
-fn=(148)
-104 2
-+3 2
--2 2
-+2 4
-+4 2
-cfi=(50)
-cfn=(150)
-calls=2 -83 
-* 4
--4 6
-
-fn=(484)
-46 2
-+6 3
--6 2
-+6 5
--1 1
-+1 1
-cfi=(83)
-cfn=(296)
-calls=1 767 
-* 583
-+2 2
--2 1
-+2 3
-+2 7
-+1 3
-+13 2
-
-fn=(214)
-94 5
--17 5
--1 10
-+20 10
-+4 5
-
-fn=(142)
-120 1
--44 2
-
-ob=(5)
-fl=(427)
-fn=(2232)
 fi=(425)
-60 9976266
++1 9976266
 fe=(427)
 +7 4988133
 fi=(425)
@@ -36625,10 +36416,231 @@ fe=(423)
 +36 16
 -35 12116
 
+fl=(453)
+fn=(2652)
+44 2684
+fi=(424)
++76 1342
+fe=(453)
+-76 1342
++1 1342
+fi=(425)
+-6 4026
+fe=(453)
++11 2684
++2 80
++2 160
+fi=(426)
++5 79
++1 79
++15 79
+-11 79
+-1 79
++12 79
+-11 79
++12 79
+-1 79
++3 79
+-51 158
++1 79
++1 79
++52 79
+fi=(424)
++40 1262
+fe=(453)
+-55 2524
+fi=(425)
+-6 2524
++1 3786
++2 1262
+fe=(453)
++8 1262
+fi=(425)
+-8 1262
+fe=(453)
++8 1262
+-23 2524
++26 1262
+-26 1262
+fi=(426)
++19 6310
++11 2524
+fe=(453)
+-2 1262
+fi=(426)
+-12 5048
+-1 1262
++15 1262
+-2 1262
++2 2524
+-51 2524
++1 1262
++1 1262
++52 1262
+fe=(453)
+-24 2
++2 1
++1 1
++1 1
+-3 2
+
+ob=(1)
+fl=(56)
+fn=(172)
+78 71
+-4 142
++1 252
+cfi=(33)
+cfn=(94)
+calls=84 206 
+* 1988
+* 168
+-5 13
++11 111
+-1 59
++1 177
+
+fl=(13)
+fn=(26)
+289 2
++1 2
+-1 2
++1 2
+cfi=(11)
+cfn=(28)
+calls=1 435 
+* 18
++2 3
+-1 1
++2 2
+
+fn=(250)
+298 24
++8 2
+-8 2
++8 4
+-95 2
+-28 2
+-2 2
++1 2
++29 2
+-28 8
++1 2
+-1 2
++1 2
+-1 4
++1 10
+-1 10
++1 10
+-1 20
++28 28
++8 10
+-3 8
++2 8
++3 38
++2 12
+-83 60
+cfn=(252) dfs_traversal.part.0
+calls=12 -5 
+* 393
++86 48
++18 14
++19 6
+cfi=(29)
+cfn=(80)
+calls=2 -53 
+* 24
++13 8
++7 2
++27 16
+
+fn=(252)
+135 60
++10 12
+-2 12
++2 24
++2 36
+-7 18
++7 87
+-7 30
++16 24
++15 36
++1 12
++1 24
+-17 18
+
+fl=(47)
+fn=(148)
+104 2
++3 2
+-2 2
++2 4
++4 2
+cfi=(50)
+cfn=(150)
+calls=2 -83 
+* 4
+-4 6
+
+fn=(484)
+46 2
++6 3
+-6 2
++6 5
+-1 1
++1 1
+cfi=(83)
+cfn=(296)
+calls=1 767 
+* 583
++2 2
+-2 1
++2 3
++2 7
++1 3
++13 2
+
+fn=(214)
+94 5
+-17 5
+-1 10
++20 10
++4 5
+
+ob=(5)
+fl=(458)
+fn=(2688) xflowf
+66 628
++1 1884
++1 628
+cfn=(2690) with_errnof.constprop.0
+calls=628 -40 
+* 1884
+
+fn=(2690)
+28 1256
++2 628
+
+fn=(2686)
+73 622
++1 1244
+cfn=(2688)
+calls=622 -8 
+* 4976
+
+fn=(2692)
+82 6
++1 12
+cfn=(2688)
+calls=6 -17 
+* 48
+
 ob=(1)
 fl=(47)
 fn=(142)
-122 2
+120 1
+-44 2
++46 2
 +5 3
 +1 1
 +26 1
@@ -36641,17 +36653,28 @@ fn=(142)
 
 ob=(6)
 fl=(164)
-fn=(2842)
+fn=(2846)
 0 9
 cob=(3)
 cfi=(152)
-cfn=(2848)
+cfn=(2852)
 calls=1 0 
 0 78
 0 1
-cfn=(2852) 0x0000000000005c10
+cfn=(2856) 0x0000000000005c10
 calls=1 0 
 0 5
+0 3
+
+fn=(2834)
+0 5
+cfn=(2836) 0x0000000000004920
+calls=1 0 
+0 16
+0 2
+cfn=(2836)
+calls=1 0 
+0 16
 0 3
 
 fn=(566)
@@ -36660,28 +36683,417 @@ fn=(566)
 fn=(564)
 0 368
 
-fn=(2830)
-0 5
-cfn=(2832) 0x0000000000004920
-calls=1 0 
-0 16
-0 2
-cfn=(2832)
-calls=1 0 
-0 16
-0 3
-
-fn=(2852)
+fn=(2856)
 0 5
 
-fn=(2832)
+fn=(2836)
 0 32
 
 ob=(2)
+fl=(118)
+fn=(386)
+29 1
+fi=(119) ./string/../sysdeps/x86_64/multiarch/ifunc-strcpy.h
++13 2
++1 4
++3 5
+fe=(118)
+
+fl=(134)
+fn=(436)
+29 2
+fi=(103) ./string/../sysdeps/x86_64/multiarch/ifunc-memmove.h
++27 6
++1 4
++3 6
++17 4
++8 4
++11 8
+fe=(134)
+-67 2
+
+fl=(162)
+fn=(548)
+64 1
++3 3
+-1 2
++3 1
+-1 1
+-1 3
++2 2
+-1 2
+-1 6
++3 1
+
+fl=(175)
+fn=(612)
+30 4
++4 7
+fi=(176) ./signal/../sysdeps/unix/sysv/linux/internal-signals.h
++19 1
+fe=(175)
+-18 2
+fi=(177) ./signal/../sysdeps/unix/sysv/linux/sigsetops.h
++67 1
+fe=(175)
+-61 1
++4 1
+fi=(177)
++57 1
++2 1
+-8 1
+fe=(175)
+-51 1
+-1 4
++1 1
+cfi=(178)
+cfn=(618)
+calls=1 -18 
+* 79
+* 1
++3 1
+-3 1
++4 5
+
+fl=(188) ./libio/./libio/iofopen.c
+fn=(640) fopen@@GLIBC_2.2.5
+85 7
+-20 1
++20 2
+-20 1
+cob=(3)
+cfi=(152)
+cfn=(642)
+calls=1 -65 
+* 375
++2 3
++3 1
++2 2
+-2 1
++2 5
+cfi=(192) ./libio/./libio/genops.c
+cfn=(660) _IO_no_init
+calls=1 589 
+* 56
++1 1
++1 1
+-1 1
++1 1
+cfi=(193) ./libio/./libio/fileops.c
+cfn=(664) _IO_new_file_init_internal
+calls=1 +33 
+* 114
++1 5
+cfi=(193)
+cfn=(672) _IO_file_fopen@@GLIBC_2.2.5
+calls=1 247 
+* 243
+* 2
+-38 2
++50 7
+
+fl=(88)
+fn=(312)
+31 2
+fi=(89) ./string/../sysdeps/x86_64/multiarch/ifunc-avx2.h
++14 4
++1 8
++3 10
+fe=(88)
+
+fl=(204)
+fn=(722)
+255 26547
++1 26547
++6 26547
++1 26547
++2 9797
++1 9797
++1 9797
++3 2512
++1 2512
++1 2512
++3 5024
++30 16750
++1 16750
++2 10111
++1 10111
++2 9816
++4 9816
++1 8912
++1 8912
++1 8544
++1 8544
++1 4051
++1 4051
++2 4051
++2 4051
+-2 4493
++2 4861
++6 904
++1 904
++1 904
++1 904
++1 904
++7 6639
++1 6639
++1 6639
++1 6639
++2 6639
++17 295
++1 295
++1 295
++1 295
++1 295
++7 347
++1 347
++1 347
++1 347
++1 347
++1 347
++1 694
++5 7285
++1 7285
++5 7007
++1 7007
++2 3229
++1 3229
++1 3229
++2 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 2882
++1 5764
++4 3778
++1 3778
++4 3778
++2 3778
++4 3778
++1 3778
++11 3778
++3 3778
++2 3778
++2 3778
++4 3778
++1 3778
++9 3380
++1 3380
++2 3380
++2 3380
++1 3380
++1 3380
++3 3380
++2 3380
++2 3380
++2 6760
++6 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
++1 3380
+-11 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++1 24380
++2 3380
++1 3380
++1 3380
++1 3380
++2 3380
++4 6760
++13 398
++1 398
++2 398
++1 398
++1 398
++2 398
++2 398
++2 796
++6 398
++1 398
++1 398
++1 398
++1 398
++1 398
++1 398
++1 398
++1 398
++1 398
++1 398
++1 398
+-11 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++1 7015
++2 398
++1 398
++1 398
++1 398
++2 398
++1 796
++9 34
++7 34
++1 34
++6 5
++3 5
++2 5
++3 5
++1 5
++2 5
++2 90189
++2 5
++2 5
++2 10
++5 278
++1 278
++4 278
++2 278
++3 278
++4 278
++1 278
++4 34
++4 34
++24 29
++2 29
++2 29
++2 29
++3 29
++1 29
++2 689429
++3 29
++2 29
++2 58
++17 244
++1 244
++1 244
++5 244
++1 244
++1 244
++7 244
++6 244
++2 244
++8 244
++1 244
++2 244
++2 244
++2 244
++2 244
++8 244
++1 244
++1 244
++1 244
++5 244
++1 244
++1 244
++3 244
++2 488
++5 244
++2 488
++1 488
++1 488
++1 488
++2 976
++1 976
++1 244
++2 976
++1 976
++1 244
++1 244
++1 244
+-15 77592
++2 155184
++1 155184
++1 155184
++1 155184
++2 310368
++1 310368
++1 77592
++2 310368
++1 310368
++1 77592
++1 77592
++1 77592
+-13 4825832
++1 4825832
++1 4825832
++1 4825832
++2 9651664
++1 9651664
++1 2412916
++2 9651664
++1 9651664
++1 2412916
++1 2412916
++1 2412916
++1 77836
++1 77836
++1 77836
++1 77836
++1 244
++3 244
++1 244
++5 30744
++1 30744
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++1 15372
++4 244
++1 244
++1 244
++1 244
++2 244
++1 244
++1 244
++1 244
++1 488
+
 fl=(133)
 fn=(432)
 33 1
-fi=(119) ./string/../sysdeps/x86_64/multiarch/ifunc-strcpy.h
+fi=(119)
 +9 2
 +1 4
 +3 5
@@ -36877,7 +37289,15 @@ calls=1 27
 60 2
 fe=(180)
 
-fl=(193) ./libio/./libio/fileops.c
+fl=(193)
+fn=(772) _IO_file_seek
+1202 2
++1 4
+cfi=(217) ./io/../sysdeps/unix/sysv/linux/lseek64.c
+cfn=(774) lseek
+calls=2 28 
+* 12
+
 fn=(778) _IO_file_close
 1227 1
 +3 2
@@ -36886,12 +37306,12 @@ cfn=(780) __close_nocancel
 calls=1 25 
 * 6
 
-fn=(664) _IO_new_file_init_internal
+fn=(664)
 107 6
 +5 1
 -1 1
 +3 1
-cfi=(192) ./libio/./libio/genops.c
+cfi=(192)
 cfn=(666) _IO_link_in
 calls=1 -5 
 * 101
@@ -36909,7 +37329,7 @@ cfn=(706)
 calls=5 25 
 * 30
 
-fn=(672) _IO_file_fopen@@GLIBC_2.2.5
+fn=(672)
 247 11
 +9 2
 +2 5
@@ -36967,7 +37387,7 @@ fi=(205)
 +1 2
 fe=(193)
 167 3
-cfn=(772) _IO_file_seek
+cfn=(772)
 calls=1 1202 
 * 9
 +2 2
@@ -37131,14 +37551,6 @@ cfn=(786) _IO_default_finish
 calls=1 628 
 * 20
 
-fn=(772)
-1202 2
-+1 4
-cfi=(217) ./io/../sysdeps/unix/sysv/linux/lseek64.c
-cfn=(774) lseek
-calls=2 28 
-* 12
-
 fl=(135)
 fn=(440)
 29 1
@@ -37174,7 +37586,7 @@ fn=(818)
 fl=(102)
 fn=(348)
 29 2
-fi=(103) ./string/../sysdeps/x86_64/multiarch/ifunc-memmove.h
+fi=(103)
 +27 6
 +1 4
 +3 6
@@ -37217,6 +37629,14 @@ calls=1 355
 * 19
 +1 1
 +1 8
+
+fl=(464) ./stdlib/./stdlib/cxa_thread_atexit_impl.c
+fn=(2780) __call_tls_dtors
+148 4
++1 1
+-1 1
++1 3
++16 4
 
 fl=(209)
 fn=(740)
@@ -37278,13 +37698,67 @@ calls=6 +48
 * 102
 +1 12
 
-fl=(464) ./stdlib/./stdlib/cxa_thread_atexit_impl.c
-fn=(2776) __call_tls_dtors
-148 4
-+1 1
+fl=(463) ./stdlib/./stdlib/exit.c
+fn=(2778) __run_exit_handlers
+45 12
++2 9
++3 2
++3 7
++11 1
++2 2
++8 3
++2 2
++1 2
 -1 1
++3 5
++44 3
+-49 3
++55 2
++1 2
++6 1
+-66 1
++66 3
++2 2
++3 2
+cfi=(472) ./posix/../sysdeps/unix/sysv/linux/_exit.c
+cfn=(2888) _Exit
+calls=1 27 
+* 3
+-29 1
++1 1
+-2 1
++3 1
++3 1
+-3 2
++3 3
 +1 3
-+16 4
+cob=(1)
+cfi=(465)
+cfn=(2782)
+calls=1 -92 
+* 1451
++1 4
+-68 1
+cfi=(464)
+cfn=(2780)
+calls=1 +97 
+* 13
+* 1
++88 1
+cfi=(192)
+cfn=(2882) _IO_cleanup
+calls=1 882 
+* 399
+* 1
+
+fn=(2776) exit
+147 2
++1 3
+-1 1
++1 1
+cfn=(2778)
+calls=1 45 
+* 1952
 
 fl=(148) ./ctype/./ctype/ctype-info.c
 fn=(492) __ctype_init
@@ -37299,10 +37773,10 @@ fn=(492) __ctype_init
 
 fl=(220)
 fn=(794)
-198 2756
-+1 5512
-+5 2756
-+1 2756
+198 2755
++1 5510
++5 2755
++1 2755
 +1 1494
 +1 1494
 +1 1494
@@ -37358,18 +37832,18 @@ fn=(794)
 +1 5313920
 +5 678
 +2 1356
-+8 1262
-+9 1262
-+1 1262
-+5 933
-+1 933
-+1 545
-+1 545
-+1 321
-+1 321
-+1 199
-+1 192
-+2 199
++8 1261
++9 1261
++1 1261
++5 932
++1 932
++1 544
++1 544
++1 320
++1 320
++1 198
++1 191
++2 198
 +17 329
 +1 329
 +1 329
@@ -37408,68 +37882,6 @@ fn=(794)
 +1 1
 +1 2
 
-fl=(463) ./stdlib/./stdlib/exit.c
-fn=(2774) __run_exit_handlers
-45 12
-+2 9
-+3 2
-+3 7
-+11 1
-+2 2
-+8 3
-+2 2
-+1 2
--1 1
-+3 5
-+44 3
--49 3
-+55 2
-+1 2
-+6 1
--66 1
-+66 3
-+2 2
-+3 2
-cfi=(472) ./posix/../sysdeps/unix/sysv/linux/_exit.c
-cfn=(2884) _Exit
-calls=1 27 
-* 3
--29 1
-+1 1
--2 1
-+3 1
-+3 1
--3 2
-+3 3
-+1 3
-cob=(1)
-cfi=(465)
-cfn=(2778)
-calls=1 -92 
-* 1451
-+1 4
--68 1
-cfi=(464)
-cfn=(2776)
-calls=1 +97 
-* 13
-* 1
-+88 1
-cfi=(192)
-cfn=(2878) _IO_cleanup
-calls=1 882 
-* 399
-* 1
-
-fn=(2772) exit
-147 2
-+1 3
--1 1
-+1 1
-cfn=(2774)
-calls=1 45 
-* 1952
-
 fl=(111)
 fn=(370)
 31 1
@@ -37505,15 +37917,6 @@ fn=(1656) munmap
 117 25
 +5 5
 
-fl=(370)
-fn=(1646)
-30 742
-+8 1484
-+2 1484
-+28 1484
-+1 1484
--25 1484
-
 fl=(173)
 fn=(608)
 27 2
@@ -37526,25 +37929,17 @@ calls=1 +45
 * 17
 +14 2
 
-fl=(120)
-fn=(390)
-31 1
-fi=(116)
-+10 2
-+1 4
-+3 5
-fe=(120)
-
-fn=(452)
-31 1
-fi=(116)
-+10 2
-+1 4
-+3 5
-fe=(120)
+fl=(370)
+fn=(1644)
+30 742
++8 1484
++2 1484
++28 1484
++1 1484
+-25 1484
 
 fl=(466)
-fn=(2780)
+fn=(2784)
 71 1
 +3 1
 +2 1
@@ -37564,6 +37959,23 @@ fn=(2780)
 +1 3
 +64 3
 +1 2
+
+fl=(120)
+fn=(390)
+31 1
+fi=(116)
++10 2
++1 4
++3 5
+fe=(120)
+
+fn=(452)
+31 1
+fi=(116)
++10 2
++1 4
++3 5
+fe=(120)
 
 fl=(117)
 fn=(384)
@@ -37632,8 +38044,8 @@ calls=1 0
 +3 6
 +2 2
 85 4
-cfi=(188) ./libio/./libio/iofopen.c
-cfn=(640) fopen@@GLIBC_2.2.5
+cfi=(188)
+cfn=(640)
 calls=1 * 
 * 831
 +1 2
@@ -37779,7 +38191,7 @@ fi=(207)
 -1 50
 +1 50
 cfi=(192)
-cfn=(660) _IO_no_init
+cfn=(660)
 calls=50 589 
 * 2350
 +1 50
@@ -38419,20 +38831,6 @@ fn=(318)
 +3 5
 
 fl=(192)
-fn=(764)
-67 2
-+1 4
-+36 2
-cfn=(766) __GI__IO_un_link.part.0
-calls=1 -38 
-* 83
-
-fn=(776)
-977 1
-+2 2
-+5 2
-+2 1
-
 fn=(692)
 369 1
 +1 2
@@ -38463,46 +38861,10 @@ fn=(786)
 68 2
 651 3
 
-fn=(666)
-109 8
-+1 10
-+24 10
--22 1
-+2 1
--2 2
-+2 6
-cfi=(194)
-cfn=(668)
-calls=1 -90 
-* 13
-+1 9
-+4 1
-+3 2
--3 1
-+4 2
-+1 2
-+2 1
-+2 10
-+1 1
-+1 1
--2 1
-+2 5
-+1 2
-cfi=(194)
-cfn=(670)
-calls=1 -77 
-* 10
-+3 1
--19 2
-+1 1
-+1 9
-+11 2
--11 1
-
-fn=(2878)
+fn=(2882)
 882 11
 +1 1
-cfn=(2880) _IO_flush_all
+cfn=(2884) _IO_flush_all
 calls=1 713 
 * 204
 -73 2
@@ -38539,6 +38901,42 @@ calls=1 54
 -3 1
 +3 2
 +47 6
+
+fn=(666)
+109 8
++1 10
++24 10
+-22 1
++2 1
+-2 2
++2 6
+cfi=(194)
+cfn=(668)
+calls=1 -90 
+* 13
++1 9
++4 1
++3 2
+-3 1
++4 2
++1 2
++2 1
++2 10
++1 1
++1 1
+-2 1
++2 5
++1 2
+cfi=(194)
+cfn=(670)
+calls=1 -77 
+* 10
++3 1
+-19 2
++1 1
++1 9
++11 2
+-11 1
 
 fn=(688) __underflow
 295 5
@@ -38583,62 +38981,7 @@ calls=1 0
 * 35
 +4 6
 
-fn=(702)
-190 20
-+1 15
-+3 15
-+4 10
-+1 10
-+7 5
--4 5
-+4 5
--2 10
-+3 5
-+1 10
-
-fn=(746)
-662 1200
-+3 1200
-+10 400
-+3 600
--12 400
-+2 400
-+1 200
-+5 200
-
-fn=(766)
-66 1
-+6 1
--6 7
-+6 4
-cfi=(194)
-cfn=(668)
-calls=1 -48 
-* 13
-+1 6
-+2 1
--1 1
-+1 2
-+6 1
-+1 1
-+1 1
-+1 2
-+1 1
-+11 4
-+2 3
-+2 2
-+1 2
-cfi=(194)
-cfn=(670)
-calls=1 -47 
-* 10
-+3 8
--27 2
-+22 1
-+1 6
--27 3
-
-fn=(2880)
+fn=(2884)
 713 5
 +5 1
 -5 6
@@ -38674,6 +39017,61 @@ calls=1 54
 +5 1
 +3 2
 +25 6
+
+fn=(702)
+190 20
++1 15
++3 15
++4 10
++1 10
++7 5
+-4 5
++4 5
+-2 10
++3 5
++1 10
+
+fn=(746)
+662 1200
++3 1200
++10 400
++3 600
+-12 400
++2 400
++1 200
++5 200
+
+fn=(766) __GI__IO_un_link.part.0
+66 1
++6 1
+-6 7
++6 4
+cfi=(194)
+cfn=(668)
+calls=1 -48 
+* 13
++1 6
++2 1
+-1 1
++1 2
++6 1
++1 1
++1 1
++1 2
++1 1
++11 4
++2 3
++2 2
++1 2
+cfi=(194)
+cfn=(670)
+calls=1 -47 
+* 10
++3 8
+-27 2
++22 1
++1 6
+-27 3
 
 fn=(660)
 589 561
@@ -38719,6 +39117,20 @@ fn=(662)
 -2 50
 +2 50
 
+fn=(764)
+67 2
++1 4
++36 2
+cfn=(766)
+calls=1 -38 
+* 83
+
+fn=(776)
+977 1
++2 2
++5 2
++2 1
+
 fl=(160)
 fn=(544)
 53 1
@@ -38746,7 +39158,7 @@ fn=(544)
 fl=(121)
 fn=(394)
 31 1
-fi=(89) ./string/../sysdeps/x86_64/multiarch/ifunc-avx2.h
+fi=(89)
 +14 2
 +1 4
 +3 5
@@ -38823,22 +39235,552 @@ fe=(86)
 -4 2
 
 fl=(155)
-fn=(724) _int_free_chunk
-4351 83816
-+8 20954
--3 20954
-+3 20954
--3 41908
-+6 41898
-+6 20949
-cfn=(726) _int_free_merge_chunk
-calls=20949 +39 
-* 2176766
-+5 41898
-+27 62847
+fn=(656) alloc_perturb
+1887 1665
++1 4995
++2 1665
+
+fn=(756)
+3319 119062
++3 238124
++15 238124
+-4 357186
++8 357186
++6 346722
++6 115574
+-3 231148
++3 115574
+-3 115574
++1 231148
++2 346722
+3007 106624
++8 106624
+-12 106624
++4 319872
++1 106624
++7 106624
+3354 106624
++10 26850
+-34 12437
++40 24874
+fi=(154)
+151 37311
+fe=(155)
+3374 37311
+cfn=(724) _int_free_chunk
+calls=12437 4351 
+* 1535058
+-9 1
+cfn=(758) tcache_free_init
+calls=1 -53 
+* 311
+
+fn=(757) free'2
+3319 1
++3 2
++15 2
+-4 3
++8 3
++6 3
++6 1
+-3 2
++3 1
+-3 1
++1 2
++2 3
+3007 1
++8 1
+-12 1
++4 3
++1 1
++7 1
+3354 1
+
+fn=(788) unlink_chunk.isra.0
+1592 10856
++2 32568
+-2 10856
++2 21712
++3 10856
++3 21712
+-2 10856
++2 21712
++3 10856
++1 10856
++1 35524
++2 5490
++1 8235
++3 5490
++14 2745
++1 2745
++3 21712
+
+fn=(804) __libc_calloc2
+3645 5832
++7 1458
++10 729
++1 2187
++21 2187
+cfn=(648) _int_malloc
+calls=729 3790 
+* 175765
+* 729
++2 4374
++3 6
++37 726
+-12 726
++12 1452
++3 3630
++4 726
+fi=(316) ./malloc/../sysdeps/generic/calloc-clear-memory.h
+25 1452
++2 1452
++8 72
++3 72
+-1 72
+-2 72
++3 72
++2 144
++2 46
+fe=(155)
+3735 46
+fi=(316)
+44 46
+fe=(155)
+3735 322
+-49 726
+fi=(154)
+151 1452
+fe=(155)
+3719 9
++16 232
+-49 2178
++3 2178
++46 654
+fi=(215) ./malloc/../string/bits/string_fortified.h
+59 1308
+fe=(155)
+3735 3270
+fi=(215)
+59 654
+cob=(3)
+cfi=(152)
+cfn=(792)
+calls=654 -59 
+* 3799142
+fe=(155)
+
+fn=(726) _int_free_merge_chunk
+4407 167600
++7 104750
+-6 20950
++9 62850
++5 62850
++4 41900
+-1 41900
++1 41900
+1895 62850
+4433 41900
++2 1745
++2 1745
++1 6980
++2 1745
+-4 1745
++4 1745
+cfn=(788)
+calls=1745 1592 
+* 35594
++18 41900
++6 40456
++4 16248
++4 40456
++9 4656
+-1 4656
++2 9312
++2 13968
++7 31144
++1 62288
++1 15572
++2 31144
++3 93432
++4 15572
+-1 15572
++2 15572
++1 15572
++2 46716
++1 15572
+-61 15572
+-1 31144
++1 93432
+-1 15572
+cfn=(728) _int_free_maybe_trim
+calls=15572 +83 
+* 373728
++57 4656
+-1 4656
++2 4656
++1 4656
++2 13968
++1 4656
+-61 4656
+-1 9312
++1 27936
+-1 4656
+cfn=(728)
+calls=4656 +83 
+* 112944
++1 722
+-1 1444
++1 4332
+-1 722
+cfn=(728)
+calls=722 +83 
+* 25464
++70 722
++1 2166
++1 1444
+-52 3980
++1 3980
+-1 3980
+cfn=(788)
+calls=3980 1592 
+* 79706
++1 3980
+-49 89610
+
+fn=(758)
+3312 1
+2941 1
+3312 2
+2941 1
+3312 3
+2941 1
+3210 2
++8 2
+cfn=(646) __libc_malloc2
+calls=1 +29 
+* 139
+* 3
++2 2
+fi=(215)
+59 104
+fe=(155)
+3229 10
+-1 1
++87 1
+-1 1
++1 3
+-1 1
+cfn=(757)
+calls=1 +5 
+* 33
+
+fn=(1654) munmap_chunk
+2799 5
++3 5
+-3 5
++3 10
+1426 5
++7 5
++7 5
+2804 5
+1426 5
++7 5
++7 5
+2800 5
+1440 5
+2812 20
++1 5
+-1 5
++1 15
++3 5
++1 15
++6 5
+-1 10
+cfi=(231)
+cfn=(1656)
+calls=5 117 
+* 30
+
+fn=(728)
+4528 230450
++3 41900
++2 2172
++3 3186
++14 229658
+-13 288
++13 504
+-13 72
+cfn=(1276) systrim.constprop.0
+calls=72 2743 
+* 3906
+
+fn=(1568) sysmalloc_mmap
+2244 5
++4 20
+-4 15
++4 5
+-4 5
++2 10
++2 5
+-4 5
++2 5
++2 5
+-4 5
++4 5
+cfi=(230)
+cfn=(822)
+calls=5 47 
+* 130
+* 5
++3 10
++2 10
+1448 5
++1 5
+2261 5
+1449 10
+2261 15
++1 25
++3 15
++1 25
++4 5
++1 35
+1912 10
+2256 20
+cfi=(354)
+cfn=(1570)
+calls=5 60 
+* 110
+1448 10
+
+fn=(714)
+3380 20076
++7 20076
+-7 90324
++11 20072
+4837 10036
++1 10036
+-1 10036
++1 10036
+-1 20072
++2 30108
+3425 9845
+-22 9845
++22 49225
++4 19690
+1288 59070
+3436 19690
+fi=(154)
+151 29535
+fe=(155)
+3469 19690
+4840 10036
+3411 20072
++2 2940
++1 2940
++36 191
++51 90324
+-30 39380
+cfn=(718) _int_realloc
+calls=9845 4559 
+* 3268924
+* 9845
++1 49225
+fi=(154)
+151 29535
+fe=(155)
+3472 19690
+-84 4
+cfn=(644)
+calls=2 3283 
+* 397
+
+fn=(718)
+4559 39380
++11 118140
++8 19690
++2 9845
++1 29535
++1 39380
++4 19690
++14 1650
++53 3300
+-53 3300
++57 1650
+-57 1650
++57 3300
+-2 3300
++2 198
++1 99
++16 99
++1 396
+-1 1551
++1 38984
+-79 17132
++12 14654
++12 48832
+cfn=(648)
+calls=6976 3790 
+* 699185
+* 6976
++1 13952
++3 6976
++6 20928
+-5 10
++7 10
++19 10
+-26 10
++7 10
++19 20
+-13 10
++20 20
++8 1551
+-4 1551
++3 1551
++5 1551
+-4 1551
+-1 1551
++5 1551
+-4 1551
++4 1551
+-1 1551
++1 4653
+cfn=(724)
+calls=1551 4351 
+* 177869
+* 1551
+-60 667
+-1 1334
++5 2166
+cfn=(788)
+calls=361 1592 
+* 7597
++44 1805
+-48 722
++28 6966
+fi=(215)
+29 6966
+fe=(155)
+4637 6966
+fi=(215)
+29 13932
+fe=(155)
+4638 13932
+fi=(215)
+29 6966
+cob=(3)
+cfi=(152)
+cfn=(720)
+calls=6966 -29 
+* 932675
+fe=(155)
+4642 41796
+cfn=(724)
+calls=6966 4351 
+* 822427
++2 13932
+-47 1239
++1 1239
+-2 2478
++4 4916
++2 1229
+-2 1229
++2 1229
+-2 4916
++1 2458
++1 1229
++2 2458
+
+fn=(802)
+3739 2301
++3 9204
+1269 4602
++19 2301
+3751 2301
+1288 6903
+3751 4602
++2 5355
++2 3570
++25 1458
+cfn=(804)
+calls=729 3645 
+* 4016198
+-23 10710
+3030 4716
++4 6288
++4 1572
++1 4716
+fi=(316)
+25 1572
+fi=(215)
++34 1572
+fi=(316)
+-32 3144
++11 26
+-1 26
++1 26
++2 52
++2 18
++2 36
+fe=(155)
+3781 3144
+fi=(215)
+59 92120
+fi=(316)
+-31 1546
+fe=(155)
+
+fn=(644)
+3283 116766
+1269 233532
++19 116766
+3287 116766
+1288 348343
+3287 229622
++2 336615
++2 224410
++2 684960
+3030 220850
++4 441700
++4 110425
++1 110425
+3294 110425
+-7 3910
++19 6341
+cfn=(646)
+calls=6341 -59 
+* 1446454
+-17 3910
+
+fn=(646)
+3247 38052
++4 12684
++28 31710
+-26 19026
+cfn=(648)
+calls=6342 3790 
+* 1300731
++1 31710
+fi=(154)
+151 12680
+fe=(155)
+
+fn=(724)
+4351 83820
++8 20955
+-3 20955
++3 20955
+-3 41910
++6 41900
++6 20950
+cfn=(726)
+calls=20950 +39 
+* 2179009
++5 41900
++27 62850
 -14 15
 +10 10
-cfn=(1654) munmap_chunk
+cfn=(1654)
 calls=5 2799 
 * 180
 -23 10
@@ -38850,72 +39792,72 @@ calls=5 2799
 +1 3
 +1 6
 
-fn=(648) _int_malloc
-3790 126432
-+32 28096
-1288 84267
-3831 28054
-+16 28054
+fn=(648)
+3790 126423
++32 28094
+1288 84261
+3831 28052
++16 28052
 +54 17355
-+18 8397
--1 8397
-+12 16794
--11 16794
--1 25191
-+12 16794
--6 5354
-+5 5354
--7 5354
-+2 10708
-+9 10708
-+3 10708
--3 2468
-+3 2468
-+1 19764
--3 6588
-+5 6588
-+1 26352
-+2 26352
--10 6588
-+12 13176
-+1 13176
-+2 13176
-+11 18288
-+29 4623
-+1 4623
-+4 9246
-+31 7998
-+8 21308
-+1 2192
-+1 2192
--1 2192
-+4 4384
++18 8395
+-1 8395
++12 16790
+-11 16790
+-1 25185
++12 16790
+-6 5328
++5 5328
+-7 5328
++2 10656
++9 10656
++3 10656
+-3 2688
++3 2688
++1 20016
+-3 6672
++5 6672
++1 26688
++2 26688
+-10 6672
++12 13344
++1 13344
++2 13344
++11 18440
++29 4705
++1 4705
++4 9410
++31 8458
++8 22460
++1 2336
++1 2336
+-1 2336
++4 4672
 -4 943
 +1 943
 -1 943
 +4 1886
-+5 6528
--2 1632
-+3 3264
-+6 3114
-+3 3114
-+2 2076
-+33 2076
-+9 1038
--9 4152
-+1 1038
-+1 1038
-+1 1038
-+1 1038
-+6 2076
--10 6550
-+9 3275
--9 13100
-+1 3275
-+1 3275
-+1 3275
-+1 3275
-+6 6550
++5 8184
+-2 2046
++3 4092
++6 4104
++3 4104
++2 2736
++33 2736
++9 1368
+-9 5472
++1 1368
++1 1368
++1 1368
++1 1368
++6 2736
+-10 6354
++9 3177
+-9 12708
++1 3177
++1 3177
++1 3177
++1 3177
++6 6354
 3053 19
 -27 19
 +27 19
@@ -38931,80 +39873,80 @@ fn=(648) _int_malloc
 +2 21
 -2 21
 +2 42
--2 10556
-+2 10556
--2 10556
-+2 21112
-+2 5651
-+1 11302
-+2 5651
-+1 5651
-+1 5651
-+2 22604
-+6 16953
-+1 11302
-2919 11302
-3872 16953
-+4 58253
-+1 13524
-+2 11934
-+2 5967
-+1 5967
-+1 11934
-+2 5967
-2999 5967
-+16 5967
-3886 5967
-3003 11934
-+4 23868
-+1 5967
-+7 5967
+-2 10555
++2 10555
+-2 10555
++2 21110
++2 5652
++1 11304
++2 5652
++1 5652
++1 5652
++2 22608
++6 16956
++1 11304
+2919 11304
+3872 16956
++4 58257
++1 13526
++2 11930
++2 5965
++1 5965
++1 11930
++2 5965
+2999 5965
++16 5965
+3886 5965
+3003 11930
++4 23860
++1 5965
++7 5965
 +32 17269
-1888 5651
-3893 5651
-1888 11302
-4340 126432
-3901 15601
--52 63336
-4105 12939
-3930 12996
-4111 12392
-+13 6122
--2 12244
-+2 5696
-+3 2848
--3 2848
-+3 5696
-+1 2894
-+3 1892
-+3 228
--2 5870
-+6 1892
-+2 406
-+1 812
-+2 406
-+1 812
--1 1624
-+1 406
-cfn=(788) unlink_chunk.isra.0
-calls=406 1592 
-* 10714
--1 540
-+1 1080
--1 2160
-+1 540
+1888 5652
+3893 5652
+1888 11304
+4340 126423
+3901 15600
+-52 63330
+4105 13635
+3930 13692
+4111 12880
++13 6268
+-2 12536
++2 5992
++3 2996
+-3 2996
++3 5992
++1 2802
++3 2154
++3 605
+-2 8410
++6 2154
++2 583
++1 1166
++2 583
++1 1166
+-1 2332
++1 583
 cfn=(788)
-calls=540 1592 
-* 16740
-+3 5676
-+13 193
-+1 386
-+3 193
--8 193
-+8 386
-+1 193
-+1 193
-+1 386
+calls=583 1592 
+* 14455
+-1 494
++1 988
+-1 1976
++1 494
+cfn=(788)
+calls=494 1592 
+* 15314
++3 6462
++13 311
++1 622
++3 311
+-8 311
++8 622
++1 311
++1 311
++1 622
 4277 1322
 +3 5288
 +2 1983
@@ -39012,21 +39954,21 @@ calls=540 1592
 1888 661
 4286 661
 1888 1322
-4280 18936
-+2 7101
-+1 2367
-1888 2367
-4286 2367
-1888 6330
-4286 1596
-1888 3192
-3994 648
-+1 648
--1 648
-+1 1296
-2919 1296
-3998 1944
-+4 1296
+4280 19784
++2 7419
++1 2473
+1888 2473
+4286 2473
+1888 6582
+4286 1636
+1888 3272
+3994 500
++1 500
+-1 500
++1 1000
+2919 1000
+3998 1500
++4 1000
 +1 75
 3003 19
 3981 19
@@ -39037,67 +39979,67 @@ calls=540 1592
 +1 19
 +7 19
 4007 19
-+24 7510
-1888 1887
-4083 1503
--51 1503
-+51 5138
--70 1258
--54 4912
-+2 1965
--1 3930
-+27 338
-+1 338
-+4 676
-+31 1570
-+2 628
-+1 942
-+1 314
--1 314
-+1 314
--2 1728
-+1 2592
-+1 864
--1 864
-+1 1315
-+4 1804
-+26 1782
-+3 672
-+1 2016
--3 2532
-+6 594
-+7 280
--1 840
-+2 560
-+2 280
-+1 840
-+2 280
-+1 560
--1 314
-+1 628
++24 7501
+1888 1443
+4083 1233
+-51 1233
++51 4180
+-70 962
+-54 4910
++2 1967
+-1 3934
++27 340
++1 340
++4 680
++31 1580
++2 632
++1 948
++1 316
+-1 316
++1 316
+-2 1900
++1 2850
++1 950
+-1 950
++1 1402
++4 1808
++26 2034
++3 246
++1 738
+-3 1848
++6 678
++7 262
+-1 786
++2 524
++2 262
++1 786
++2 262
++1 524
+-1 416
++1 832
 -47 1237
-+36 628
++36 832
 -36 10
-4195 5176
-+1 5176
-+1 5176
--1 5176
-+1 5176
-+1 10352
-+1 15528
-+5 22217
-+16 20155
-+2 40310
--4 50424
-+8 5057
-+3 10114
-+2 2758
-+1 1379
-+1 1379
--2 1379
--27 1379
-+4 7656
-+3 9296
+4195 5191
++1 5191
++1 5191
+-1 5191
++1 5191
++1 10382
++1 15573
++5 22273
++16 20589
++2 41178
+-4 51326
++8 5074
++3 10148
++2 2762
++1 1381
++1 1381
+-2 1381
+-27 1381
++4 7671
++3 9316
 -3 4572
 +3 4756
 -3 2934
@@ -39126,39 +40068,39 @@ calls=540 1592
 +1 15
 +3 20
 +8 35
-cfn=(1568) sysmalloc_mmap
+cfn=(1568)
 calls=5 2244 
 * 540
 * 5
 +1 10
 4336 114
-cfn=(656) alloc_perturb
+cfn=(656)
 calls=38 1887 
 * 190
 * 38
-4208 1054
-+5 4216
-+1 2108
-+24 7356
-+3 7356
-+2 3678
-+3 7356
--3 14712
-+3 3678
+4208 1059
++5 4236
++1 2118
++24 7386
++3 7386
++2 3693
++3 7386
+-3 14772
++3 3693
 cfn=(788)
-calls=3678 1592 
-* 90816
-+3 22068
-+15 2835
-+1 5670
-+3 2835
--9 2835
-+9 5670
-+1 2835
-+1 2835
-+3 5670
-+1 1570
-+1 6320
+calls=3693 1592 
+* 92115
++3 22158
++15 2823
++1 5646
++3 2823
+-9 2823
++9 5646
++1 2823
++1 2823
++3 5646
++1 1572
++1 6296
 2325 33
 +36 132
 +1 33
@@ -39183,9 +40125,9 @@ calls=3678 1592
 -1 99
 +1 33
 4335 33
--83 1596
--1 1596
-+1 3192
+-83 1636
+-1 1636
++1 3272
 2441 66
 +8 66
 +1 33
@@ -39326,7 +40268,7 @@ calls=33 25
 2522 2
 1921 2
 
-fn=(1276) systrim.constprop.0
+fn=(1276)
 2743 216
 +2 72
 +1 144
@@ -39366,535 +40308,9 @@ calls=20 25
 +2 20
 +5 40
 
-fn=(656)
-1887 1665
-+1 4995
-+2 1665
-
-fn=(756)
-3319 119062
-+3 238124
-+15 238124
--4 357186
-+8 357186
-+6 346722
-+6 115574
--3 231148
-+3 115574
--3 115574
-+1 231148
-+2 346722
-3007 106626
-+8 106626
--12 106626
-+4 319878
-+1 106626
-+7 106626
-3354 106626
-+10 26844
--34 12435
-+40 24870
-fi=(154)
-151 37305
-fe=(155)
-3374 37305
-cfn=(724)
-calls=12435 4351 
-* 1532605
--9 1
-cfn=(758) tcache_free_init
-calls=1 -53 
-* 311
-
-fn=(757) free'2
-3319 1
-+3 2
-+15 2
--4 3
-+8 3
-+6 3
-+6 1
--3 2
-+3 1
--3 1
-+1 2
-+2 3
-3007 1
-+8 1
--12 1
-+4 3
-+1 1
-+7 1
-3354 1
-
-fn=(788)
-1592 10609
-+2 31827
--2 10609
-+2 21218
-+3 10609
-+3 21218
--2 10609
-+2 21218
-+3 10609
-+1 10609
-+1 34535
-+2 5402
-+1 8103
-+3 5402
-+14 2701
-+1 2701
-+3 21218
-
-fn=(804) __libc_calloc2
-3645 5832
-+7 1458
-+10 729
-+1 2187
-+21 2187
-cfn=(648)
-calls=729 3790 
-* 175594
-* 729
-+2 4374
-+3 6
-+37 726
--12 726
-+12 1452
-+3 3630
-+4 726
-fi=(316) ./malloc/../sysdeps/generic/calloc-clear-memory.h
-25 1452
-+2 1452
-+8 72
-+3 72
--1 72
--2 72
-+3 72
-+2 144
-+2 46
-fe=(155)
-3735 46
-fi=(316)
-44 46
-fe=(155)
-3735 322
--49 726
-fi=(154)
-151 1452
-fe=(155)
-3719 9
-+16 232
--49 2178
-+3 2178
-+46 654
-fi=(215) ./malloc/../string/bits/string_fortified.h
-59 1308
-fe=(155)
-3735 3270
-fi=(215)
-59 654
-cob=(3)
-cfi=(152)
-cfn=(792)
-calls=654 -59 
-* 3799142
-fe=(155)
-
-fn=(726)
-4407 167592
-+7 104745
--6 20949
-+9 62847
-+5 62847
-+4 41898
--1 41898
-+1 41898
-1895 62847
-4433 41898
-+2 1736
-+2 1736
-+1 6944
-+2 1736
--4 1736
-+4 1736
-cfn=(788)
-calls=1736 1592 
-* 35453
-+18 41898
-+6 40454
-+4 16336
-+4 40454
-+9 4640
--1 4640
-+2 9280
-+2 13920
-+7 31174
-+1 62348
-+1 15587
-+2 31174
-+3 93522
-+4 15587
--1 15587
-+2 15587
-+1 15587
-+2 46761
-+1 15587
--61 15587
--1 31174
-+1 93522
--1 15587
-cfn=(728) _int_free_maybe_trim
-calls=15587 +83 
-* 374088
-+57 4640
--1 4640
-+2 4640
-+1 4640
-+2 13920
-+1 4640
--61 4640
--1 9280
-+1 27840
--1 4640
-cfn=(728)
-calls=4640 +83 
-* 112530
-+1 722
--1 1444
-+1 4332
--1 722
-cfn=(728)
-calls=722 +83 
-* 25464
-+70 722
-+1 2166
-+1 1444
--52 3891
-+1 3891
--1 3891
-cfn=(788)
-calls=3891 1592 
-* 77949
-+1 3891
--49 89610
-
-fn=(758)
-3312 1
-2941 1
-3312 2
-2941 1
-3312 3
-2941 1
-3210 2
-+8 2
-cfn=(646) __libc_malloc2
-calls=1 +29 
-* 139
-* 3
-+2 2
-fi=(215)
-59 104
-fe=(155)
-3229 10
--1 1
-+87 1
--1 1
-+1 3
--1 1
-cfn=(757)
-calls=1 +5 
-* 33
-
-fn=(1654)
-2799 5
-+3 5
--3 5
-+3 10
-1426 5
-+7 5
-+7 5
-2804 5
-1426 5
-+7 5
-+7 5
-2800 5
-1440 5
-2812 20
-+1 5
--1 5
-+1 15
-+3 5
-+1 15
-+6 5
--1 10
-cfi=(231)
-cfn=(1656)
-calls=5 117 
-* 30
-
-fn=(728)
-4528 230439
-+3 41898
-+2 2160
-+3 3168
-+14 229647
--13 288
-+13 504
--13 72
-cfn=(1276)
-calls=72 2743 
-* 3906
-
-fn=(1568)
-2244 5
-+4 20
--4 15
-+4 5
--4 5
-+2 10
-+2 5
--4 5
-+2 5
-+2 5
--4 5
-+4 5
-cfi=(230)
-cfn=(822)
-calls=5 47 
-* 130
-* 5
-+3 10
-+2 10
-1448 5
-+1 5
-2261 5
-1449 10
-2261 15
-+1 25
-+3 15
-+1 25
-+4 5
-+1 35
-1912 10
-2256 20
-cfi=(354)
-cfn=(1570)
-calls=5 60 
-* 110
-1448 10
-
-fn=(714)
-3380 20076
-+7 20076
--7 90324
-+11 20072
-4837 10036
-+1 10036
--1 10036
-+1 10036
--1 20072
-+2 30108
-3425 9845
--22 9845
-+22 49225
-+4 19690
-1288 59070
-3436 19690
-fi=(154)
-151 29535
-fe=(155)
-3469 19690
-4840 10036
-3411 20072
-+2 2940
-+1 2940
-+36 191
-+51 90324
--30 39380
-cfn=(718) _int_realloc
-calls=9845 4559 
-* 3269571
-* 9845
-+1 49225
-fi=(154)
-151 29535
-fe=(155)
-3472 19690
--84 4
-cfn=(644)
-calls=2 3283 
-* 397
-
-fn=(718)
-4559 39380
-+11 118140
-+8 19690
-+2 9845
-+1 29535
-+1 39380
-+4 19690
-+14 1647
-+53 3294
--53 3294
-+57 1647
--57 1647
-+57 3294
--2 3294
-+2 196
-+1 98
-+16 98
-+1 392
--1 1549
-+1 38988
--79 17132
-+12 14654
-+12 48853
-cfn=(648)
-calls=6979 3790 
-* 699627
-* 6979
-+1 13958
-+3 6979
-+6 20937
--5 10
-+7 10
-+19 10
--26 10
-+7 10
-+19 20
--13 10
-+20 20
-+8 1549
--4 1549
-+3 1549
-+5 1549
--4 1549
--1 1549
-+5 1549
--4 1549
-+4 1549
--1 1549
-+1 4647
-cfn=(724)
-calls=1549 4351 
-* 177671
-* 1549
--60 662
--1 1324
-+5 2148
-cfn=(788)
-calls=358 1592 
-* 7525
-+44 1790
--48 716
-+28 6969
-fi=(215)
-29 6969
-fe=(155)
-4637 6969
-fi=(215)
-29 13938
-fe=(155)
-4638 13938
-fi=(215)
-29 6969
-cob=(3)
-cfi=(152)
-cfn=(720)
-calls=6969 -29 
-* 932790
-fe=(155)
-4642 41814
-cfn=(724)
-calls=6969 4351 
-* 822818
-+2 13938
--47 1239
-+1 1239
--2 2478
-+4 4916
-+2 1229
--2 1229
-+2 1229
--2 4916
-+1 2458
-+1 1229
-+2 2458
-
-fn=(802)
-3739 2301
-+3 9204
-1269 4602
-+19 2301
-3751 2301
-1288 6903
-3751 4602
-+2 5355
-+2 3570
-+25 1458
-cfn=(804)
-calls=729 3645 
-* 4016027
--23 10710
-3030 4716
-+4 6288
-+4 1572
-+1 4716
-fi=(316)
-25 1572
-fi=(215)
-+34 1572
-fi=(316)
--32 3144
-+11 26
--1 26
-+1 26
-+2 52
-+2 18
-+2 36
-fe=(155)
-3781 3144
-fi=(215)
-59 92120
-fi=(316)
--31 1546
-fe=(155)
-
-fn=(644)
-3283 116766
-1269 233532
-+19 116766
-3287 116766
-1288 348343
-3287 229622
-+2 336615
-+2 224410
-+2 684960
-3030 220854
-+4 441708
-+4 110427
-+1 110427
-3294 110427
--7 3910
-+19 6339
-cfn=(646)
-calls=6339 -59 
-* 1419516
--17 3910
-
-fn=(646)
-3247 38040
-+4 12680
-+28 31700
--26 19020
-cfn=(648)
-calls=6340 3790 
-* 1273839
-+1 31700
-fi=(154)
-151 12676
-fe=(155)
+fl=(472)
+fn=(2888)
+27 3
 
 fl=(151)
 fn=(498)
@@ -39929,10 +40345,6 @@ fn=(676)
 +3 9
 +8 7
 +2 5
-
-fl=(472)
-fn=(2884)
-27 3
 
 fl=(104)
 fn=(352)
@@ -40178,7 +40590,7 @@ calls=1 0
 cfi=(169) ./csu/../sysdeps/nptl/libc_start_call_main.h
 cfn=(598) (below main)
 calls=1 30 
-* 6485242470
+* 6485272377
 128 2
 +6 3
 +1 6
@@ -40216,6 +40628,25 @@ fi=(93)
 +3 5
 fe=(92)
 
+fl=(467)
+fn=(2786)
+357 1
+51 1
++1 2
+357 3
+55 2
++8 1
+-3 1
+-21 1
++1 4
++1 1
++27 1
++2 1
+359 2
+72 2
++3 3
++3 2
+
 fl=(161)
 fn=(546)
 545 1
@@ -40236,25 +40667,6 @@ fe=(191)
 +1 53
 -5 2
 +1 2
-
-fl=(467)
-fn=(2782)
-357 1
-51 1
-+1 2
-357 3
-55 2
-+8 1
--3 1
--21 1
-+1 4
-+1 1
-+27 1
-+2 1
-359 2
-72 2
-+3 3
-+3 2
 
 fl=(109)
 fn=(362)
@@ -40501,7 +40913,7 @@ fn=(780)
 +1 1
 
 fl=(469)
-fn=(2794)
+fn=(2798)
 45 8
 +3 8
 -3 32
@@ -40514,14 +40926,14 @@ fn=(2794)
 -4 12
 +12 8
 cfi=(470) ./posix/./posix/register-atfork.c
-cfn=(2796) __unregister_atfork
+cfn=(2800) __unregister_atfork
 calls=4 -38 
 * 72
 +1 16
 +1 32
 
 fl=(470)
-fn=(2796)
+fn=(2800)
 82 12
 +1 8
 -1 8
@@ -40546,7 +40958,7 @@ fl=(178)
 fn=(618)
 27 20
 +1 25
-fi=(176) ./signal/../sysdeps/unix/sysv/linux/internal-signals.h
+fi=(176)
 +25 5
 fe=(178)
 -25 10
@@ -40712,10 +41124,10 @@ cob=(7)
 cfi=(165)
 cfn=(606)
 calls=1 -59 
-* 6485240454
+* 6485270361
 +24 2
 cfi=(463)
-cfn=(2772)
+cfn=(2776)
 calls=1 +64 
 * 1959
 
@@ -40756,404 +41168,4 @@ fi=(105)
 +3 5
 fe=(110)
 
-fl=(118)
-fn=(386)
-29 1
-fi=(119)
-+13 2
-+1 4
-+3 5
-fe=(118)
-
-fl=(134)
-fn=(436)
-29 2
-fi=(103)
-+27 6
-+1 4
-+3 6
-+17 4
-+8 4
-+11 8
-fe=(134)
--67 2
-
-fl=(162)
-fn=(548)
-64 1
-+3 3
--1 2
-+3 1
--1 1
--1 3
-+2 2
--1 2
--1 6
-+3 1
-
-fl=(175)
-fn=(612)
-30 4
-+4 7
-fi=(176)
-+19 1
-fe=(175)
--18 2
-fi=(177) ./signal/../sysdeps/unix/sysv/linux/sigsetops.h
-+67 1
-fe=(175)
--61 1
-+4 1
-fi=(177)
-+57 1
-+2 1
--8 1
-fe=(175)
--51 1
--1 4
-+1 1
-cfi=(178)
-cfn=(618)
-calls=1 -18 
-* 79
-* 1
-+3 1
--3 1
-+4 5
-
-fl=(188)
-fn=(640)
-85 7
--20 1
-+20 2
--20 1
-cob=(3)
-cfi=(152)
-cfn=(642)
-calls=1 -65 
-* 375
-+2 3
-+3 1
-+2 2
--2 1
-+2 5
-cfi=(192)
-cfn=(660)
-calls=1 589 
-* 56
-+1 1
-+1 1
--1 1
-+1 1
-cfi=(193)
-cfn=(664)
-calls=1 +33 
-* 114
-+1 5
-cfi=(193)
-cfn=(672)
-calls=1 247 
-* 243
-* 2
--38 2
-+50 7
-
-fl=(88)
-fn=(312)
-31 2
-fi=(89)
-+14 4
-+1 8
-+3 10
-fe=(88)
-
-fl=(204)
-fn=(722)
-255 26550
-+1 26550
-+6 26550
-+1 26550
-+2 9800
-+1 9800
-+1 9800
-+3 2514
-+1 2514
-+1 2514
-+3 5028
-+30 16750
-+1 16750
-+2 10111
-+1 10111
-+2 9816
-+4 9816
-+1 8911
-+1 8911
-+1 8543
-+1 8543
-+1 4050
-+1 4050
-+2 4050
-+2 4050
--2 4493
-+2 4861
-+6 905
-+1 905
-+1 905
-+1 905
-+1 905
-+7 6639
-+1 6639
-+1 6639
-+1 6639
-+2 6639
-+17 295
-+1 295
-+1 295
-+1 295
-+1 295
-+7 346
-+1 346
-+1 346
-+1 346
-+1 346
-+1 346
-+1 692
-+5 7286
-+1 7286
-+5 7008
-+1 7008
-+2 3229
-+1 3229
-+1 3229
-+2 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 2883
-+1 5766
-+4 3779
-+1 3779
-+4 3779
-+2 3779
-+4 3779
-+1 3779
-+11 3779
-+3 3779
-+2 3779
-+2 3779
-+4 3779
-+1 3779
-+9 3380
-+1 3380
-+2 3380
-+2 3380
-+1 3380
-+1 3380
-+3 3380
-+2 3380
-+2 3380
-+2 6760
-+6 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
-+1 3380
--11 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+1 24378
-+2 3380
-+1 3380
-+1 3380
-+1 3380
-+2 3380
-+4 6760
-+13 399
-+1 399
-+2 399
-+1 399
-+1 399
-+2 399
-+2 399
-+2 798
-+6 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
-+1 399
--11 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+1 7019
-+2 399
-+1 399
-+1 399
-+1 399
-+2 399
-+1 798
-+9 34
-+7 34
-+1 34
-+6 5
-+3 5
-+2 5
-+3 5
-+1 5
-+2 5
-+2 90189
-+2 5
-+2 5
-+2 10
-+5 278
-+1 278
-+4 278
-+2 278
-+3 278
-+4 278
-+1 278
-+4 34
-+4 34
-+24 29
-+2 29
-+2 29
-+2 29
-+3 29
-+1 29
-+2 689429
-+3 29
-+2 29
-+2 58
-+17 244
-+1 244
-+1 244
-+5 244
-+1 244
-+1 244
-+7 244
-+6 244
-+2 244
-+8 244
-+1 244
-+2 244
-+2 244
-+2 244
-+2 244
-+8 244
-+1 244
-+1 244
-+1 244
-+5 244
-+1 244
-+1 244
-+3 244
-+2 488
-+5 244
-+2 488
-+1 488
-+1 488
-+1 488
-+2 976
-+1 976
-+1 244
-+2 976
-+1 976
-+1 244
-+1 244
-+1 244
--15 77592
-+2 155184
-+1 155184
-+1 155184
-+1 155184
-+2 310368
-+1 310368
-+1 77592
-+2 310368
-+1 310368
-+1 77592
-+1 77592
-+1 77592
--13 4825832
-+1 4825832
-+1 4825832
-+1 4825832
-+2 9651664
-+1 9651664
-+1 2412916
-+2 9651664
-+1 9651664
-+1 2412916
-+1 2412916
-+1 2412916
-+1 77836
-+1 77836
-+1 77836
-+1 77836
-+1 244
-+3 244
-+1 244
-+5 30744
-+1 30744
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+1 15372
-+4 244
-+1 244
-+1 244
-+1 244
-+2 244
-+1 244
-+1 244
-+1 244
-+1 488
-
-totals: 6485494668
+totals: 6485524575
