@@ -34,6 +34,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Validate workflow YAML
+        run: |
+          # A step name containing ': ' silently makes the whole workflow invalid
+          # and the run fails before it starts ("workflow file issue"). Parse it.
+          python3 -m venv /tmp/yv && /tmp/yv/bin/pip install -q pyyaml
+          /tmp/yv/bin/python - <<'PY'
+          import glob, sys, yaml
+          bad = []
+          for f in glob.glob('.github/workflows/*.yml'):
+              try:
+                  yaml.safe_load(open(f))
+                  print('ok  ', f)
+              except Exception as e:
+                  bad.append((f, e))
+                  print('FAIL', f, e)
+          sys.exit(1 if bad else 0)
+          PY
+
       - name: Install Rust + wasm32 target
         uses: dtolnay/rust-toolchain@stable
         with:

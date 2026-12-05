@@ -46,7 +46,7 @@ jobs:
       - name: Install valgrind
         run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
 
-      - name: Build benchmark (profiling profile: symbols are required)
+      - name: Build benchmark with symbols (profiling profile)
         run: |
           # `release` strips symbols, which makes callgrind output a list of raw
           # addresses. The profiling profile keeps line tables.
