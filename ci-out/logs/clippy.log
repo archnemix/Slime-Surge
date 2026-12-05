@@ -1,0 +1,543 @@
+[1m[92m    Updating[0m crates.io index
+[1m[92m     Locking[0m 219 packages to highest compatible versions
+[1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
+[1m[92m Downloading[0m crates ...
+[1m[92m  Downloaded[0m adler2 v2.0.1
+[1m[92m  Downloaded[0m arrayref v0.3.9
+[1m[92m  Downloaded[0m arrayvec v0.7.9
+[1m[92m  Downloaded[0m allocator-api2 v0.2.22
+[1m[92m  Downloaded[0m strict-num v0.1.1
+[1m[92m  Downloaded[0m bitflags v2.13.2
+[1m[92m  Downloaded[0m cfg-if v1.0.5
+[1m[92m  Downloaded[0m core_maths v0.1.1
+[1m[92m  Downloaded[0m equivalent v1.0.3
+[1m[92m  Downloaded[0m zune-core v0.4.12
+[1m[92m  Downloaded[0m fdeflate v0.3.7
+[1m[92m  Downloaded[0m simd-adler32 v0.3.10
+[1m[92m  Downloaded[0m foldhash v0.1.5
+[1m[92m  Downloaded[0m crc32fast v1.5.6
+[1m[92m  Downloaded[0m tiny-skia-path v0.12.0
+[1m[92m  Downloaded[0m bytemuck v1.25.2
+[1m[92m  Downloaded[0m miniz_oxide v0.8.9
+[1m[92m  Downloaded[0m log v0.4.35
+[1m[92m  Downloaded[0m miniz_oxide v0.9.1
+[1m[92m  Downloaded[0m zune-jpeg v0.4.21
+[1m[92m  Downloaded[0m flate2 v1.1.11
+[1m[92m  Downloaded[0m libm v0.2.16
+[1m[92m  Downloaded[0m png v0.18.1
+[1m[92m  Downloaded[0m fontdue v0.9.5
+[1m[92m  Downloaded[0m hashbrown v0.15.5
+[1m[92m  Downloaded[0m ttf-parser v0.25.1
+[1m[92m  Downloaded[0m zlib-rs v0.6.9
+[1m[92m  Downloaded[0m tiny-skia v0.12.0
+[1m[92m    Checking[0m simd-adler32 v0.3.10
+[1m[92m   Compiling[0m crc32fast v1.5.6
+[1m[92m    Checking[0m adler2 v2.0.1
+[1m[92m   Compiling[0m libm v0.2.16
+[1m[92m    Checking[0m cfg-if v1.0.5
+[1m[92m    Checking[0m miniz_oxide v0.9.1
+[1m[92m    Checking[0m miniz_oxide v0.8.9
+[1m[92m    Checking[0m fdeflate v0.3.7
+[1m[92m    Checking[0m bitflags v2.13.2
+[1m[92m    Checking[0m bytemuck v1.25.2
+[1m[92m    Checking[0m foldhash v0.1.5
+[1m[92m    Checking[0m strict-num v0.1.1
+[1m[92m    Checking[0m arrayref v0.3.9
+[1m[92m    Checking[0m allocator-api2 v0.2.22
+[1m[92m    Checking[0m equivalent v1.0.3
+[1m[92m    Checking[0m tiny-skia-path v0.12.0
+[1m[92m    Checking[0m hashbrown v0.15.5
+[1m[92m    Checking[0m log v0.4.35
+[1m[92m    Checking[0m arrayvec v0.7.9
+[1m[92m    Checking[0m zune-core v0.4.12
+[1m[92m    Checking[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
+[1m[92m    Checking[0m zune-jpeg v0.4.21
+[1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:248:35
+    [1m[94m|[0m
+[1m[94m248[0m [1m[94m|[0m                     if sum > 0 && best_rival.map_or(true, |b| sum > b.1) {
+    [1m[94m|[0m                                   [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::unnecessary_map_or)]` on by default
+[1m[96mhelp[0m: use `is_none_or` instead
+    [1m[94m|[0m
+[1m[94m248[0m [91m- [0m                    if sum > 0 && best_rival.[91mmap_or[0m([91mtrue, [0m|b| sum > b.1) {
+[1m[94m248[0m [92m+ [0m                    if sum > 0 && best_rival.[92mis_none_or[0m(|b| sum > b.1) {
+    [1m[94m|[0m
+
+[1m[92m    Checking[0m flate2 v1.1.11
+[1m[33mwarning[0m[1m: manual implementation of `Option::map`[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:690:21
+    [1m[94m|[0m
+[1m[94m690[0m [1m[94m|[0m [1m[33m/[0m                     if let Some(st) = siege_shared_target.filter(|&id| self.can_reach(src_id, id)) {
+[1m[94m691[0m [1m[94m|[0m [1m[33m|[0m                         Some(st)
+[1m[94m692[0m [1m[94m|[0m [1m[33m|[0m                     } else {
+[1m[94m693[0m [1m[94m|[0m [1m[33m|[0m                         None
+[1m[94m694[0m [1m[94m|[0m [1m[33m|[0m                     }
+    [1m[94m|[0m [1m[33m|_____________________^[0m [1m[33mhelp: try: `siege_shared_target.filter(|&id| self.can_reach(src_id, id)).map(|st| st)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_map
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::manual_map)]` on by default
+
+[1m[33mwarning[0m[1m: this if-let expression is unnecessary[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:690:21
+    [1m[94m|[0m
+[1m[94m690[0m [1m[94m|[0m [1m[33m/[0m                     if let Some(st) = siege_shared_target.filter(|&id| self.can_reach(src_id, id)) {
+[1m[94m691[0m [1m[94m|[0m [1m[33m|[0m                         Some(st)
+[1m[94m692[0m [1m[94m|[0m [1m[33m|[0m                     } else {
+[1m[94m693[0m [1m[94m|[0m [1m[33m|[0m                         None
+[1m[94m694[0m [1m[94m|[0m [1m[33m|[0m                     }
+    [1m[94m|[0m [1m[33m|_____________________^[0m [1m[33mhelp: replace it with: `siege_shared_target.filter(|&id| self.can_reach(src_id, id))`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_match
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::needless_match)]` on by default
+
+[1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
+   [1m[94m--> [0mcrates/slime-core/src/ai.rs:725:28
+    [1m[94m|[0m
+[1m[94m725[0m [1m[94m|[0m                         if best.map_or(true, |b| score < b.1) {
+    [1m[94m|[0m                            [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
+[1m[96mhelp[0m: use `is_none_or` instead
+    [1m[94m|[0m
+[1m[94m725[0m [91m- [0m                        if best.[91mmap_or[0m([91mtrue, [0m|b| score < b.1) {
+[1m[94m725[0m [92m+ [0m                        if best.[92mis_none_or[0m(|b| score < b.1) {
+    [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+  [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:13:20
+   [1m[94m|[0m
+[1m[94m13[0m [1m[94m|[0m                   && wy >= 14.0
+   [1m[94m|[0m [1m[33m ____________________^[0m
+[1m[94m14[0m [1m[94m|[0m [1m[33m|[0m                 && wy <= LOGICAL_H - 14.0
+   [1m[94m|[0m [1m[33m|_________________________________________^[0m [1m[33mhelp: use: `(14.0..=LOGICAL_H - 14.0).contains(&wy)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+   [1m[94m= [0m[1mnote[0m: `#[warn(clippy::manual_range_contains)]` on by default
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+  [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:11:16
+   [1m[94m|[0m
+[1m[94m11[0m [1m[94m|[0m               if wx >= 14.0
+   [1m[94m|[0m [1m[33m ________________^[0m
+[1m[94m12[0m [1m[94m|[0m [1m[33m|[0m                 && wx <= LOGICAL_W - 14.0
+   [1m[94m|[0m [1m[33m|_________________________________________^[0m [1m[33mhelp: use: `(14.0..=LOGICAL_W - 14.0).contains(&wx)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+  [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:50:28
+   [1m[94m|[0m
+[1m[94m50[0m [1m[94m|[0m                           && cy >= 20.0
+   [1m[94m|[0m [1m[33m ____________________________^[0m
+[1m[94m51[0m [1m[94m|[0m [1m[33m|[0m                         && cy <= LOGICAL_H - 20.0
+   [1m[94m|[0m [1m[33m|_________________________________________________^[0m [1m[33mhelp: use: `(20.0..=LOGICAL_H - 20.0).contains(&cy)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+  [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:48:24
+   [1m[94m|[0m
+[1m[94m48[0m [1m[94m|[0m                       if cx >= 20.0
+   [1m[94m|[0m [1m[33m ________________________^[0m
+[1m[94m49[0m [1m[94m|[0m [1m[33m|[0m                         && cx <= LOGICAL_W - 20.0
+   [1m[94m|[0m [1m[33m|_________________________________________________^[0m [1m[33mhelp: use: `(20.0..=LOGICAL_W - 20.0).contains(&cx)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+  [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:79:36
+   [1m[94m|[0m
+[1m[94m79[0m [1m[94m|[0m   [1m[94m...[0m                   && my >= 20.0
+   [1m[94m|[0m [1m[33m __________________________^[0m
+[1m[94m80[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                   && my <= LOGICAL_H - 20.0
+   [1m[94m|[0m [1m[33m|_______________________________________________^[0m [1m[33mhelp: use: `(20.0..=LOGICAL_H - 20.0).contains(&my)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+  [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:77:32
+   [1m[94m|[0m
+[1m[94m77[0m [1m[94m|[0m   [1m[94m...[0m                   if mx >= 20.0
+   [1m[94m|[0m [1m[33m __________________________^[0m
+[1m[94m78[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                       && mx <= LOGICAL_W - 20.0
+   [1m[94m|[0m [1m[33m|___________________________________________________^[0m [1m[33mhelp: use: `(20.0..=LOGICAL_W - 20.0).contains(&mx)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+   [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:221:1
+    [1m[94m|[0m
+[1m[94m221[0m [1m[94m|[0m [1m[33m/[0m pub fn segment_intersects_segment(
+[1m[94m222[0m [1m[94m|[0m [1m[33m|[0m     ax: f32,
+[1m[94m223[0m [1m[94m|[0m [1m[33m|[0m     ay: f32,
+[1m[94m224[0m [1m[94m|[0m [1m[33m|[0m     bx: f32,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m229[0m [1m[94m|[0m [1m[33m|[0m     dy: f32,
+[1m[94m230[0m [1m[94m|[0m [1m[33m|[0m ) -> bool {
+    [1m[94m|[0m [1m[33m|_________^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::too_many_arguments)]` on by default
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+   [1m[94m--> [0mcrates/slime-core/src/pathfinding.rs:238:1
+    [1m[94m|[0m
+[1m[94m238[0m [1m[94m|[0m [1m[33m/[0m pub fn segment_to_segment_distance(
+[1m[94m239[0m [1m[94m|[0m [1m[33m|[0m     ax: f32,
+[1m[94m240[0m [1m[94m|[0m [1m[33m|[0m     ay: f32,
+[1m[94m241[0m [1m[94m|[0m [1m[33m|[0m     bx: f32,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m246[0m [1m[94m|[0m [1m[33m|[0m     dy: f32,
+[1m[94m247[0m [1m[94m|[0m [1m[33m|[0m ) -> f32 {
+    [1m[94m|[0m [1m[33m|________^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[92m    Checking[0m png v0.18.1
+[1m[92m    Checking[0m core_maths v0.1.1
+[1m[92m    Checking[0m ttf-parser v0.25.1
+[1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:1024:57
+     [1m[94m|[0m
+[1m[94m1024[0m [1m[94m|[0m                     if d2 <= FORT_RANGE * FORT_RANGE && best.map_or(true, |b| d2 < b.3) {
+     [1m[94m|[0m                                                         [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
+[1m[96mhelp[0m: use `is_none_or` instead
+     [1m[94m|[0m
+[1m[94m1024[0m [91m- [0m                    if d2 <= FORT_RANGE * FORT_RANGE && best.[91mmap_or[0m([91mtrue, [0m|b| d2 < b.3) {
+[1m[94m1024[0m [92m+ [0m                    if d2 <= FORT_RANGE * FORT_RANGE && best.[92mis_none_or[0m(|b| d2 < b.3) {
+     [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: this `if` has identical blocks[0m
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2012:54
+     [1m[94m|[0m
+[1m[94m2012[0m [1m[94m|[0m   [1m[94m...[0m                   } else if tut.level == 4 {
+     [1m[94m|[0m [1m[33m ________________________________________________^[0m
+[1m[94m2013[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                       tut.step = 1;
+[1m[94m2014[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                   } else if tut.level == 9 && tut.step == 0 {
+     [1m[94m|[0m [1m[33m|_______________________^[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: same as this
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2014:71
+     [1m[94m|[0m
+[1m[94m2014[0m [1m[94m|[0m   [1m[94m...[0m                   } else if tut.level == 9 && tut.step == 0 {
+     [1m[94m|[0m [1m[92m _________________________________________________________________^[0m
+[1m[94m2015[0m [1m[94m|[0m [1m[92m|[0m [1m[94m...[0m                       tut.step = 1;
+[1m[94m2016[0m [1m[94m|[0m [1m[92m|[0m [1m[94m...[0m                   }
+     [1m[94m|[0m [1m[92m|_______________________^[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
+     [1m[94m= [0m[1mnote[0m: `#[warn(clippy::if_same_then_else)]` on by default
+
+[1m[33mwarning[0m[1m: this `if` has identical blocks[0m
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2309:76
+     [1m[94m|[0m
+[1m[94m2309[0m [1m[94m|[0m                       if (tut.level == 1 || tut.level == 2) && tut.step == 0 {
+     [1m[94m|[0m [1m[33m ____________________________________________________________________________^[0m
+[1m[94m2310[0m [1m[94m|[0m [1m[33m|[0m                         tut.step = 1;
+[1m[94m2311[0m [1m[94m|[0m [1m[33m|[0m                     } else if tut.level == 3 && tut.step == 0 {
+     [1m[94m|[0m [1m[33m|_____________________^[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: same as this
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2311:63
+     [1m[94m|[0m
+[1m[94m2311[0m [1m[94m|[0m                       } else if tut.level == 3 && tut.step == 0 {
+     [1m[94m|[0m [1m[92m _______________________________________________________________^[0m
+[1m[94m2312[0m [1m[94m|[0m [1m[92m|[0m                         tut.step = 1;
+[1m[94m2313[0m [1m[94m|[0m [1m[92m|[0m                     }
+     [1m[94m|[0m [1m[92m|_____________________^[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
+
+[1m[92m    Checking[0m tiny-skia v0.12.0
+[1m[33mwarning[0m[1m: manual implementation of `.is_multiple_of()`[0m
+   [1m[94m--> [0mcrates/slime-core/src/types.rs:288:12
+    [1m[94m|[0m
+[1m[94m288[0m [1m[94m|[0m         if v % 2 == 0 {
+    [1m[94m|[0m            [1m[33m^^^^^^^^^^[0m [1m[33mhelp: replace with: `v.is_multiple_of(2)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+[1m[33mwarning[0m[1m: manual implementation of `.is_multiple_of()`[0m
+  [1m[94m--> [0mcrates/slime-core/src/tests.rs:89:20
+   [1m[94m|[0m
+[1m[94m89[0m [1m[94m|[0m                 if tick_idx % 8 == 0 && s.outcome == MatchOutcome::Playing {
+   [1m[94m|[0m                    [1m[33m^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: replace with: `tick_idx.is_multiple_of(8)`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+
+[1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
+   [1m[94m--> [0mcrates/slime-core/src/tests.rs:268:44
+    [1m[94m|[0m
+[1m[94m268[0m [1m[94m|[0m [1m[94m...[0m                   if best.map_or(true, |b| sc > b.2) {
+    [1m[94m|[0m                          [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
+[1m[96mhelp[0m: use `is_none_or` instead
+    [1m[94m|[0m
+[1m[94m268[0m [91m- [0m                                        if best.[91mmap_or[0m([91mtrue, [0m|b| sc > b.2) {
+[1m[94m268[0m [92m+ [0m                                        if best.[92mis_none_or[0m(|b| sc > b.2) {
+    [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+   [1m[94m--> [0mcrates/slime-core/src/tests.rs:374:17
+    [1m[94m|[0m
+[1m[94m374[0m [1m[94m|[0m         assert!(r >= 11.5 && r <= 18.0, "expected proportional packet radius, got {}", r);
+    [1m[94m|[0m                 [1m[33m^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: use: `(11.5..=18.0).contains(&r)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: manual `RangeInclusive::contains` implementation[0m
+   [1m[94m--> [0mcrates/slime-core/src/tests.rs:378:17
+    [1m[94m|[0m
+[1m[94m378[0m [1m[94m|[0m         assert!(stars >= 1 && stars <= 3);
+    [1m[94m|[0m                 [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: use: `(1..=3).contains(&stars)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+
+[1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
+   [1m[94m--> [0mcrates/slime-core/src/tests.rs:430:16
+    [1m[94m|[0m
+[1m[94m430[0m [1m[94m|[0m             if s.bonus_orb.as_ref().map_or(false, |o| o.landed) {
+    [1m[94m|[0m                [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
+[1m[96mhelp[0m: use `is_some_and` instead
+    [1m[94m|[0m
+[1m[94m430[0m [91m- [0m            if s.bonus_orb.as_ref().[91mmap_or[0m([91mfalse, [0m|o| o.landed) {
+[1m[94m430[0m [92m+ [0m            if s.bonus_orb.as_ref().[92mis_some_and[0m(|o| o.landed) {
+    [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
+   [1m[94m--> [0mcrates/slime-core/src/tests.rs:434:17
+    [1m[94m|[0m
+[1m[94m434[0m [1m[94m|[0m         assert!(s.bonus_orb.as_ref().map_or(false, |o| o.landed));
+    [1m[94m|[0m                 [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
+[1m[96mhelp[0m: use `is_some_and` instead
+    [1m[94m|[0m
+[1m[94m434[0m [91m- [0m        assert!(s.bonus_orb.as_ref().[91mmap_or[0m([91mfalse, [0m|o| o.landed));
+[1m[94m434[0m [92m+ [0m        assert!(s.bonus_orb.as_ref().[92mis_some_and[0m(|o| o.landed));
+    [1m[94m|[0m
+
+[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (1 duplicate) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 12 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (15 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 6 suggestions)
+[1m[92m    Checking[0m fontdue v0.9.5
+[1m[92m    Checking[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[33mwarning[0m[1m: unused attribute[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1009:1
+     [1m[94m|[0m
+[1m[94m1009[0m [1m[94m|[0m #[inline(always)]
+     [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: remove this attribute[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: attribute also specified here
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1002:1
+     [1m[94m|[0m
+[1m[94m1002[0m [1m[94m|[0m #[inline]
+     [1m[94m|[0m [1m[92m^^^^^^^^^[0m
+     [1m[94m= [0m[1mwarning[0m: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+     [1m[94m= [0m[1mnote[0m: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: function `over_round` is never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1025:15
+     [1m[94m|[0m
+[1m[94m1025[0m [1m[94m|[0m pub(crate) fn over_round(c_dst: u8, c_src: u8, a: u32) -> u8 {
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: this function has too many arguments (9/7)[0m
+  [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:14:1
+   [1m[94m|[0m
+[1m[94m14[0m [1m[94m|[0m fn blend_slice_px(dst: &mut [u8], w: usize, h: usize, x: i32, y: i32, r: u8, g: u8, b: u8, a: u8) {
+   [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+   [1m[94m= [0m[1mnote[0m: `#[warn(clippy::too_many_arguments)]` on by default
+
+[1m[33mwarning[0m[1m: this function has too many arguments (9/7)[0m
+  [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:26:1
+   [1m[94m|[0m
+[1m[94m26[0m [1m[94m|[0m [1m[33m/[0m fn slice_fill_ellipse(
+[1m[94m27[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m28[0m [1m[94m|[0m [1m[33m|[0m     w: usize,
+[1m[94m29[0m [1m[94m|[0m [1m[33m|[0m     h: usize,
+[1m[94m...[0m  [1m[33m|[0m
+[1m[94m35[0m [1m[94m|[0m [1m[33m|[0m     max_a: u8,
+[1m[94m36[0m [1m[94m|[0m [1m[33m|[0m ) {
+   [1m[94m|[0m [1m[33m|_^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m[1m: manual implementation of `.is_multiple_of()`[0m
+   [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:222:28
+    [1m[94m|[0m
+[1m[94m222[0m [1m[94m|[0m             let top_peek = (level_num % 2) == 0;
+    [1m[94m|[0m                            [1m[33m^^^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: replace with: `level_num.is_multiple_of(2)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+[1m[33mwarning[0m[1m: manual implementation of `.is_multiple_of()`[0m
+   [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:238:16
+    [1m[94m|[0m
+[1m[94m238[0m [1m[94m|[0m             if level_num % 6 == 0 {
+    [1m[94m|[0m                [1m[33m^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: replace with: `level_num.is_multiple_of(6)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+
+[1m[33mwarning[0m[1m: this OR pattern can be rewritten using a range[0m
+   [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:363:36
+    [1m[94m|[0m
+[1m[94m363[0m [1m[94m|[0m             if matches!(archetype, 2 | 3 | 4) {
+    [1m[94m|[0m                                    [1m[33m^^^^^^^^^[0m [1m[33mhelp: try: `2..=4`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_patterns
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::manual_range_patterns)]` on by default
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+   [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:531:1
+    [1m[94m|[0m
+[1m[94m531[0m [1m[94m|[0m [1m[33m/[0m pub(crate) fn draw_jelly_dot_line_aa(
+[1m[94m532[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m533[0m [1m[94m|[0m [1m[33m|[0m     x1: f32,
+[1m[94m534[0m [1m[94m|[0m [1m[33m|[0m     y1: f32,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m539[0m [1m[94m|[0m [1m[33m|[0m     phase: f32,
+[1m[94m540[0m [1m[94m|[0m [1m[33m|[0m ) {
+    [1m[94m|[0m [1m[33m|_^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1079:1
+     [1m[94m|[0m
+[1m[94m1079[0m [1m[94m|[0m [1m[33m/[0m pub(crate) fn stroke_circle_dashed_aa(
+[1m[94m1080[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m1081[0m [1m[94m|[0m [1m[33m|[0m     cx: f32,
+[1m[94m1082[0m [1m[94m|[0m [1m[33m|[0m     cy: f32,
+[1m[94m...[0m    [1m[33m|[0m
+[1m[94m1087[0m [1m[94m|[0m [1m[33m|[0m     phase: f32,
+[1m[94m1088[0m [1m[94m|[0m [1m[33m|[0m ) {
+     [1m[94m|[0m [1m[33m|_^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+   [1m[94m--> [0mcrates/slime-render/src/creatures.rs:118:1
+    [1m[94m|[0m
+[1m[94m118[0m [1m[94m|[0m [1m[33m/[0m pub(crate) fn draw_creature_eyes(
+[1m[94m119[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m120[0m [1m[94m|[0m [1m[33m|[0m     g: &Generator,
+[1m[94m121[0m [1m[94m|[0m [1m[33m|[0m     draw_y: f32,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m126[0m [1m[94m|[0m [1m[33m|[0m     gaze_target: Option<(f32, f32)>,
+[1m[94m127[0m [1m[94m|[0m [1m[33m|[0m ) {
+    [1m[94m|[0m [1m[33m|_^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m[1m: unnecessary closure used to substitute value for `Option::None`[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:335:26
+    [1m[94m|[0m
+[1m[94m335[0m [1m[94m|[0m           let inspect_id = sim.hovered_id.or_else(|| {
+    [1m[94m|[0m [1m[33m __________________________^[0m
+[1m[94m336[0m [1m[94m|[0m [1m[33m|[0m             if sim.selected_ids.len() == 1 {
+[1m[94m337[0m [1m[94m|[0m [1m[33m|[0m                 sim.selected_id
+[1m[94m338[0m [1m[94m|[0m [1m[33m|[0m             } else {
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m341[0m [1m[94m|[0m [1m[33m|[0m         });
+    [1m[94m|[0m [1m[33m|__________^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_lazy_evaluations
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::unnecessary_lazy_evaluations)]` on by default
+[1m[96mhelp[0m: use `or` instead
+    [1m[94m|[0m
+[1m[94m335[0m [92m~ [0m        let inspect_id = sim.hovered_id.[92mor({[0m
+[1m[94m336[0m [92m+             if sim.selected_ids.len() == 1 {[0m
+[1m[94m337[0m [92m+                 sim.selected_id[0m
+[1m[94m338[0m [92m+             } else {[0m
+[1m[94m339[0m [92m+                 None[0m
+[1m[94m340[0m [92m+             }[0m
+[1m[94m341[0m [92m~         })[0m;
+    [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:777:5
+    [1m[94m|[0m
+[1m[94m777[0m [1m[94m|[0m [1m[33m/[0m     pub(crate) fn draw_text_centered(
+[1m[94m778[0m [1m[94m|[0m [1m[33m|[0m         &self,
+[1m[94m779[0m [1m[94m|[0m [1m[33m|[0m         dst: &mut [u8],
+[1m[94m780[0m [1m[94m|[0m [1m[33m|[0m         text: &str,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m785[0m [1m[94m|[0m [1m[33m|[0m         shadow: bool,
+[1m[94m786[0m [1m[94m|[0m [1m[33m|[0m     ) {
+    [1m[94m|[0m [1m[33m|_____^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m[1m: this function has too many arguments (9/7)[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:853:1
+    [1m[94m|[0m
+[1m[94m853[0m [1m[94m|[0m [1m[33m/[0m fn thumb_fill_ellipse(
+[1m[94m854[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m855[0m [1m[94m|[0m [1m[33m|[0m     wu: usize,
+[1m[94m856[0m [1m[94m|[0m [1m[33m|[0m     hu: usize,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m862[0m [1m[94m|[0m [1m[33m|[0m     max_a: u8,
+[1m[94m863[0m [1m[94m|[0m [1m[33m|[0m ) {
+    [1m[94m|[0m [1m[33m|_^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:881:1
+    [1m[94m|[0m
+[1m[94m881[0m [1m[94m|[0m [1m[33m/[0m fn thumb_spiral_column(
+[1m[94m882[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m883[0m [1m[94m|[0m [1m[33m|[0m     wu: usize,
+[1m[94m884[0m [1m[94m|[0m [1m[33m|[0m     hu: usize,
+[1m[94m...[0m   [1m[33m|[0m
+[1m[94m889[0m [1m[94m|[0m [1m[33m|[0m     theme: VatTheme,
+[1m[94m890[0m [1m[94m|[0m [1m[33m|[0m ) {
+    [1m[94m|[0m [1m[33m|_^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+[1m[33mwarning[0m: `slime-render` (lib test) generated 14 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 2 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib) generated 14 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 3 suggestions)
+[1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
+[1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
+[1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
+   [1m[94m--> [0mcrates/slime-app/src/main.rs:132:23
+    [1m[94m|[0m
+[1m[94m132[0m [1m[94m|[0m         for px in dst.chunks_exact_mut(4) {
+    [1m[94m|[0m                       [1m[33m^^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: consider using `as_chunks_mut` instead: `as_chunks_mut::<4>().0`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+[1m[33mwarning[0m[1m: casting to the same type is unnecessary (`usize` -> `usize`)[0m
+   [1m[94m--> [0mcrates/slime-app/src/main.rs:144:23
+    [1m[94m|[0m
+[1m[94m144[0m [1m[94m|[0m             let col = (idx % 4) as usize;
+    [1m[94m|[0m                       [1m[33m^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: try: `(idx % 4)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+    [1m[94m= [0m[1mnote[0m: `#[warn(clippy::unnecessary_cast)]` on by default
+
+[1m[33mwarning[0m[1m: casting to the same type is unnecessary (`usize` -> `usize`)[0m
+   [1m[94m--> [0mcrates/slime-app/src/main.rs:145:23
+    [1m[94m|[0m
+[1m[94m145[0m [1m[94m|[0m             let row = (idx / 4) as usize;
+    [1m[94m|[0m                       [1m[33m^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: try: `(idx / 4)`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 2 suggestions)
+[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (2 duplicates) (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 1 suggestion)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 8.74s
