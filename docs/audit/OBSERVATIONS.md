@@ -34,3 +34,51 @@ the whole `web/` shell, `.github/workflows/ci.yml`, `.ci/trigger`, the CI log an
 `ROADMAP.md` (15 steps, phases A–E), `OBSERVATIONS.md`.
 
 ---
+
+## 2026-12-05 · Entry 1 — Deep-dive expansion + product decision (desktop-first)
+
+**Trigger:** user asked for a much deeper, no-limit, step-by-step breakdown, and clarified that the
+**desktop app is the product** while the **website is only a streaming test harness** (so testing
+never requires downloading/recompiling/gitting).
+
+**What was produced (this commit)**
+* `DECISIONS.md` — ADR-0001: web = CI-built streaming harness of the *same* binary; desktop = product;
+  no gameplay in JS; `ci-out/` stops being a git mailbox.
+* `PROJECT_OVERVIEW.md` — three-layer model (L1 sim / L2 render / L3 shell), invariants I-1..I-3,
+  the "1:1 first, featured later, same build" rule.
+* `DESKTOP_ARCHITECTURE.md` — the finding that `slime-app` has **no window at all**, plus the
+  recommended stack (winit + softbuffer + kira + platform dirs), the native loop spec, CLI surface,
+  and a 12-task checklist.
+* `VISUAL_SPEC.md` — 21 visual items (V01–V21) with targets, 7 acceptance gates (G1–G7), and what
+  each reference screenshot must look like after the work.
+* `OPTIMIZATION.md` — 40+ items (P0–P4) with root causes, fixes, expected gains, risks, verification;
+  includes the measured basis: 3.79 ms/frame, 1.65 MB wasm (1.27 MB data), 9 text passes per outlined
+  number, full-frame `putImageData`, O(n²) merge.
+* `AI_AND_MODEL.md` — six-rung ladder from the existing 6 scripts → human tempo → difficulty/adaptive
+  → behaviour cloning (booster) → **tiny int8 local model (6–15 MB typical, ≤ 50 MB ceiling) that
+  runs on CPU and only makes decisions every 0.5–2 s** → rival memory. Includes how "feels human" is
+  *measured* (5 behavioural metrics + blind evaluation), determinism rules, and data consent.
+* `GAME_FEATURES.md` — 25-row parity table (all ✅), 12 correctness defects (G01–G12), 16 UX gaps,
+  30 enhancement candidates, content pipeline, save schema v3, balance levers.
+* `AUDIO_AND_UX.md` — 9 audio defects (A1–A9), target bus architecture, feedback hierarchy, onboarding
+  design, accessibility checklist, final clean-room naming table.
+* `TESTING.md` — L0–L9 test layers, golden scenarios, golden frames, replay format, perf budgets.
+* `RISKS.md` — 20 ranked risks with tripwires (legal, desktop-never-lands, native/wasm drift, etc.).
+* `BACKLOG.md` — the exhaustive idea register (A/B/C/D/E/F/G) including explicit "no" list.
+* `SOURCES.md` — what we consulted for the original (behaviour only), engineering references, and
+  which facts were measured locally.
+* `ROADMAP_V2.md` — **the plan of record**: phases 0–9 with ~90 concrete steps, dependency graph,
+  effort map, and per-phase exit criteria.
+
+**Key judgement calls**
+* Ordering chosen: legibility (Phase 1) and determinism/perf (Phase 2) before juice and before the
+  desktop shell; the shell is XL so it gets its own phase (4) rather than being mixed with gameplay.
+* The single cheapest *product* decision is the desktop shell (Phase 4); the single cheapest *quality*
+  decision is the count badge + capacity ring (Phase 1, B-2).
+* The AI model is deliberately **Phase 8**, not Phase 1, because (a) heuristics already get 80 % of
+  "feels human", (b) the model only becomes meaningful once behavioural metrics exist, (c) it is
+  optional content and must never block the base game.
+
+**→ roadmap edited:** `ROADMAP_V2.md` now supersedes the first `ROADMAP.md` sketch (kept for history).
+
+---
