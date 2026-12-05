@@ -1,6 +1,14 @@
-init_ms=4.424
-scene=A_tutorial bake_ms=20.709 frame_ms=0.6940 sim_ms=0.0002
-scene=B_mid bake_ms=17.494 frame_ms=1.0316 sim_ms=0.0005
-scene=C_boss bake_ms=25.500 frame_ms=2.3147 sim_ms=0.0004
-scene=D_matrix bake_ms=7.273 frame_ms=2.8245 sim_ms=0.0005
+init_ms=4.094
+counts A_tutorial start gens=2 packets=0 bolts=0 splashes=0 beams=0 bubbles=0 tags=0
+scene=A_tutorial bake_ms=19.063 frame_ms=0.6247 sim_ms=0.0002
+counts A_tutorial after_clean gens=2 packets=0 bolts=0 splashes=0 beams=0 bubbles=0 tags=0
+counts B_mid start gens=11 packets=0 bolts=0 splashes=0 beams=0 bubbles=0 tags=0
+scene=B_mid bake_ms=15.686 frame_ms=0.9162 sim_ms=0.0003
+counts B_mid after_clean gens=11 packets=0 bolts=0 splashes=0 beams=0 bubbles=2 tags=0
+counts C_boss start gens=17 packets=0 bolts=0 splashes=0 beams=0 bubbles=0 tags=0
+scene=C_boss bake_ms=23.020 frame_ms=2.1115 sim_ms=0.0004
+counts C_boss after_clean gens=17 packets=0 bolts=0 splashes=0 beams=0 bubbles=3 tags=0
+counts D_matrix start gens=17 packets=0 bolts=0 splashes=0 beams=0 bubbles=0 tags=0
+scene=D_matrix bake_ms=6.886 frame_ms=2.6184 sim_ms=0.0008
+counts D_matrix after_clean gens=17 packets=0 bolts=0 splashes=0 beams=0 bubbles=9 tags=0
 frame_checksum=532eb8c52838b77e
