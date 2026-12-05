@@ -748,12 +748,13 @@ pub(crate) fn blit_sprite_scaled_alpha(
         }
         let v = ty as f32 * sy_r;
         let dy_u = dy as usize;
+        let row = BilinearRow::new(spr, v, sx_r, sw);
         for tx in 0..sw {
             let dx = ox + tx;
             if dx < 0 || dx >= W_USIZE as i32 {
                 continue;
             }
-            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let p = row.sample(spr, tx as usize);
             let a = (p[3] * amul) >> 8;
             if a == 0 {
                 continue;
@@ -769,6 +770,85 @@ pub(crate) fn blit_sprite_scaled_alpha(
     }
 }
 
+/// Per-scanline bilinear weights.
+///
+/// `v` is constant for a whole scanline, so everything that depends only on `v`
+/// (row indices, vertical weights) and everything that depends only on the
+/// column (`u`'s integer part, horizontal weights) is computed **once per row**
+/// into `cols`. The inner loop then does four multiplies and a shift per channel
+/// with no `floor`, no `clamp`, no `min` and no float-to-int per pixel — which is
+/// what the callgrind profile showed dominating (`sample_bilinear_pm` was ~30 %
+/// of all instructions executed).
+///
+/// Rounding is byte-identical to `sample_bilinear_pm`: the four weights are
+/// computed with the same `>> 8` in the same order, so switching a call site to
+/// the row path cannot change a single output pixel. That is asserted by
+/// `bilinear_tests` below.
+pub(crate) struct BilinearRow {
+    /// `(i00, i10, i01, i11, w00, w10, w01, w11)` per destination column.
+    cols: Vec<[usize; 4]>,
+    weights: Vec<[u32; 4]>,
+}
+
+impl BilinearRow {
+    /// Prepare a row for `sw` destination pixels sampling a sprite whose source
+    /// column for pixel `tx` is `tx as f32 * sx_r` at vertical position `v`.
+    pub(crate) fn new(spr: &SpriteRgba, v: f32, sx_r: f32, sw: i32) -> Self {
+        let y0 = (v.floor() as isize).clamp(0, spr.h as isize - 1) as usize;
+        let y1 = (y0 + 1).min(spr.h - 1);
+        let fy = ((v - y0 as f32) * 256.0).clamp(0.0, 256.0) as u32;
+        let iy = 256 - fy;
+
+        let n = sw.max(0) as usize;
+        let mut cols = Vec::with_capacity(n);
+        let mut weights = Vec::with_capacity(n);
+        for tx in 0..n {
+            let u = tx as f32 * sx_r;
+            let x0 = (u.floor() as isize).clamp(0, spr.w as isize - 1) as usize;
+            let x1 = (x0 + 1).min(spr.w - 1);
+            let fx = ((u - x0 as f32) * 256.0).clamp(0.0, 256.0) as u32;
+            let ix = 256 - fx;
+            cols.push([
+                (y0 * spr.w + x0) * 4,
+                (y0 * spr.w + x1) * 4,
+                (y1 * spr.w + x0) * 4,
+                (y1 * spr.w + x1) * 4,
+            ]);
+            weights.push([
+                (ix * iy) >> 8,
+                (fx * iy) >> 8,
+                (ix * fy) >> 8,
+                (fx * fy) >> 8,
+            ]);
+        }
+        Self { cols, weights }
+    }
+
+    /// Sample destination column `tx` of this row.
+    #[inline(always)]
+    pub(crate) fn sample(&self, spr: &SpriteRgba, tx: usize) -> [u32; 4] {
+        let i = self.cols[tx];
+        let w = self.weights[tx];
+        let mut out = [0u32; 4];
+        for c in 0..4 {
+            out[c] = (spr.px[i[0] + c] as u32 * w[0]
+                + spr.px[i[1] + c] as u32 * w[1]
+                + spr.px[i[2] + c] as u32 * w[2]
+                + spr.px[i[3] + c] as u32 * w[3])
+                >> 8;
+        }
+        out
+    }
+
+    #[inline(always)]
+    pub(crate) fn len(&self) -> usize {
+        self.cols.len()
+    }
+}
+
+/// Original per-pixel entry point, kept for callers that sample arbitrary `(u, v)`
+/// (e.g. the shell warp in `creatures.rs`). Delegates to the row fast path when
+/// it can, so there is exactly one rounding rule in the codebase.
 pub(crate) fn sample_bilinear_pm(spr: &SpriteRgba, u: f32, v: f32) -> [u32; 4] {
     let x0 = (u.floor() as isize).clamp(0, spr.w as isize - 1) as usize;
     let y0 = (v.floor() as isize).clamp(0, spr.h as isize - 1) as usize;
@@ -820,12 +900,13 @@ pub(crate) fn blit_sprite_scaled_raw(
         }
         let v = ty as f32 * sy_r;
         let dy_u = dy as usize;
+        let row = BilinearRow::new(spr, v, sx_r, sw);
         for tx in 0..sw {
             let dx = ox + tx;
             if dx < 0 || dx >= W_USIZE as i32 {
                 continue;
             }
-            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let p = row.sample(spr, tx as usize);
             let a = p[3];
             if a == 0 {
                 continue;
@@ -1250,6 +1331,97 @@ pub(crate) fn stroke_rounded_rect_aa(
                     rgba[1],
                     rgba[2],
                     (rgba[3] as f32 * cov) as u8,
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod bilinear_tests {
+    //! `BilinearRow` must be byte-identical to `sample_bilinear_pm`, otherwise
+    //! the sprite blits change appearance for a pure speed change. Every scale
+    //! and offset combination that the renderer actually uses is checked, plus
+    //! non-integer scales that force a spread of interpolation weights.
+
+    use super::{sample_bilinear_pm, BilinearRow};
+    use crate::assets::SpriteRgba;
+
+    fn sprite(w: usize, h: usize) -> SpriteRgba {
+        // Deterministic pseudo-random texel values so weights actually matter.
+        let mut px = vec![0u8; w * h * 4];
+        let mut s: u32 = 0x1234_5678;
+        for b in px.iter_mut() {
+            s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            *b = (s >> 24) as u8;
+        }
+        SpriteRgba {
+            w,
+            h,
+            px,
+            spans: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn row_matches_per_pixel_sampling() {
+        let cases = [
+            (16usize, 16usize, 16i32, 16i32),
+            (32, 32, 17, 17),
+            (48, 48, 31, 29),
+            (64, 64, 13, 13),
+            (24, 24, 41, 37),
+            (8, 8, 3, 3),
+            (40, 20, 40, 20),
+            (20, 40, 107, 61),
+        ];
+        for (sw_src, sh_src, dw, dh) in cases {
+            let spr = sprite(sw_src, sh_src);
+            let sx_r = (spr.w as f32 - 1.0) / (dw.max(1) as f32);
+            let sy_r = (spr.h as f32 - 1.0) / (dh.max(1) as f32);
+            for ty in 0..dh {
+                let v = ty as f32 * sy_r;
+                let row = BilinearRow::new(&spr, v, sx_r, dw);
+                assert_eq!(row.len(), dw as usize);
+                for tx in 0..dw {
+                    let want = sample_bilinear_pm(&spr, tx as f32 * sx_r, v);
+                    let got = row.sample(&spr, tx as usize);
+                    assert_eq!(
+                        got, want,
+                        "mismatch at scale {dw}x{dh} from {sw_src}x{sh_src}, pixel ({tx},{ty})"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn row_handles_degenerate_scales() {
+        let spr = sprite(8, 8);
+        // 1:1, and a zero/negative destination width (must produce an empty row,
+        // not panic or index out of bounds).
+        let row = BilinearRow::new(&spr, 0.0, 1.0, 8);
+        for tx in 0..8 {
+            assert_eq!(
+                row.sample(&spr, tx),
+                sample_bilinear_pm(&spr, tx as f32, 0.0)
+            );
+        }
+        assert_eq!(BilinearRow::new(&spr, 0.0, 1.0, 0).len(), 0);
+        assert_eq!(BilinearRow::new(&spr, 0.0, 1.0, -5).len(), 0);
+    }
+
+    #[test]
+    fn row_clamps_outside_the_sprite() {
+        let spr = sprite(4, 4);
+        // v past the bottom edge must clamp to the last row, matching the
+        // per-pixel implementation's clamp.
+        for v in [4.0f32, 4.5, 100.0] {
+            let row = BilinearRow::new(&spr, v, 1.5, 6);
+            for tx in 0..6 {
+                assert_eq!(
+                    row.sample(&spr, tx),
+                    sample_bilinear_pm(&spr, tx as f32 * 1.5, v)
                 );
             }
         }

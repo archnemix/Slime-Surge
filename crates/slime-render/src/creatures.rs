@@ -3,6 +3,7 @@ use slime_core::{Faction, Generator, GeneratorKind, SlimeWall, VatTheme};
 
 use crate::assets::{ChamberMask, SpriteRgba, H_USIZE, W_USIZE};
 use crate::canvas2d::{
+    BilinearRow,
     blend_px, draw_line_aa, fill_circle_aa, fill_rect_blend, fill_rounded_rect_aa,
     sample_bilinear_pm, stroke_circle_aa,
 };
@@ -36,12 +37,13 @@ pub(crate) fn blit_pedestal_tinted(
         }
         let v = ty as f32 * sy_r;
         let dy_u = dy as usize;
+        let row = BilinearRow::new(spr, v, sx_r, sw);
         for tx in 0..sw {
             let dx = ox + tx;
             if dx < 0 || dx >= W_USIZE as i32 {
                 continue;
             }
-            let p = sample_bilinear_pm(spr, tx as f32 * sx_r, v);
+            let p = row.sample(spr, tx as usize);
             let a = p[3];
             if a == 0 {
                 continue;
