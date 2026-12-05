@@ -840,6 +840,17 @@ impl BilinearRow {
         out
     }
 
+    /// Number of columns prepared by [`BilinearRow::new`] for the current row.
+    ///
+    /// This is not dead code: the bilinear tests call it to assert the degenerate
+    /// cases (a zero-height sprite and an out-of-bounds row prepare zero columns).
+    /// I deleted it once on the strength of a compiler warning; the test build is a
+    /// separate target and caught it. `#[cfg(test)]` makes the intent explicit.
+    #[inline(always)]
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.cols.len()
+    }
 }
 
 /// Original per-pixel entry point, kept for callers that sample arbitrary `(u, v)`
