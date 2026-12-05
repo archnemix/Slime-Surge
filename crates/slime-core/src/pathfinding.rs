@@ -49,13 +49,44 @@ impl SimState {
                         && cx <= LOGICAL_W - 20.0
                         && cy >= 20.0
                         && cy <= LOGICAL_H - 20.0
-                        && min_dist_to_walls(cx, cy, &self.walls) >= 15.5
+                        && min_dist_to_walls(cx, cy, &self.walls) >= 10.2
                         && self
                             .path_nodes
                             .iter()
                             .all(|&(px, py)| (px - cx).hypot(py - cy) > 12.0)
                     {
                         self.path_nodes.push((cx, cy));
+                    }
+                }
+            }
+        }
+
+        // Add exact doorway-center waypoints between close open wall tips (e.g. L44/L74 23.8px portals)
+        for i in 0..self.walls.len() {
+            let wi = self.walls[i];
+            let pts_i = [(wi.x1, wi.y1), (wi.x2, wi.y2)];
+            for j in (i + 1)..self.walls.len() {
+                let wj = self.walls[j];
+                let pts_j = [(wj.x1, wj.y1), (wj.x2, wj.y2)];
+                for &(ax, ay) in &pts_i {
+                    for &(bx, by) in &pts_j {
+                        let gap = (bx - ax).hypot(by - ay);
+                        if (18.0..=90.0).contains(&gap) {
+                            let mx = (ax + bx) * 0.5;
+                            let my = (ay + by) * 0.5;
+                            if mx >= 20.0
+                                && mx <= LOGICAL_W - 20.0
+                                && my >= 20.0
+                                && my <= LOGICAL_H - 20.0
+                                && min_dist_to_walls(mx, my, &self.walls) >= 10.2
+                                && self
+                                    .path_nodes
+                                    .iter()
+                                    .all(|&(px, py)| (px - mx).hypot(py - my) > 10.0)
+                            {
+                                self.path_nodes.push((mx, my));
+                            }
+                        }
                     }
                 }
             }
@@ -71,7 +102,7 @@ impl SimState {
             let (ax, ay) = self.path_nodes[i];
             for j in (i + 1)..n {
                 let (bx, by) = self.path_nodes[j];
-                if clear_capsule_los(ax, ay, bx, by, &self.walls, 13.5) {
+                if clear_capsule_los(ax, ay, bx, by, &self.walls, 10.2) {
                     let d = (bx - ax).hypot(by - ay);
                     dist[i][j] = d;
                     dist[j][i] = d;
@@ -248,7 +279,7 @@ pub fn clear_line_of_sight(
     by: f32,
     walls: &[SlimeWall],
 ) -> bool {
-    clear_capsule_los(ax, ay, bx, by, walls, 13.5)
+    clear_capsule_los(ax, ay, bx, by, walls, 10.2)
 }
 
 /// Hard continuous wall collision + tangential slide resolution for moving jelly packets.
@@ -266,7 +297,7 @@ pub fn resolve_packet_wall_collision(
     let mut collided = false;
 
     for w in walls {
-        let min_r = w.thickness * 0.5 + pkt_radius;
+        let min_r = (w.thickness * 0.5 + 3.2).max(pkt_radius).min(10.2);
         // 1) If movement segment crossed the wall centerline, clamp strictly onto old_x/old_y side and slide along wall
         if segment_intersects_segment(old_x, old_y, px, py, w.x1, w.y1, w.x2, w.y2) {
             collided = true;
@@ -294,7 +325,7 @@ pub fn resolve_packet_wall_collision(
     for _ in 0..3 {
         let mut moved = false;
         for w in walls {
-            let min_r = w.thickness * 0.5 + pkt_radius;
+            let min_r = (w.thickness * 0.5 + 3.2).max(pkt_radius).min(10.2);
             let (qx, qy, d) = point_to_segment_closest(px, py, w.x1, w.y1, w.x2, w.y2);
             if d < min_r {
                 collided = true;

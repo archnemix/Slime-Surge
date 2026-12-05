@@ -645,14 +645,14 @@ use crate::levels::CAMPAIGN_LEVELS;
         s.ai_enabled = false;
         let wall = SlimeWall {
             x1: 512.0,
-            y1: 120.0,
+            y1: -18.0,
             x2: 512.0,
-            y2: 520.0,
+            y2: 658.0,
             thickness: 14.0,
         };
         s.walls = vec![wall];
 
-        // Launch high-speed packet straight into the wall — must never cross x > 512
+        // Launch high-speed packet straight into the sealed wall — must never cross x >= 503
         s.packets.push(Packet {
             id: 701,
             faction: Faction::Blue,
@@ -738,10 +738,15 @@ use crate::levels::CAMPAIGN_LEVELS;
         );
 
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        s.load_campaign_level(28); // Multi-faction clash with Green & Red/Orange
+        s.load_campaign_level(28); // Red Defensive stage
+        s.notify_ai_under_attack(Faction::Red, Faction::Blue);
+        assert_eq!(s.describe_faction_target(Faction::Red), Some(Faction::Blue));
+        assert_eq!(s.ai_kind_for(Faction::Red), Some(crate::levels::LevelAi::Defensive));
+
+        s.load_campaign_level(14); // Green Tactical stage
         s.notify_ai_under_attack(Faction::Green, Faction::Blue);
         assert_eq!(s.describe_faction_target(Faction::Green), Some(Faction::Blue));
-        assert!(s.ai_kind_for(Faction::Green).is_some());
+        assert_eq!(s.ai_kind_for(Faction::Green), Some(crate::levels::LevelAi::Tactical));
     }
 
     #[test]

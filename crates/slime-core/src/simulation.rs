@@ -1323,7 +1323,7 @@ impl SimState {
                 let next_pt = p.waypoints[1];
                 let can_cut = p.launch_timer <= 0.45
                     && d0 <= 24.0
-                    && clear_capsule_los(p.x, p.y, next_pt.0, next_pt.1, &self.walls, 14.5);
+                    && clear_capsule_los(p.x, p.y, next_pt.0, next_pt.1, &self.walls, 10.2);
                 if d0 <= 14.0 || can_cut {
                     p.waypoints.remove(0);
                 } else {
@@ -1337,7 +1337,7 @@ impl SimState {
             let dist = (dx * dx + dy * dy).sqrt();
             if p.waypoints.len() <= 1
                 && dist <= 22.0
-                && clear_capsule_los(p.x, p.y, dst_pt.0, dst_pt.1, &self.walls, 12.0)
+                && clear_capsule_los(p.x, p.y, dst_pt.0, dst_pt.1, &self.walls, 9.8)
             {
                 arrivals.push((p.dst_id, p.faction, p.units));
                 p.arrive_timer = 0.001;
@@ -1374,7 +1374,7 @@ impl SimState {
             p.y = ry;
             if collided
                 && p.waypoints.len() <= 1
-                && !clear_capsule_los(p.x, p.y, tx, ty, &self.walls, 12.5)
+                && !clear_capsule_los(p.x, p.y, tx, ty, &self.walls, 9.8)
             {
                 let detour = steer_around_walls(p.x, p.y, tx, ty, &self.walls);
                 if (detour.0 - tx).hypot(detour.1 - ty) > 6.0

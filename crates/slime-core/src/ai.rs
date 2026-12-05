@@ -359,14 +359,25 @@ impl SimState {
                 LevelAi::Rush | LevelAi::Tactical | LevelAi::Siege | LevelAi::Balanced
             ) {
                 let lab_thresh = if kind == LevelAi::Tactical { 2 } else { 10 };
-                let chargeable = self.generators.iter().find(|g| {
-                    g.faction == fac
-                        && g.kind == GeneratorKind::Lab
-                        && g.can_act()
-                        && g.lab_charge.is_none()
-                        && g.lab_ready.is_none()
-                        && g.units >= LabWeapon::Freeze.cost() + lab_thresh
-                });
+                let total_fac_units: i32 = self
+                    .generators
+                    .iter()
+                    .filter(|g| g.faction == fac)
+                    .map(|g| g.units)
+                    .sum();
+                let allow_lab_charge = kind != LevelAi::Tactical || total_fac_units >= 52;
+                let chargeable = if allow_lab_charge {
+                    self.generators.iter().find(|g| {
+                        g.faction == fac
+                            && g.kind == GeneratorKind::Lab
+                            && g.can_act()
+                            && g.lab_charge.is_none()
+                            && g.lab_ready.is_none()
+                            && g.units >= LabWeapon::Freeze.cost() + lab_thresh
+                    })
+                } else {
+                    None
+                };
                 if let Some(lab) = chargeable {
                     let lid = lab.id;
                     let w = if lab.level >= 2 && lab.units >= LabWeapon::Capture.cost() + 4 {
@@ -380,10 +391,10 @@ impl SimState {
                 }
             }
 
-            // 2. Strategic Defense Rescue (`_-Eq.else()` & `_-34`): save threatened owned nodes before attacking!
+            // 2. Strategic Defense Rescue (`_-Eq` Defensive & `_-34` Siege; Green saves threatened strongholds once established)
             let mut defended = false;
-            if matches!(kind, LevelAi::Defensive | LevelAi::Siege | LevelAi::Tactical)
-                || fac == Faction::Green
+            if matches!(kind, LevelAi::Defensive | LevelAi::Siege)
+                || (fac == Faction::Green && owned_count >= 4)
             {
                 let mut threatened: Option<(usize, i32)> = None;
                 for g in &self.generators {
