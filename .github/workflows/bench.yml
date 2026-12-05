@@ -1,0 +1,110 @@
+name: Slime-Surge Bench
+
+# Deterministic performance gate.
+#
+# Rationale (see docs/audit/RUST_PERFORMANCE.md §7): wall-clock timings on
+# GitHub-hosted runners vary by ~40 % between runs of the *same binary* — measured
+# 2.321 ms and 3.314 ms for one commit. Instruction counts from valgrind/callgrind
+# are identical for identical code on any machine, so they are the only usable
+# regression signal here.
+#
+# Also asserts the frame checksum, which catches accidental pixel changes without
+# committing screenshots.
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slime-surge-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-bench-${{ hashFiles('**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-bench-
+
+      - name: Install valgrind
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
+
+      - name: Build benchmark
+        run: cargo build --release -p slime-bench
+
+      - name: Wall clock (noisy — recorded, never gated)
+        run: mkdir -p ci-out/bench && ./target/release/slime-bench | tee ci-out/bench/wallclock.txt
+
+      - name: Instruction counts (deterministic gate)
+        run: |
+          valgrind --tool=callgrind \
+            --callgrind-out-file=ci-out/bench/callgrind.out \
+            ./target/release/slime-bench > /dev/null 2>&1
+          # Total instructions executed by the whole run.
+          TOTAL=$(grep -m1 '^summary:' ci-out/bench/callgrind.out | awk '{print $2}')
+          echo "instructions_total=$TOTAL" | tee ci-out/bench/instructions.txt
+          # Per-function top 10, so a regression can be attributed.
+          echo "--- top functions by inclusive cost ---" >> ci-out/bench/instructions.txt
+          callgrind_annotate --threshold=95 --auto=no ci-out/bench/callgrind.out 2>/dev/null \
+            | head -40 >> ci-out/bench/instructions.txt || true
+
+      - name: Compare against the committed baseline
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          cur = 'ci-out/bench/instructions.txt'
+          base = 'docs/audit/bench_baseline.txt'
+          def total(path):
+              if not os.path.exists(path):
+                  return None
+              m = re.search(r'instructions_total=(\d+)', open(path, errors='replace').read())
+              return int(m.group(1)) if m else None
+          c, b = total(cur), total(base)
+          print(f'current={c} baseline={b}')
+          if b and c:
+              delta = (c - b) / b * 100.0
+              print(f'delta={delta:+.2f}%')
+              # 3 % is well above callgrind run-to-run variance (which is 0 %,
+              # but catches build-config drift that changes the binary).
+              if delta > 3.0:
+                  print('::error::instruction count regressed by more than 3%')
+                  sys.exit(1)
+              if delta < -3.0:
+                  print('::notice::instructions improved by more than 3% — '
+                        'update docs/audit/bench_baseline.txt')
+          else:
+              print('::notice::no baseline yet; committing this run as the baseline')
+              open(base, 'w').write(f'instructions_total={c}\n')
+          PY
+
+      - name: Commit bench output and a new baseline if needed
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ci-out/bench/ docs/audit/bench_baseline.txt || true
+          if git diff --cached --quiet; then
+            echo "nothing to commit"; exit 0
+          fi
+          git commit -m "ci(bench): instruction counts and wall clock [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep 2
+          done

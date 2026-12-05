@@ -1,0 +1,25 @@
+[package]
+name = "slime-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Deterministic render benchmark.
+#
+# Why this exists: the `--render-showcase` timer printed by slime-app varies by
+# ~40 % between runs of the *same binary* on GitHub-hosted runners (measured:
+# 2.321 ms and 3.314 ms for the same commit). That makes it useless as a
+# regression gate. valgrind/callgrind counts *instructions executed*, which is
+# identical for identical code on any machine, so a codegen change that saves
+# instructions shows up even when the wall clock cannot see it.
+#
+# Run locally:   valgrind --tool=callgrind ./target/release/slime-bench
+# Run in CI:     see .github/workflows/bench.yml
+
+[dependencies]
+slime-core = { path = "../slime-core" }
+slime-render = { path = "../slime-render" }
+
+[[bin]]
+name = "slime-bench"
+path = "src/main.rs"

@@ -5,6 +5,7 @@ members = [
     "crates/slime-render",
     "crates/slime-app",
     "crates/slime-wasm",
+    "crates/slime-bench",
 ]
 
 # A single release profile, used by the desktop binary *and* the wasm viewer.

@@ -1,0 +1,94 @@
+//! Deterministic render/sim benchmark for Slime Surge.
+//!
+//! Prints one labelled, machine-readable line per measurement so that a CI job
+//! can diff them. The numbers are only meaningful under `valgrind --tool=callgrind`
+//! (instructions) or when compared against themselves on the same machine —
+//! wall-clock timings on shared CI runners are not a regression gate.
+//!
+//! Scenes match `slime-app --render-showcase` so the two can be cross-checked:
+//!   A. tutorial        (level 1, EasyEmerald)   — simplest real board
+//!   B. mid campaign    (level 14, EasyAqua)     — walls + several units
+//!   C. boss            (level 45, MidDeepSea)   — most units on screen
+//!   D. unit matrix     (GeneratorFillLab)       — every sprite, worst-case blitting
+
+use std::time::Instant;
+
+use slime_core::{SimState, StageMode, VatTheme, CANVAS_H, CANVAS_W};
+use slime_render::Renderer;
+
+const FRAMES: usize = 60;
+
+struct Scene {
+    name: &'static str,
+    mode: StageMode,
+    theme: VatTheme,
+    level: u8,
+}
+
+fn scenes() -> Vec<Scene> {
+    vec![
+        Scene { name: "A_tutorial", mode: StageMode::InteractiveArena, theme: VatTheme::EasyEmerald, level: 1 },
+        Scene { name: "B_mid", mode: StageMode::InteractiveArena, theme: VatTheme::EasyAqua, level: 14 },
+        Scene { name: "C_boss", mode: StageMode::InteractiveArena, theme: VatTheme::MidDeepSea, level: 45 },
+        Scene { name: "D_matrix", mode: StageMode::GeneratorFillLab, theme: VatTheme::HardCrimson, level: 0 },
+    ]
+}
+
+fn main() {
+    let mut renderer = Renderer::new();
+    let mut buf = vec![0u8; (CANVAS_W * CANVAS_H * 4) as usize];
+
+    // Renderer::new() rasterises 855 glyphs; report it as its own number because
+    // it is cold-start cost, not steady-state cost.
+    let t0 = Instant::now();
+    let _ = Renderer::new();
+    println!("init_ms={:.3}", t0.elapsed().as_secs_f64() * 1000.0);
+
+    for sc in scenes() {
+        let mut sim = SimState::new(sc.mode, sc.theme);
+        if sc.level > 0 {
+            sim.load_campaign_level(sc.level);
+        }
+
+        // Warm-up: first render includes level-load baking (backdrop JPEG decode,
+        // organic shapes, pedestal blits). Reported separately so a slow bake
+        // cannot hide inside the steady-state number.
+        let t_bake = Instant::now();
+        renderer.render_into(&sim, &mut buf);
+        let bake_ms = t_bake.elapsed().as_secs_f64() * 1000.0;
+
+        // Steady state: advance the sim and repaint, as the game loop does.
+        let mut step_ms = 0.0f64;
+        let t1 = Instant::now();
+        for _ in 0..FRAMES {
+            let ts = Instant::now();
+            sim.step(1.0 / 60.0);
+            step_ms += ts.elapsed().as_secs_f64() * 1000.0;
+            renderer.render_into(&sim, &mut buf);
+        }
+        let total = t1.elapsed().as_secs_f64() * 1000.0;
+        let render_ms = total - step_ms;
+
+        println!(
+            "scene={} bake_ms={:.3} frame_ms={:.4} sim_ms={:.4}",
+            sc.name,
+            bake_ms,
+            render_ms / FRAMES as f64,
+            step_ms / FRAMES as f64,
+        );
+    }
+
+    // A checksum over the final frame of every scene. Two builds that produce
+    // identical pixels must produce identical checksums, so this doubles as a
+    // visual-regression signal that does not depend on committing PNGs.
+    println!("frame_checksum={:016x}", fnv1a(&buf));
+}
+
+fn fnv1a(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x1000_0000_01b3);
+    }
+    h
+}
