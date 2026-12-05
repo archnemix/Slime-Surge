@@ -1,4 +1,4 @@
-# OBSERVATIONS — append-only logbook
+## OBSERVATIONS — append-only logbook
 
 Rules: never edit an old entry (except to fix a typo you caused). New entry at the bottom. One entry
 per roadmap step, plus one for each surprise/defect discovered. Each entry ends with either
@@ -6,7 +6,7 @@ per roadmap step, plus one for each surprise/defect discovered. Each entry ends 
 
 ---
 
-## 2026-12-05 · Entry 0 — Where the code lives & what was audited
+### 2026-12-05 · Entry 0 — Where the code lives & what was audited
 
 **Situation found at session start.** `main` = one-line README. The actual game (106 files,
 ~13.3k lines Rust/JS, 10.6 MB including committed `ci-out/`) was on `origin/arena/c262d4ee-slime-surge`
@@ -35,7 +35,7 @@ the whole `web/` shell, `.github/workflows/ci.yml`, `.ci/trigger`, the CI log an
 
 ---
 
-## 2026-12-05 · Entry 1 — Deep-dive expansion + product decision (desktop-first)
+### 2026-12-05 · Entry 1 — Deep-dive expansion + product decision (desktop-first)
 
 **Trigger:** user asked for a much deeper, no-limit, step-by-step breakdown, and clarified that the
 **desktop app is the product** while the **website is only a streaming test harness** (so testing
@@ -83,7 +83,7 @@ never requires downloading/recompiling/gitting).
 
 ---
 
-## 2026-12-05 · Entry 1b — CI continuity check (no surprise from the path filter)
+### 2026-12-05 · Entry 1b — CI continuity check (no surprise from the path filter)
 
 **Observed:** the previous assumption ("CI only runs when `.ci/trigger` changes") is **wrong** — the
 workflow has `on.push.branches: ['arena/**', main]` *and* a `paths` filter; for a branch push the
@@ -102,4 +102,12 @@ transfer ≤ 500 KB after the font subset).
 
 **→ roadmap edited:** A-4 keeps "artifacts, not git" but without the (incorrect) claim that previews
 depend on it; BASELINE §9 records the CI behaviour and the raw-vs-gzip split.
+---
+## 2026-12-05 · Entry 1c — Readability packaging
+
+Readers complained (rightly) that 18 files is a maze. Added `tools/build_audit_book.sh` which regenerates
+`docs/audit/SLIME_SURGE_FULL_AUDIT.md` (2.7k lines, all sections, TOC) so the whole audit reads as one
+document. Headings demoted one level so the book has a real outline. Split files remain canonical.
+
+→ roadmap unchanged.
 ---

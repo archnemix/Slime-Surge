@@ -1,4 +1,4 @@
-# AI_AND_MODEL — from "six scripts" to "feels human", with a 20–50 MB local model that runs on CPU
+## AI_AND_MODEL — from "six scripts" to "feels human", with a 20–50 MB local model that runs on CPU
 
 The request, restated precisely:
 
@@ -12,7 +12,7 @@ single "Opponent: Classic / Adaptive / Human-like" setting.
 
 ---
 
-## Rung 0 — What exists today (the baseline to preserve)
+### Rung 0 — What exists today (the baseline to preserve)
 
 `crates/slime-core/src/ai.rs` (746 lines): six hand-written archetypes — **Expand, Balanced, Siege,
 Tactical, Defensive, Rush** — plus per-faction colour biases (Red hunts Blue & spawners, Green turtles
@@ -39,7 +39,7 @@ parity tests pin (P0-3) and the base game is defined against it.
 
 ---
 
-## Rung 1 — "Human tempo" (pure heuristics, no model, ships before any ML)
+### Rung 1 — "Human tempo" (pure heuristics, no model, ships before any ML)
 
 Add a **tempo layer** around the archetypes:
 * **Burst scheduling**: replace the constant `tick_dt` with a Poisson-ish process: after each action,
@@ -60,7 +60,7 @@ Add a **tempo layer** around the archetypes:
 * Acceptance: a blind A/B (20 games) where testers rate "feels like a human opponent" 1–5; Rung 1
   must beat Rung 0 by ≥ 0.7 points and keep win-rates within ±10 %.
 
-## Rung 2 — Difficulty that scales itself (still no ML)
+### Rung 2 — Difficulty that scales itself (still no ML)
 
 * **Five difficulty tiers** (Recreational / Normal / Hard / Brutal / Insane) implemented as a
   *profile* on the AI: reaction delay, feint probability, prediction look-ahead (0.5 s → 2.0 s),
@@ -75,7 +75,7 @@ Add a **tempo layer** around the archetypes:
   **Mirror** (starts with the player's own opening patterns — see Rung 3 data).
 * Acceptance: same blind A/B; each difficulty tier must have a measurable win-rate band.
 
-## Rung 3 — Learned behaviour cloning (data, still tiny)
+### Rung 3 — Learned behaviour cloning (data, still tiny)
 
 Goal: an opponent that *imitates how humans actually play*, without a neural net yet.
 
@@ -99,12 +99,12 @@ Goal: an opponent that *imitates how humans actually play*, without a neural net
 * Determinism: feature vector is computed from sim state only; weights are static; no RNG. Replays
   reproduce.
 
-## Rung 4 — The "tiny local model" (20–50 MB, CPU, feels human) — the featured tier
+### Rung 4 — The "tiny local model" (20–50 MB, CPU, feels human) — the featured tier
 
 This is the rung the user explicitly asked for. It must be engineered to be **small, CPU-fast, and
 explainable**, and it must never be required for the base game.
 
-### 4.1 Model choice (pick one, in this order of preference)
+#### 4.1 Model choice (pick one, in this order of preference)
 
 | Option | Params | Quantised size | CPU cost/decision | Verdict |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ matmuls are ~1–3 M FLOPs per decision, i.e. microseconds-to-low-milliseconds. 
 0.5–2 s, so **the model can be 50 MB and still be free** in frame terms. This is the key insight:
 opponent AI is not in the frame budget; it's in the *decision* budget.
 
-### 4.2 What "feels human" means operationally (so we can test it)
+#### 4.2 What "feels human" means operationally (so we can test it)
 
 Define and instrument five behavioural metrics from replays:
 1. **Tempo variance** (inter-action time std/mean): humans ~0.6–1.0; scripts ~0.0–0.2.
@@ -137,7 +137,7 @@ Classic/Adaptive/Human-like) where "human-like" wins the "this feels like a pers
 p < 0.05, *and* the behavioural metrics land in the human band. Strength is tuned separately (the
 model should play a *plausible* human, not a perfect one).
 
-### 4.3 Training pipeline (repeatable, documented)
+#### 4.3 Training pipeline (repeatable, documented)
 
 1. **Data**: Rung 3 corpus + human replays (opt-in) + self-play from Rung 1/2.
 2. **Preprocessing**: at each decision point, encode the board into a fixed tensor:
@@ -152,7 +152,7 @@ model should play a *plausible* human, not a perfect one).
 6. **Export**: `safetensors` + a versioned manifest (`{version, arch, checksum, min_runtime}`).
 7. **Eval**: automated metric suite (4.2) + Elo vs Rung 0/1/2 + blind human test protocol.
 
-### 4.4 Safety, determinism & fairness
+#### 4.4 Safety, determinism & fairness
 
 * **Deterministic inference**: int8 GEMMs are integer-exact; the only float ops are final softmax /
   argmax — make them integer-friendly (compare logits) so replays stay bit-identical. If a target
@@ -167,7 +167,7 @@ model should play a *plausible* human, not a perfect one).
 * **Licensing**: weights trained on *our own* bot self-play + opt-in human replays; document data
   provenance in `docs/audit/AI_AND_MODEL.md` and never ship third-party model weights.
 
-### 4.5 Size budget (why 20–50 MB is generous)
+#### 4.5 Size budget (why 20–50 MB is generous)
 
 | Component | Budget |
 | --- | --- |
@@ -178,7 +178,7 @@ model should play a *plausible* human, not a perfect one).
 Total: **6–15 MB typical**, 50 MB is the ceiling for an ensemble (e.g., 3 personalities + a difficulty
 head). Running on CPU: < 5 ms per decision, decisions ~0.5–2 s apart → 0.25–1 % of one core.
 
-### 4.6 Rollout
+#### 4.6 Rollout
 
 * Phase F1: infrastructure (weights loader, `Opponent` trait, settings UI, fallback).
 * F2: Rung 3 booster as the first "Adaptive" tier (no NN needed — proves the pipeline end to end).
@@ -191,7 +191,7 @@ head). Running on CPU: < 5 ms per decision, decisions ~0.5–2 s apart → 0.25�
 
 ---
 
-## Rung 5 — Beyond one opponent: the board as a "human lobby"
+### Rung 5 — Beyond one opponent: the board as a "human lobby"
 
 * **Coalition AI**: two low-difficulty AIs that occasionally coordinate (shared target focus) vs you.
 * **Rival personalities with memory**: an AI that remembers last match ("this player turtles — rush
@@ -201,7 +201,7 @@ head). Running on CPU: < 5 ms per decision, decisions ~0.5–2 s apart → 0.25�
 * **Commentary**: a tiny template-based "coach" that narrates what the AI is doing ("Green is
   turtling — punish the neutral line") — fills the immersion gap and teaches players.
 
-## Rung 6 — Evaluation & guardrails (continuous)
+### Rung 6 — Evaluation & guardrails (continuous)
 
 * `tools/ai/eval.py`: runs N matches bot-vs-bot across levels/difficulties, prints win-rate matrix,
   behavioural metrics, and a per-metric human-band check.
@@ -210,7 +210,7 @@ head). Running on CPU: < 5 ms per decision, decisions ~0.5–2 s apart → 0.25�
 
 ---
 
-## Non-negotiables
+### Non-negotiables
 
 1. **Classic (Rung 0) always available and pinned by tests** — the base game must remain the exact
    1:1 experience.

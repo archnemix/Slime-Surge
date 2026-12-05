@@ -2,7 +2,7 @@
 > **[`ROADMAP_V2.md`](./ROADMAP_V2.md)** — phases 0–9 with ~90 concrete steps. This file is kept for
 > history; do not work from it.
 
-# ROADMAP — Jelly Go parity, desktop-native, optimised, more fun
+## ROADMAP — Jelly Go parity, desktop-native, optimised, more fun
 
 **How to use this file:** it is a living TODO list. Each step has a *why*, concrete *tasks*, and
 *acceptance criteria* that are measured, not felt. After finishing a step, append an entry to
@@ -15,9 +15,9 @@ original's loop feels right.
 
 ---
 
-## Phase A — Foundation & truth (steps 1–4)
+### Phase A — Foundation & truth (steps 1–4)
 
-### [ ] Step 1 — Audit the real game (this document + BASELINE)
+#### [ ] Step 1 — Audit the real game (this document + BASELINE)
 *Why:* you can't improve what you haven't measured. Also, the game currently lives on a side branch,
 which makes it look like it's not part of the project.
 *Tasks*
@@ -29,7 +29,7 @@ which makes it look like it's not part of the project.
 *Acceptance:* documents exist; a new contributor can understand the repo from them alone.
 *Status:* **done** (2026-12-05).
 
-### [ ] Step 2 — Legal clean-room pass (remove derivation evidence)
+#### [ ] Step 2 — Legal clean-room pass (remove derivation evidence)
 *Why:* "decompile it to see how it works" is already done; what's left in the repo is the **proof**.
 *Tasks*
 - [ ] Rewrite the header of `crates/slime-core/src/levels.rs`; remove "extracted from Jelly Go".
@@ -43,7 +43,7 @@ which makes it look like it's not part of the project.
 *(Roadmap note: this is the only step that must be done by a human-reviewed commit, because it
 touches level provenance. Everything else can be incremental.)*
 
-### [ ] Step 3 — One-command dev loop (desktop + web + headless)
+#### [ ] Step 3 — One-command dev loop (desktop + web + headless)
 *Why:* today the only way to test is a CI round-trip (~40 s) that commits screenshots back.
 *Tasks*
 - [ ] `justfile`/`Makefile`: `make run` (native), `make web` (wasm + serve.py on :8002),
@@ -55,7 +55,7 @@ touches level provenance. Everything else can be incremental.)*
 *Acceptance:* from a clean checkout, `make web && open :8002` plays; `make shots` reproduces the 9
 CI screenshots locally.
 
-### [ ] Step 4 — Parity referee: deterministic replay + frame hash
+#### [ ] Step 4 — Parity referee: deterministic replay + frame hash
 *Why:* the roadmap will change simulation internals; without a referee we can't prove the game still
 behaves like Jelly Go.
 *Tasks*
@@ -71,9 +71,9 @@ same scripted inputs.
 
 ---
 
-## Phase B — Information design parity (steps 5–7): make the board readable in one glance
+### Phase B — Information design parity (steps 5–7): make the board readable in one glance
 
-### [ ] Step 5 — Unit legibility overhaul (the #1 visual fix)
+#### [ ] Step 5 — Unit legibility overhaul (the #1 visual fix)
 *Why:* BASELINE §5.1/§5.3/§5.4 — murky silhouettes + tiny numbers + identical grey pods = you can't
 read the board.
 *Tasks*
@@ -92,7 +92,7 @@ read the board.
 *Acceptance:* squint test — from a 25 % scaled screenshot, a new reader can still tell (a) which
 units are mine, (b) which is strongest, (c) which can be upgraded.
 
-### [ ] Step 6 — Lighting & depth pass
+#### [ ] Step 6 — Lighting & depth pass
 *Why:* units look pasted on; the world has no light.
 *Tasks*
 - [ ] One global light direction (top-left, matching the background sun column). Every creature gets
@@ -105,7 +105,7 @@ units are mine, (b) which is strongest, (c) which can be upgraded.
 *Acceptance:* every screenshot passes "does anything look pasted on?" — units, walls and the HUD
 all share one light rig.
 
-### [ ] Step 7 — Typography & HUD system
+#### [ ] Step 7 — Typography & HUD system
 *Why:* 692 KB generic font, 9 rasterised sizes, inconsistent text.
 *Tasks*
 - [ ] Replace DejaVu with a **rounded, bold, open-licence display face** (e.g. Baloo 2 / Fredoka /
@@ -120,9 +120,9 @@ all share one light rig.
 
 ---
 
-## Phase C — Frame-time & memory (steps 8–10): "highly optimised, less resource intensive"
+### Phase C — Frame-time & memory (steps 8–10): "highly optimised, less resource intensive"
 
-### [ ] Step 8 — Kill the framebuffer round-trip (web), target 60 fps at 1440p
+#### [ ] Step 8 — Kill the framebuffer round-trip (web), target 60 fps at 1440p
 *Why:* BASELINE §3/D2 — software raster + 2.6 MB copy + `putImageData` every frame.
 *Tasks*
 - [ ] Replace the raw RGBA framebuffer blit with **`ImageBitmap` + `transferToImageBitmap`** or, better,
@@ -136,7 +136,7 @@ all share one light rig.
 *Acceptance:* p95 CPU frame ≤ 8 ms in the browser benchmark; no per-frame JS allocation; idle frame
 ≤ 1 ms (dirty-rect no-op).
 
-### [ ] Step 9 — Sim hot-path budget (Rust side)
+#### [ ] Step 9 — Sim hot-path budget (Rust side)
 *Why:* D6/D7 — O(n²) merge, per-frame hashing, per-pointer-move radial rebuild, per-frame arrival Vec.
 *Tasks*
 - [ ] Spatial hash for packets (cell 64 px) → merge/collision/fort-targeting become O(n·k).
@@ -151,7 +151,7 @@ all share one light rig.
 *Acceptance:* L75 worst-case step ≤ 2 ms on CI; merge is O(n·k) verified by a test with 500 packets;
 zero allocations in steady-state `step()` (measured by a counting allocator in the bench).
 
-### [ ] Step 10 — Bundle & asset diet
+#### [ ] Step 10 — Bundle & asset diet
 *Why:* 1.65 MB wasm of which 1.27 MB is data; 692 KB font; 5 full-res JPEGs embedded.
 *Tasks*
 - [ ] Subset font (step 7) → −630 KB.
@@ -167,9 +167,9 @@ wasm *before* this step (2.1 MB).
 
 ---
 
-## Phase D — Juice & feel (steps 11–12): the moment-to-moment loop
+### Phase D — Juice & feel (steps 11–12): the moment-to-moment loop
 
-### [ ] Step 11 — The launch → flight → splat → capture pipeline
+#### [ ] Step 11 — The launch → flight → splat → capture pipeline
 *Why:* the core interaction should be physically satisfying; today it's a dot trail + a ring.
 *Tasks*
 - [ ] Launch: 90 ms wind-up (creature inflates, target-facing lean), then a **slime stretch**
@@ -185,7 +185,7 @@ wasm *before* this step (2.1 MB).
 *Acceptance:* a recorded 10 s clip of L1 shows continuous motion (no static gap > 400 ms) and every
 event is readable at 1× zoom.
 
-### [ ] Step 12 — Camera, feedback and pacing
+#### [ ] Step 12 — Camera, feedback and pacing
 *Why:* desktop games can be *more* immersive than Flash; this is where we win.
 *Tasks*
 - [ ] Optional subtle camera: 1.00 base zoom, +1.5 % zoom punch on capture, ±3 px shake on boss hit
@@ -201,9 +201,9 @@ packet lands (because the count badge + capacity ring are legible), and reports 
 
 ---
 
-## Phase E — Desktop-native fun & polish (steps 13–15)
+### Phase E — Desktop-native fun & polish (steps 13–15)
 
-### [ ] Step 13 — Controls: mouse parity + desktop ergonomics
+#### [ ] Step 13 — Controls: mouse parity + desktop ergonomics
 *Why:* match Jelly Go exactly (mouse-only must still work), then add what Flash couldn't.
 *Tasks*
 - [ ] Verify mouse parity: click-select, click-send 50 %, double-click-send 100 %, box-select, Space
@@ -216,7 +216,7 @@ packet lands (because the count badge + capacity ring are legible), and reports 
 *Acceptance:* a 3-minute session is playable with *only* the mouse, and a 3-minute session with *only*
 the keyboard (accessibility).
 
-### [ ] Step 14 — Shell & progression parity
+#### [ ] Step 14 — Shell & progression parity
 *Why:* the level-select/menus are DOM and the game is canvas — two products. Also a few gaps vs the
 original (high-score table, star upgrades requested by players).
 *Tasks*
@@ -229,7 +229,7 @@ original (high-score table, star upgrades requested by players).
 - [ ] Level cards: bigger thumbnails, "why you lost" replay hint, and an accessibility palette picker.
 *Acceptance:* menu → level → result → menu has no visual style break; save file survives reload.
 
-### [ ] Step 15 — New modes (the "more fun" part) + release quality
+#### [ ] Step 15 — New modes (the "more fun" part) + release quality
 *Why:* community asked for skirmish/custom maps; we also have a deterministic sim, so replays are
 nearly free.
 *Tasks*
@@ -248,14 +248,14 @@ visual regressions.
 
 ---
 
-## Backlog (not scheduled — park ideas here instead of scope-creeping the phases)
+### Backlog (not scheduled — park ideas here instead of scope-creeping the phases)
 
 * Multiplayer (lockstep over WebRTC) — a deterministic fixed-step sim makes this feasible later.
 * Level editor with shareable codes (the original never had one).
 * Steam packaging (desktop binary is already a plain Rust app; needs windowing/rendering backend).
 * Cosmetics marketplace / free extension levels (community levels).
 
-## Definition of done for the whole roadmap
+### Definition of done for the whole roadmap
 
 1. Every step ticked with an `OBSERVATIONS.md` entry containing numbers.
 2. `cargo test` covers simulation rules; golden hashes cover visuals/behaviour parity.

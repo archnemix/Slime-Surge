@@ -1,4 +1,4 @@
-# OPTIMIZATION — exhaustive register (P0–P4), with budgets and verification
+## OPTIMIZATION — exhaustive register (P0–P4), with budgets and verification
 
 Every item has: **ID · area · symptom today · root cause · fix · expected gain · risk · verify**.
 Items are grouped by priority (P0 = do first, biggest win / lowest risk). Numbers in *gain* are
@@ -10,9 +10,9 @@ the CI frame benchmark, and the F3 overlay (desktop + harness) are the instrumen
 
 ---
 
-## P0 — Correctness & measurement (these make everything else provable)
+### P0 — Correctness & measurement (these make everything else provable)
 
-### P0-1 · Fixed-step simulation clock (correctness bug, not just perf)
+#### P0-1 · Fixed-step simulation clock (correctness bug, not just perf)
 *Symptom:* `SimState::step(dt)` does `let dt = (dt * self.sim_speed).clamp(0.0, 0.08)` — the clamp is
 applied **after** the speed multiply. At 2× speed on a 30 fps machine, requested step = 0.066 s →
 clamped to 0.08 (ok), but at 4× (future) or during a hitch the game *silently slows*; also frame-rate
@@ -25,7 +25,7 @@ consumed (`speed=2 → consume 2 steps per frame`). Rendering may interpolate (`
 `step_fixed` for tests.
 *Verify:* unit test: same input script at fake dt sequences [16.6 ms] vs [33.3 ms] → same hash.
 
-### P0-2 · Scene-dirty flag instead of per-frame bake hashing
+#### P0-2 · Scene-dirty flag instead of per-frame bake hashing
 *Symptom:* `Renderer::current_bake_key()` hashes all generators **and walls** every frame (FNV over
 ~15–40 entries) to decide the baked background is valid. Pure waste: 60–240 hash steps/frame.
 *Fix:* `Renderer::mark_scene_dirty()` called by loaders/mode switches/unit-tester mutations; bake key
@@ -35,7 +35,7 @@ only computed in `ensure_baked_bg` when dirty.
 hash to the cached key for 1 frame in debug builds.
 *Verify:* `--bench-sim`/render bench delta; debug assert catches regressions.
 
-### P0-3 · Parity referee (native ↔ wasm ↔ CI)
+#### P0-3 · Parity referee (native ↔ wasm ↔ CI)
 *Symptom:* nothing proves the WASM build behaves like the native build. Visual and sim drift can
 ship silently.
 *Fix:* `SimState::hash() -> u64` (FNV-1a over gameplay fields only, excluding visual timers);
@@ -47,7 +47,7 @@ compares. CI job fails on mismatch.
 *Risk:* none (test-only).
 *Verify:* this job is the verification.
 
-### P0-4 · Replay format + verifier (cheap because of P0-1)
+#### P0-4 · Replay format + verifier (cheap because of P0-1)
 *Symptom:* deterministic sim but no way to prove/reuse it; bug reports can't be reproduced.
 *Fix:* record input events (pointer, keys, speed changes, seed) at fixed step; `.slime` JSON
 `{version, level, seed, events:[{step, ev}]}`. `--replay FILE --verify` re-simulates and prints the
@@ -56,7 +56,7 @@ final hash + score. Golden replays in CI.
 *Risk:* event enum drift → versioned format.
 *Verify:* CI replays 5 golden files; hashes stable across runs/targets.
 
-### P0-5 · Frame-time instruments in both shells
+#### P0-5 · Frame-time instruments in both shells
 *Symptom:* we have CI timings but no in-game measurement; users can't verify.
 *Fix:* F3 overlay: sim ms, render ms, present ms, steps/frame, entity counts, text-draws/frame,
 and a rolling 120-frame p50/p95. Harness exports via `wasm_perf()`; desktop prints to stderr too.
@@ -64,7 +64,7 @@ and a rolling 120-frame p50/p95. Harness exports via `wasm_perf()`; desktop prin
 *Risk:* overlay itself must be cheap (draw once per 10 frames).
 *Verify:* numbers appear in harness and desktop.
 
-### P0-6 · CI perf guards
+#### P0-6 · CI perf guards
 *Symptom:* no budget enforcement; regressions ship.
 *Fix:* CI fails if (a) wasm size grows > 10 %, (b) sim bench for L45/L75 exceeds `2.0 ms`, (c) render
 bench p95 exceeds `8 ms`, (d) golden hashes change (unless `.ci/golden-update` marker present).
@@ -73,9 +73,9 @@ bench p95 exceeds `8 ms`, (d) golden hashes change (unless `.ci/golden-update` m
 
 ---
 
-## P1 — Biggest wins (CPU, memory, bundle)
+### P1 — Biggest wins (CPU, memory, bundle)
 
-### P1-1 · Bundle diet: 1.65 MB → ≤ 700 KB
+#### P1-1 · Bundle diet: 1.65 MB → ≤ 700 KB
 *Symptom:* wasm is 77 % data. Breakdown (measured): DejaVu font **692 KB**, 5 chapter JPEGs
 **279 KB** (embedded), 30 sprite PNGs **233 KB**, code+data ≈ 0.38 MB.
 *Fix (in order):*
@@ -92,7 +92,7 @@ bench p95 exceeds `8 ms`, (d) golden hashes change (unless `.ci/golden-update` m
 `&'static str` UI strings, assert every char is in the subset).
 *Verify:* size guard P0-6; glyph coverage test.
 
-### P1-2 · Text rendering: atlas instead of per-glyph fontdue draws
+#### P1-2 · Text rendering: atlas instead of per-glyph fontdue draws
 *Symptom:* outlined numbers = 9 full text passes; 855 glyphs pre-warmed at startup (cold-start cost,
 especially WASM); per-glyph `HashMap<(char,u16)>` lookups each draw.
 *Fix:* build-time **glyph atlas** (R8, 5 sizes + outline variants baked) via `tools/gen_atlas.py`
@@ -102,7 +102,7 @@ so 1 pass instead of 9.
 *Risk:* atlas must include all glyphs → coverage test (same as P1-1).
 *Verify:* F3 "text draws/frame" counter; render bench on L45.
 
-### P1-3 · Web present path: kill the 2.6 MB/frame round-trip
+#### P1-3 · Web present path: kill the 2.6 MB/frame round-trip
 *Symptom:* every frame JS does `new Uint8ClampedArray(memory.buffer, ptr, W*H*4)` (allocates a view
 object per frame) + `putImageData` of the full frame. That's ~2.6 MB of CPU copy + full texture
 upload. On integrated GPUs this alone can cost 4–8 ms.
@@ -118,7 +118,7 @@ upload. On integrated GPUs this alone can cost 4–8 ms.
 *Risk:* dirty-rect bookkeeping bugs → debug mode draws full frame after rects and diffs (test).
 *Verify:* browser benchmark scenario in CI + F3 overlay.
 
-### P1-4 · Packet spatial index & bucketed merges
+#### P1-4 · Packet spatial index & bucketed merges
 *Symptom:* `merge_packets()` is O(n²) with an inner `clear_capsule_los` per candidate pair (line
 intersections over all walls!). `step_packets` allocates a `Vec` of arrivals; fort targeting loops all
 packets per fort.
@@ -129,7 +129,7 @@ packets per fort.
 *Risk:* merging misses a valid pair across cell borders → check 4-neighbourhood (documented).
 *Verify:* test with 500 synthetic packets asserts pairwise result matches old brute force; bench.
 
-### P1-5 · Allocation elimination in the sim hot path
+#### P1-5 · Allocation elimination in the sim hot path
 *Symptom:* `spawned_bubbles`, `spawned_tags`, `arrivals`, `new_bolts`, `sources.to_vec()` allocate
 every frame/click; `format!` + `String` for floating tags ("Captured!", "Frozen!", orb labels).
 *Fix:* scratch buffers in `SimState` (cleared, not freed); tags become `enum TagText` rendered by the
@@ -140,7 +140,7 @@ Rust but allocator churn still costs).
 *Risk:* low.
 *Verify:* counting allocator in the bench asserts `allocs == 0` for steady-state steps.
 
-### P1-6 · Pathfinding & bake costs are load-time, keep them there
+#### P1-6 · Pathfinding & bake costs are load-time, keep them there
 *Symptom:* `rebuild_path_graph()` is O(V² · walls) with node dedupe doing `.all(...)` scans (fine at
 load); `generate_jelly_backdrop` writes 2.6 MB with per-pixel branches on bake; a visible hitch on
 level load/mode switch (~20–40 ms inferred; CI's 21–26 ms "first render" includes it).
@@ -152,7 +152,7 @@ must not block first present).
 *Gain:* level load hitch → ≤ 1 frame; keeps worst-case frame budget.
 *Verify:* startup trace; first-frame time in `--render-showcase`.
 
-### P1-7 · Cache derived UI data
+#### P1-7 · Cache derived UI data
 *Symptom:* `radial_buttons_for()` rebuilt on every pointer move; `measure_text` per frame per string;
 `active_bonus_badges()` builds a Vec per frame; `format!` for inspector strings per frame.
 *Fix:* cache radial buttons keyed by `(id, kind, level, units, lab_state, upgrades_locked)` invalidated
@@ -163,65 +163,65 @@ values change (store last-shown values).
 
 ---
 
-## P2 — Renderer & simulation micro-optimisations (drill-down)
+### P2 — Renderer & simulation micro-optimisations (drill-down)
 
-### P2-1 · `fill_circle_aa` / `fill_rounded_rect_aa` are called thousands of times per frame
+#### P2-1 · `fill_circle_aa` / `fill_rounded_rect_aa` are called thousands of times per frame
 Ambient bubbles (~36), packet trails (3 circles/packet), shadows, rings, HUD pills, badges.
 *Fix:* batch: (a) precompute span tables per radius for circles (integer radius), (b) use a
 **coverage table** (256-entry alpha LUT) instead of per-pixel float sqrt, (c) draw all circles of the
 same colour/alpha as a single pass over a sorted list (sprites already do this pattern).
 *Gain:* fill time −30–50 %. *Verify:* render bench.
 
-### P2-2 · Sprite blitting: integer fast path is already used; add "atlas + one memset per row"
+#### P2-2 · Sprite blitting: integer fast path is already used; add "atlas + one memset per row"
 `composite_jelly_creature` runs per-pixel float math for the liquid fill (`sr = px/sa` divisions per
 pixel!). Convert shell pixels to **premultiplied u32** at decode time; fill blend becomes integer ops.
 *Gain:* creature composite −40 % (it's the heaviest per-frame raster). *Verify:* microbench.
 
-### P2-3 · `format!` in `draw_generator` (lab labels, stat pills, unit counts)
+#### P2-3 · `format!` in `draw_generator` (lab labels, stat pills, unit counts)
 Unit counts as strings every frame per building; lab timer strings per frame.
 *Fix:* integer-to-ascii into a stack buffer (`itoa`-style), no allocation; only rebuild when the value
 changes (cache last value per generator in the renderer scratch).
 *Gain:* −0.1–0.3 ms + no allocs. *Verify:* alloc counter.
 
-### P2-4 · Ambient bubbles & eyes: cheap but everywhere
+#### P2-4 · Ambient bubbles & eyes: cheap but everywhere
 36 bubbles each with sin/cos; eyes per creature with gaze math. Fine today; move sin/cos to a
 **256-entry LUT** shared across the renderer (also saves WASM code size vs `libm`).
 *Gain:* small CPU + code size. *Verify:* size guard + bench.
 
-### P2-5 · WASM memory: framebuffer + bake + scratch ≈ 5.2 MB
+#### P2-5 · WASM memory: framebuffer + bake + scratch ≈ 5.2 MB
 bg_baked 2.6 MB + framebuffer 2.6 MB + back glyph cache etc. `wasm_memory` starts small then grows
 (causing `buffer` detach — see P1-3.1). *Fix:* bake into the framebuffer initially (one 2.6 MB buffer)
 since the baked scene is recomposed every frame anyway; only keep a separate bake buffer if dirty
 rects demand. *Gain:* −2.6 MB steady memory, fewer growth/reallocation events.
 
-### P2-6 · `HashMap<(char,u16), CachedGlyph>` lookup per glyph
+#### P2-6 · `HashMap<(char,u16), CachedGlyph>` lookup per glyph
 Covered by P1-2 (atlas + index math). Keep as note: the HashMap also hashes `(char,u16)` per draw.
 
-### P2-7 · `step()` boolean soup
+#### P2-7 · `step()` boolean soup
 `g.faction != Faction::Neutral && !g.frozen && !g.infected && !g.is_locked() && stats.prod > 0.0`
 per generator per frame — negligible but branchy; precompute per-generator flags when state changes
 (dirty on capture/freeze/infect). Optional.
 
-### P2-8 · AI tick cost
+#### P2-8 · AI tick cost
 AI already ticks at 4.2–5.6 s intervals (`tick_dt`), good. But `predict_building_outcome` sorts
 incoming packets per candidate and `score_target_ax` loops all generators × sources. Worst case
 (6 factions, 20 buildings, 100 packets) × per tick is fine (only 1–2 AIs tick per second). Leave;
 add a bench to prove it. If it grows (difficulty modes with faster ticks), bucket by dst (P1-4).
 
-### P2-9 · Pathfinding at high wall counts
+#### P2-9 · Pathfinding at high wall counts
 `min_dist_to_walls` loops all walls for each candidate node; node dedupe is `.all()` scans. At load
 only. Add spatial hash for wall segments if level load > 16 ms (measure per level in a new
 `--bench-load` mode).
 
-### P2-10 · `sim_speed` and `dt` clamp in `step()`
+#### P2-10 · `sim_speed` and `dt` clamp in `step()`
 Covered by P0-1; ensure `step_fixed` has no clamp path (constant 1/60) and that the accumulator caps
 steps (`max_steps=8`) to avoid spiral-of-death on tab-restore.
 
 ---
 
-## P3 — Advanced / desktop-only (after P0–P2 are measured good)
+### P3 — Advanced / desktop-only (after P0–P2 are measured good)
 
-### P3-1 · Multithreaded render (desktop)
+#### P3-1 · Multithreaded render (desktop)
 Software raster is embarrassingly parallel by horizontal bands. `rayon` split of the framebuffer into
 N bands (dynamic: bubbles, then creatures, then HUD) can use 4–8 cores. Complexity: effects that read
 the framebuffer (blend) are band-local if bands are disjoint and we don't sample across bands —
@@ -229,38 +229,38 @@ mostly true (shadows under creatures are local). *Gain:* render 3.79 ms → ~1 m
 *Risk:* medium; keep single-thread path as fallback + parity hash must match (band order fixed).
 *Verify:* hash equality single vs multi-thread; bench.
 
-### P3-2 · Optional `wgpu` presenter
+#### P3-2 · Optional `wgpu` presenter
 Upload the finished RGBA as a texture and let the GPU scale to the window. This removes CPU scaling
 cost for 1440p+ windows and gives free bilinear filtering. Not a renderer rewrite: still software
 raster, GPU only presents. *Gain:* big windows cost nothing extra.
 
-### P3-3 · Dirty-rect rendering on the CPU too
+#### P3-3 · Dirty-rect rendering on the CPU too
 Renderer emits damage rects (moving packets' swept AABBs, HUD value changes, animation regions are
 mostly static). Present only changed rects. Desktop softbuffer can present sub-rects. *Gain:* idle
 render ≤ 0.3 ms. *Risk:* damage bookkeeping; verify with full-frame diff in debug.
 
-### P3-4 · Render interpolation for 120 Hz
+#### P3-4 · Render interpolation for 120 Hz
 `alpha = acc/step`; renderer lerps packet positions and tweened values (bob, ring) between the last
 two sim states. Presentation-only, doesn't affect the sim. Enables 120 Hz monitors without a 120 Hz
 sim (the sim is 60 Hz by design).
 
-### P3-5 · Compression & asset streaming
+#### P3-5 · Compression & asset streaming
 - Use `zstd`/`lzma`-compressed assets in the desktop binary (decompress at startup into memory) for
   faster disk reads and smaller binaries.
 - In WASM, rely on the HTTP `Content-Encoding: br` for the wasm itself (server config), and keep
   assets as separate HTTP files when possible.
 
-### P3-6 · Save/replay compression
+#### P3-6 · Save/replay compression
 `.slime` replays are tiny JSON; compress with zstd if they grow. Not needed yet.
 
-### P3-7 · Shader-free "juice" budget guard
+#### P3-7 · Shader-free "juice" budget guard
 Effects can silently eat the frame. Add a per-effect ms cost (measured in F3 when enabled) and a
 settings "Effects: Low/Med/High" that toggles groups (trails, splashes, wobble, screen shake,
 hit-stop). Default High on desktop, Med on low-end (auto-detect via measured p95 in first 3 s).
 
 ---
 
-## P4 — Long-term / speculative (keep the ledger honest)
+### P4 — Long-term / speculative (keep the ledger honest)
 
 | ID | Idea | Verdict |
 | --- | --- | --- |
@@ -272,7 +272,7 @@ hit-stop). Default High on desktop, Med on low-end (auto-detect via measured p95
 
 ---
 
-## The optimisation ledger (fill as items land)
+### The optimisation ledger (fill as items land)
 
 | ID | Change | Measured before | Measured after | Δ | Date |
 | --- | --- | --- | --- | --- | --- |

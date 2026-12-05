@@ -1,11 +1,11 @@
-# GAME_FEATURES — exhaustive mechanics, parity table, gaps, and enhancements
+## GAME_FEATURES — exhaustive mechanics, parity table, gaps, and enhancements
 
 Legend: **✅ parity** (matches the 2013 game's observable behaviour), **➕ enhancement** (beyond the
 original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect** (we have it wrong).
 
 ---
 
-## 1. Core loop (the part that must be 1:1)
+### 1. Core loop (the part that must be 1:1)
 
 | ID | Mechanic | Rule as implemented / required | State |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 | M24 | AI archetypes | 6 personalities with colour biases + rival locking | ✅ |
 | M25 | Progress persistence | unlocked level, stars, scores, skips | ✅ (localStorage) |
 
-## 2. Defects & ambiguities to fix (base game correctness)
+### 2. Defects & ambiguities to fix (base game correctness)
 
 | ID | Issue | Impact | Fix |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 | G11 🐞 | `wasm_set_hat` uses `% 17`; hat count is 17 including "No Hat" — index 16 valid, 17→0 silently | minor | clamp not modulo, validate in JS |
 | G12 🐞 | `Faction::from_u32` `% 6` silently maps invalid input | robustness | clamp/assert |
 
-## 3. Missing controller/UX parity (vs 2013 mouse-only, and vs 2026 desktop expectations)
+### 3. Missing controller/UX parity (vs 2013 mouse-only, and vs 2026 desktop expectations)
 
 | ID | Feature | Why | Priority |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 | U15 | Undo the last *send* within 1 s (costs nothing since packets are data) | misclick forgiveness | P2 |
 | U16 | Drag-to-aim with ratio selector (drag distance = %) | precision alternative | P2 |
 
-## 4. Features the original had that we must never lose
+### 4. Features the original had that we must never lose
 
 * 75 hand-tuned levels in 5 difficulty bands; per-level par time & 3-star score.
 * Six AI personalities; fortress/tactical/rush archetypes; AI predicts waves.
@@ -85,9 +85,9 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 * Tutorials with a narrator (Prof. Jelly → we need **our own** character, e.g. "Dr. Bloop"; see the
   clean-room rules — the *character* must be ours, the *function* matches).
 
-## 5. Enhancements (the "more fun" list, prioritized)
+### 5. Enhancements (the "more fun" list, prioritized)
 
-### 5.1 Near-term (low risk, high value)
+#### 5.1 Near-term (low risk, high value)
 | ID | Feature | Effort | Notes |
 | --- | --- | --- | --- |
 | E01 | Replays + share (deterministic sim) | M | needs P0-4 |
@@ -100,7 +100,7 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 | E08 | Onboarding: 10-step guided tutorial with our own narrator + skip | M | |
 | E09 | "Threat overlay" (U13) + "capture forecast chip" (V05) | S | |
 
-### 5.2 Mid-term (bigger, still single-player)
+#### 5.2 Mid-term (bigger, still single-player)
 | ID | Feature | Effort | Notes |
 | --- | --- | --- | --- |
 | E10 | Campaign "remix" — 25 harder variants of levels 20–75 with modifiers | M | level data is data; cheap to author |
@@ -112,7 +112,7 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 | E16 | Lab weapon tier 3 variants (e.g., Freeze+Shield, Infect+AoE) — optional, off in "Classic" ruleset | L | scope carefully; keep classic mode pure |
 | E17 | Level editor with shareable codes | L | backlog |
 
-### 5.3 Long-term (platform)
+#### 5.3 Long-term (platform)
 | ID | Feature | Effort |
 | --- | --- | --- |
 | E18 | Multiplayer lockstep (WebRTC/LAN) | XL |
@@ -123,7 +123,7 @@ original, safe to add), **⚠ gap** (original has it, we don't), **🐞 defect**
 `Ruleset::Classic | Ruleset::Enhanced` flag, default Classic for the campaign, Enhanced for new modes.
 Parity tests only ever assert Classic.
 
-## 6. Level data & content pipeline
+### 6. Level data & content pipeline
 
 * Today: `levels.rs` is a 176 KB hand-generated table (75 levels, walls, waypoints, AIs, par times).
 * Target: levels authored as small **JSON/TOML** files in `content/levels/*.toml`, compiled to
@@ -134,13 +134,13 @@ Parity tests only ever assert Classic.
 * `content/skirmish.toml` describes generator parameters for E02.
 * Keep a `--validate-content` CLI that runs the checks locally.
 
-## 7. Balance & tuning levers (expose as data, not code)
+### 7. Balance & tuning levers (expose as data, not code)
 Speed, cap, def, production, firerate, costs per kind/tier; fort range/bolt; orb timer window &
 buff values; decay tick; AI tempo ranges per difficulty. Put them in `content/balance.toml` with a
 `classic` preset (exact 1:1) and `enhanced` preset (tuning experiments). CI test asserts the `classic`
 preset matches the hard-coded reference values.
 
-## 8. Save schema (v3 proposal)
+### 8. Save schema (v3 proposal)
 
 ```json
 {

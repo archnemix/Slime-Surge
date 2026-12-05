@@ -1,6 +1,6 @@
-# PROJECT_OVERVIEW — what Slime Surge is, and the three layers that must be true
+## PROJECT_OVERVIEW — what Slime Surge is, and the three layers that must be true
 
-## 1. Definition (one paragraph)
+### 1. Definition (one paragraph)
 
 Slime Surge is a **desktop, native, deterministic real-time tug-of-war strategy game** in the lineage
 of Jelly Go (AvoxGames, 2013): you own jelly buildings on a board, each produces units over time, you
@@ -11,7 +11,7 @@ that runs bit-identically as a native app, as WASM in the browser **test harness
 headless CI renderer — which makes it fast, testable, and extensible in ways a 2013 Flash game could
 never be.
 
-## 2. The three layers (every roadmap item belongs to exactly one)
+### 2. The three layers (every roadmap item belongs to exactly one)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -40,7 +40,7 @@ a prerequisite. This is the "exact 1:1 first, featured later, same build" requir
 at 1024×640, total ≤ 16.6 ms at 60 fps (≤ 8.3 ms if we chase 120 fps on desktop). Every feature
 declares its cost before it lands (`OPTIMIZATION.md` has the ledger).
 
-## 3. Current reality in one table
+### 3. Current reality in one table
 
 | Layer | State today | Honest assessment |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ declares its cost before it lands (`OPTIMIZATION.md` has the ledger).
 | L3 shell | Web-only DOM UI + canvas; native app is headless screenshots only | **The desktop app does not exist yet as a window.** The web harness is a test tool that grew into the only UI. This is the biggest structural gap. |
 | Tooling | CI builds/tests/renders, commits artifacts back to git | Works, but slow (~40 s/iteration), bloats git, no parity referee, no perf guards. |
 
-## 4. The quality bar we are aiming at (the "10 years later" test)
+### 4. The quality bar we are aiming at (the "10 years later" test)
 
 The 2013 original is *still* pleasant because its information design is perfect: huge numbers, obvious
 tiers, one toy aesthetic, instant physical feedback. We must keep all of that and add what a native
@@ -62,7 +62,7 @@ tiers, one toy aesthetic, instant physical feedback. We must keep all of that an
   a human would do next, plus hand-written personalities as the baseline (see `AI_AND_MODEL.md`),
 * replays, skirmish generator, daily challenge, accessibility, all from the deterministic core.
 
-## 5. Reading order for a new contributor (or an AI agent)
+### 5. Reading order for a new contributor (or an AI agent)
 
 1. `DECISIONS.md` — why desktop is the product, web is a harness.
 2. `ROADMAP_V2.md` — **the phased plan of record** (this supersedes the first 15-step sketch).

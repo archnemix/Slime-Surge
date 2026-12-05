@@ -1,11 +1,11 @@
-# DESKTOP_ARCHITECTURE — making Slime Surge a real desktop app
+## DESKTOP_ARCHITECTURE — making Slime Surge a real desktop app
 
 > Finding: `crates/slime-app` is **not an app**. It is `main()` → `--render-showcase <dir>` → write
 > PNGs and exit, or (no args) print a message and render into `ci-out/`. There is no window, no
 > event loop, no audio device, no save directory, no input. The only playable surface is the
 > browser harness. Fixing this is Phase D work; this document is the specification.
 
-## 1. Target matrix
+### 1. Target matrix
 
 | Target | Backend | Binary size goal | Startup goal |
 | --- | --- | --- | --- |
@@ -19,15 +19,15 @@ Rule: **one renderer, many presenters.** `slime-render` produces a 1024×640 RGB
 is ~100 lines that puts that buffer on a screen (`softbuffer`), in a PNG (`tiny-skia`), or in a
 canvas (WASM). Presenters may not touch game state.
 
-## 2. Recommended stack (and why)
+### 2. Recommended stack (and why)
 
-### 2.1 Windowing: `winit`
+#### 2.1 Windowing: `winit`
 * Cross-platform, no `unsafe` in user code beyond presenters, works with softbuffer.
 * Gives us IME, DPI scale, gamepad (`gilrs`), clipboard, drag-and-drop (replay files!).
 * Rejected: `egui` (window manager UI framework, wrong tool for a game board), `sdl2` (C dep,
   licensing fine but adds build friction), `tao` (Tauri, webview-oriented).
 
-### 2.2 Presentation: `softbuffer` first, `wgpu` later
+#### 2.2 Presentation: `softbuffer` first, `wgpu` later
 * The renderer is a **software rasteriser that already produces the final pixels**. `softbuffer`
   paints those pixels via `XShm`/`DIB`/`CGContext` — this is a *copy*, not a redraw, and costs
   ~1–2 ms on 1024×640 which is fine at 60 fps.
@@ -36,7 +36,7 @@ canvas (WASM). Presenters may not touch game state.
 * Rejected now: full GPU renderer (`wgpu` shape/text pipeline) — weeks of work, and the software
   renderer's *look* is the product's identity today.
 
-### 2.3 Audio: `cpal` + `kira` (or `rodio`)
+#### 2.3 Audio: `cpal` + `kira` (or `rodio`)
 * Need: 2D positional-ish mixing, pitch jitter per packet, music ducking, device selection, low
   latency (~20 ms), no clicks on suspend/resume.
 * `kira` gives mixer tracks, effects (we need ducking + low-pass for pause), clock-synced tweens.
@@ -46,7 +46,7 @@ canvas (WASM). Presenters may not touch game state.
 * Audio must decode in the background at startup (OGG/MP3 via `lewton`/`symphonia`), never on the
   first click.
 
-### 2.4 Persistence
+#### 2.4 Persistence
 * `directories` crate → `%APPDATA%/SlimeSurge` (Win), `~/Library/Application Support/SlimeSurge`
   (mac), `~/.local/share/slime-surge` (Linux).
 * One **versioned, migration-aware** save file: `save.json` + `save.backup.json`. The web harness
@@ -55,7 +55,7 @@ canvas (WASM). Presenters may not touch game state.
 * Replays: `replays/<level>-<seed>-<date>.slime` (JSON, input log; see TESTING §4).
 * Settings separate from progress (`settings.json`), so "reset progress" never nukes keybinds.
 
-### 2.5 Packaging & updates
+#### 2.5 Packaging & updates
 * **Windows:** portable ZIP + an optional Inno Setup installer. Code signing is a *later* cost; until
   then the portable ZIP avoids SmartScreen SmartScreen-heuristics surprises in a dev loop.
 * **macOS:** ad-hoc signed `.app` in a ZIP; notarisation later. Note: unsigned apps require
@@ -68,7 +68,7 @@ canvas (WASM). Presenters may not touch game state.
   (ADR-0001 §3). Add a tiny `build-info.json` emitted by CI: `{commit, date, wasm_sha}`; the harness
   fetches it to display the badge and detect stale pages to reload.
 
-### 2.6 File/module layout after the desktop work
+#### 2.6 File/module layout after the desktop work
 
 ```
 crates/
@@ -84,7 +84,7 @@ tools/               NEW: asset pipeline (font subset, bg downscale), replay ver
 `slime-platform` is the only crate allowed to depend on OS APIs; `slime-core` stays pure and
 `slime-render` stays pure, which is what makes the three-target parity feasible.
 
-## 3. Native app loop (specification)
+### 3. Native app loop (specification)
 
 ```
 main():
@@ -106,7 +106,7 @@ key actions, speeds, selections) and have *both* shells translate OS/browser eve
 the web shell calls seven ad-hoc `wasm_*` functions; unify them into one `wasm_input(ev)` ABI so the
 desktop can reuse the exact same semantics and tests can replay event logs.
 
-## 4. Frame pacing & latency on desktop
+### 4. Frame pacing & latency on desktop
 
 * **VSync on, frame pacing measured**, not assumed: use `winit`'s `RequestRedraw` + a monotonic
   clock, target `16.666 ms`; if the presenter reports a missed vblank, *drop* to the accumulator's
@@ -123,7 +123,7 @@ desktop can reuse the exact same semantics and tests can replay event logs.
 * **DPI:** render at logical 1024×640 always; presenter handles scale factor. Never render at
   2× then downscale (wasted fill rate).
 
-## 5. CLI surface (headless stays first-class)
+### 5. CLI surface (headless stays first-class)
 
 ```
 slime-app                        # play (native window)
@@ -138,7 +138,7 @@ slime-app --skirmish seed=42,factions=3,personalities=turtle+swarm --render-fram
 Every non-window mode must run **without a display server** (CI requirement) and produce
 deterministic bytes.
 
-## 6. Task checklist (Phase D, step-by-step)
+### 6. Task checklist (Phase D, step-by-step)
 
 | # | Task | Done when |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ deterministic bytes.
 | D-11 | `--replay --verify` in CI for all three targets | hashes equal; failure is loud |
 | D-12 | Remove `ci-out/` commits; publish harness + screenshots as artifacts | repo shrinks; preview still serves latest |
 
-## 7. What "streaming the app" means concretely (harness)
+### 7. What "streaming the app" means concretely (harness)
 
 The user asked for a way to *test the real app without recompiling*. The harness already runs the
 real `slime-core` + `slime-render` — that part is right. To make it a trustworthy mirror:

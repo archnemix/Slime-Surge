@@ -1,10 +1,10 @@
-# TESTING — the referee system: determinism, golden frames, replays, perf, balance, visual diff
+## TESTING — the referee system: determinism, golden frames, replays, perf, balance, visual diff
 
 Today: 17 core tests, all green, plus 9 CI screenshots. That is a good start but it cannot catch
 "the game *feels* different", can't prove web==native, and can't catch a perf regression. This
 document defines the full verification system.
 
-## 1. Layers of testing
+### 1. Layers of testing
 
 ```
 L0 compile/lint:   cargo fmt --check, cargo clippy -D warnings (workspace), wasm32 target builds
@@ -19,7 +19,7 @@ L8 visual a11y:    colour-blind simulation filters on screenshots; contrast chec
 L9 soak/fuzz:      10-minute matches at 4× speed; random input fuzz; malicious wasm inputs
 ```
 
-## 2. L3 — Golden simulation scenarios
+### 2. L3 — Golden simulation scenarios
 
 Keep as data: `crates/slime-core/tests/scenarios/*.json`
 
@@ -35,7 +35,7 @@ the wasm ABI. All three must print identical hashes. **This is the referee for e
 Reference set (10, one per rule family): tutorial send, box select + multi-send, upgrade chain,
 morph chain, fort volley, freeze, infect, capture-lab, orb drop + pickup, boss kill + scoring.
 
-## 3. L5 — Golden frames
+### 3. L5 — Golden frames
 
 The 9 showcase screenshots become *approved baselines* (`tests/golden/frames/*.png`). CI renders the
 same scenarios and computes:
@@ -45,7 +45,7 @@ same scenarios and computes:
 Approval flow: a failing diff posts an image pair as CI artifacts; a maintainer updates baselines
 with `tools/approve_frames.sh` in the same PR as the visual change.
 
-## 4. L4 — Replays
+### 4. L4 — Replays
 
 Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}}`.
 * Recorder writes on match end (auto-save last 3) + manual "save replay".
@@ -55,7 +55,7 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 * Anti-cheat isn't a concern (single player) but a replay must never execute arbitrary code — JSON
   schema validated, unknown event types rejected.
 
-## 5. L6 — Perf budgets (CI)
+### 5. L6 — Perf budgets (CI)
 
 | Metric | Budget | Where measured |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 | JS present cost (harness) | ≤ 4 ms p95 | browser bench scenario (Node + headless where available; otherwise a documented manual run) |
 | memory steady | ≤ 40 MB native / ≤ 25 MB wasm | OS metrics / `wasm memory` pages |
 
-## 6. L7 — Balance & content validation
+### 6. L7 — Balance & content validation
 
 * `--validate-content`: every level: blue start exists, all buildings reachable, min spacing,
   par time within 3× of bot completion, 3-star achievable by bot (score ≥ threshold).
@@ -76,7 +76,7 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
   levels where the *strongest* bot loses > 60 % (too hard) or wins < 5 % (too easy).
 * Skirmish generator fuzz: 1000 seeds; assert connected graph & solvable.
 
-## 7. L9 — Soak & fuzz
+### 7. L9 — Soak & fuzz
 
 * `--soak 600 --speed 4`: 10 min simulated in seconds; asserts no NaN/hash divergence/panic and
   memory stable.
@@ -85,7 +85,7 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 * WASM fuzz: invalid enum/hat/level values from JS (the current `%` reads) must clamp, not panic.
   **Important today:** a panic inside `thread_local` bricks the harness page (D4).
 
-## 8. Test infrastructure tasks (ordered)
+### 8. Test infrastructure tasks (ordered)
 
 | # | Task | Notes |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 | T9 | Colour-blind screenshot filter job | L8 |
 | T10 | Browser perf bench (Playwright when available; fallback: documented manual) | L6 |
 
-## 9. What "done" looks like
+### 9. What "done" looks like
 
 * Any rules change breaks at least one of L1–L4 before it lands (tests are the spec).
 * Any visual change produces a reviewable image diff.

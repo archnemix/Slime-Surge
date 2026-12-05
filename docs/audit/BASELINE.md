@@ -1,10 +1,10 @@
-# Baseline — measured December 5, 2026 (pre-audit freeze)
+## Baseline — measured December 5, 2026 (pre-audit freeze)
 
 Everything below was measured **in this sandbox** or read from the **CI artifacts committed by the
 last green run** (`ci-out/logs/build-and-test.log`, run at `2026-12-05 17:08:02 UTC`). It is the
 "before" picture the roadmap is judged against.
 
-## 1. Where things run
+### 1. Where things run
 
 | Surface | What it is | Key files |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Compiling/testing/rendering happens through the GitHub Actions loop (`.github/wo
 triggered by a change to `.ci/trigger`). The sandbox has python3 + node and full read access to the
 last committed `ci-out/` artifacts.
 
-## 2. Build & test (last CI run)
+### 2. Build & test (last CI run)
 
 * `cargo test --workspace`: **20 tests, all green** (17 in `slime-core`, notably:
   * all 75 levels load & visibility graph is fully connected,
@@ -31,7 +31,7 @@ last committed `ci-out/` artifacts.
   * headless bot beats the benchmark levels.)
 * Builds clean (no warnings visible in the log tail).
 
-## 3. Render timings (from `ci-out/logs/build-and-test.log`)
+### 3. Render timings (from `ci-out/logs/build-and-test.log`)
 
 ```
 04_all_units_matrix.png   (first render) 12.60 ms
@@ -46,7 +46,7 @@ Steady-state cached frame benchmark:      3.793 ms / frame
 `render()` copies the whole 2.6 MB framebuffer into a `new Uint8ClampedArray` **every frame**,
 then `putImageData` blits it — i.e. the render path is: software rasterise → CPU copy → CPU copy.
 
-## 4. Size budget (today)
+### 4. Size budget (today)
 
 | Artifact | Size | Notes |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ then `putImageData` blits it — i.e. the render path is: software rasterise →
 Typography is a **DejaVu Sans Bold** (generic) while the UI is styled as a kids' jelly game; the
 692 KB font is the single largest embedded asset.
 
-## 5. What the committed screenshots actually show (visual baseline)
+### 5. What the committed screenshots actually show (visual baseline)
 
 Reference: `ci-out/screenshots/01..09`. Honest read:
 
@@ -95,7 +95,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
    in a straight line with a small trail; arrivals just pop a ring + "Captured!" tag. There's no
    anticipation (launch wind-up), no follow-through (squash on impact), no camera or screen response.
 
-## 6. Known defects / smells found while reading the code
+### 6. Known defects / smells found while reading the code
 
 | # | Where | What |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
 | D11 | `ci-out/` in git | 7.6 MB of generated screenshots + wasm committed **on every CI run**. It's the current sync mechanism, but it bloats history fast (every run adds ~5.5 MB of PNGs). |
 | D12 | `slime-core/src/types.rs` | `Faction::from_u32`/`GeneratorKind::from_u32` use `% N` on untrusted JS input; `wasm_set_hat` clamps to `% 17` but hats are an array of 17 including "No Hat" — off-by-one smell (index 16 = "Champion Star", fine, but `hat_id` type is u8 and 17 % 17 == 0 silently resets). |
 
-## 7. Immersion hypothesis (why Jelly Go *feels* better right now)
+### 7. Immersion hypothesis (why Jelly Go *feels* better right now)
 
 Ranked, with the evidence for each:
 
@@ -132,7 +132,7 @@ Ranked, with the evidence for each:
 6. **No dead frames.** Orbit + trails + sparks + floating numbers are continuous in Jelly Go; here
    long stretches of a level (waiting for production) are visually static except tiny bubbles.
 
-## 8. The obvious "more fun than the original" levers (desktop-native advantages)
+### 8. The obvious "more fun than the original" levers (desktop-native advantages)
 
 These are things a 2013 Flash game could not do and a Rust+WASM desktop game can:
 
@@ -147,7 +147,7 @@ These are things a 2013 Flash game could not do and a Rust+WASM desktop game can
 * Accessibility: colour-blind palettes per faction, scalable HUD, reduced-motion mode — none of
   which the original had.
 
-## 9. CI continuity (verified 2026-12-05, run 47549534790)
+### 9. CI continuity (verified 2026-12-05, run 47549534790)
 
 The CI workflow triggers on **any push to `arena/**`** (the `.ci/trigger` path filter only *also*
 exists; the branch filter matches first). Confirmed by run

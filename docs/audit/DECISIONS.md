@@ -1,8 +1,8 @@
-# ADR-0001 — The web build is a *streaming test harness*; the product is a desktop app
+## ADR-0001 — The web build is a *streaming test harness*; the product is a desktop app
 
 *Status: accepted · Date: 2026-12-05 · Supersedes nothing*
 
-## Context
+### Context
 
 Slime Surge has been developed as a Rust workspace with four crates (`slime-core`, `slime-render`,
 `slime-app`, `slime-wasm`) plus a hand-written HTML/CSS/JS shell. In practice the only thing that
@@ -17,7 +17,7 @@ goes: the desktop shell becomes a first-class deliverable (window, input, packag
 audio device, GPU/software renderer choice, local saves), and the web build becomes a *thin,
 always-fresh mirror* of the same binary — not the product.
 
-## Decision
+### Decision
 
 1. **Desktop is the reference platform.** Every feature must first be true on `slime-app` running
    natively (Windows/macOS/Linux, no browser engine). If a feature only works in the web harness,
@@ -43,7 +43,7 @@ always-fresh mirror* of the same binary — not the product.
    (`gh release` / Pages). Keep exactly one "latest known good" wasm in the repo for preview
    hosting, or better: serve it from the artifact. See roadmaps.
 
-## Consequences
+### Consequences
 
 * **Positive:** the desktop binary gets real engineering (windowing, input, saves, packaging,
   performance targets measured in milliseconds not vibes). The harness becomes trustworthy
@@ -55,7 +55,7 @@ always-fresh mirror* of the same binary — not the product.
   desktop. Mitigated by golden frame hashes computed in CI on both targets (see `OPTIMIZATION.md`
   §P0-3 and `TESTING.md`).
 
-## Alternatives considered
+### Alternatives considered
 
 | Option | Why rejected |
 | --- | --- |

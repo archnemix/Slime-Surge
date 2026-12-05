@@ -1,4 +1,4 @@
-# RISKS — ranked, with mitigations and tripwires
+## RISKS — ranked, with mitigations and tripwires
 
 "Tripwire" = the observable signal that tells us the risk is materialising, *before* it's expensive.
 
@@ -25,7 +25,7 @@
 | R19 | **One-person bus factor / agent context loss** | High | Medium | These docs *are* the mitigation: roadmap, observations, decisions, specs. Every session starts by reading the last observation entry | a session asks "what were we doing?" |
 | R20 | **Level data licensing** (auto-generated tables may encode original layouts) | Medium | High | Phase A step 2: re-author levels from *observable gameplay* (video/screenshots), not extracted coordinates; keep a per-level authoring note | level coordinates match extracted dumps bit-for-bit |
 
-## Escalation policy
+### Escalation policy
 
 * Any R1/R17/R20 signal → stop feature work, do the clean-room pass, document in OBSERVATIONS.
 * Any R3/R11 signal → freeze merges until parity is green.

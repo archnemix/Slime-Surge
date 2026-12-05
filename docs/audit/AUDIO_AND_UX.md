@@ -1,6 +1,6 @@
-# AUDIO_AND_UX — sound design, feedback hierarchy, accessibility, onboarding
+## AUDIO_AND_UX — sound design, feedback hierarchy, accessibility, onboarding
 
-## 1. Why audio matters more than it looks
+### 1. Why audio matters more than it looks
 
 Jelly Go's jellies made squishy, non-punishing sounds and a calm loop; players remember it as
 "charming". Our current audio (`web/js/audio.js`) is a per-event SFX pool with cooldowns + jitter,
@@ -18,7 +18,7 @@ plus one music loop (`bgm_reef.ogg`). It works but has structural problems:
 | A8 | No mute-on-focus-loss / pause | etiquette |
 | A9 | Victory/defeat stingers exist but no "last building under attack" cue | tension missed |
 
-### Target audio architecture (desktop `kira`; harness WebAudio mirroring the same manifest)
+#### Target audio architecture (desktop `kira`; harness WebAudio mirroring the same manifest)
 
 ```
 Master ─┬─ Music bus (ducked by gameplay events) ─ chapter tracks
@@ -38,7 +38,7 @@ Master ─┬─ Music bus (ducked by gameplay events) ─ chapter tracks
 * Sound settings: master/music/SFX sliders, "silent on focus loss" (default on), "mono audio"
   accessibility, output device picker (desktop).
 
-## 2. Feedback hierarchy (visual + audio together)
+### 2. Feedback hierarchy (visual + audio together)
 
 Every gameplay event must answer: *what happened, where, how much, why*. Order of importance:
 
@@ -56,7 +56,7 @@ Every gameplay event must answer: *what happened, where, how much, why*. Order o
 Rule: **no more than one "loud" event per 250 ms.** If two happen, merge into one bigger one (this
 is what makes the original feel non-punishing).
 
-## 3. Onboarding (first 10 minutes)
+### 3. Onboarding (first 10 minutes)
 
 The original's strength: you learn by playing levels 1–10 with a narrator. Keep that, but:
 * Our narrator must be **ours** (clean-room): "Dr. Bloop" (a slime scientist with goggles) replaces
@@ -69,7 +69,7 @@ The original's strength: you learn by playing levels 1–10 with a narrator. Kee
 * Allow "skip tutorial" and "replay tutorial" from settings.
 * First-run settings prompt: palette, reduce motion, volume — 3 toggles, one screen.
 
-## 4. Menus & flow
+### 4. Menus & flow
 
 ```
 Boot → (first run? Settings+Name) → Menu (attract-mode board behind) 
@@ -82,7 +82,7 @@ Campaign → Level → Match (HUD) → Result (stars, breakdown, next/replay/map
 * Result screen shows the **score breakdown** so the scoring system is learnable.
 * "New" badges for newly unlocked content; no red dot spam.
 
-## 5. Accessibility checklist (ship in the same build)
+### 5. Accessibility checklist (ship in the same build)
 
 - [ ] Colour-blind palettes (V04) + a "mono + glyph" mode.
 - [ ] Reduced motion: no squash/wobble/shake/hit-stop; keep numbers/rings.
@@ -96,7 +96,7 @@ Campaign → Level → Match (HUD) → Result (stars, breakdown, next/replay/map
 - [ ] Colour is never the only cue (glyphs + patterns + counts).
 - [ ] Pause on focus loss (desktop), save on exit.
 
-## 6. Copy & naming (clean-room)
+### 6. Copy & naming (clean-room)
 
 Final naming set (replace every original-derived name):
 

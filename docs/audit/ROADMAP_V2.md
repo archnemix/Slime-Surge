@@ -1,4 +1,4 @@
-# ROADMAP_V2 — the plan of record (supersedes ROADMAP.md)
+## ROADMAP_V2 — the plan of record (supersedes ROADMAP.md)
 
 This is the **exhaustive, phased, step-by-step plan**. Design rule: *1:1 first, featured second, in
 the same build.* That means every phase ends with a build that is **fully playable and honest**
@@ -33,12 +33,12 @@ focused commits.
 
 ---
 
-# PHASE 0 — Truth & legal (A)
+## PHASE 0 — Truth & legal (A)
 
-### [x] A-1 · Audit + baseline *(done 2026-12-05)*
+#### [x] A-1 · Audit + baseline *(done 2026-12-05)*
 Docs: this folder. Exit met.
 
-### [ ] A-2 · Clean-room rewrite of provenance
+#### [ ] A-2 · Clean-room rewrite of provenance
 *Files:* `crates/slime-core/src/levels.rs` header, every `Jelly Go`/`_-`/`AS3`/`SWF` comment in
 `crates/**`, UI strings (AI hat names, "Prof. Jelly"), `README.md`.
 *Steps:*
@@ -51,13 +51,13 @@ Docs: this folder. Exit met.
 *Verify:* same golden hashes before/after; guard green.
 *Estimate:* 1 commit, ~2 h.
 
-### [ ] A-3 · One-command dev loop
+#### [ ] A-3 · One-command dev loop
 *Files:* `Makefile` (or `justfile`), `web/serve.py`, `crates/slime-app/src/main.rs` (CLI).
 *Steps:* `make run|web|shots|check|bench`; add `--render-level N --after S --out F.png`;
 `--bench-sim`; `--bench-load`; document in CONTRIBUTING.md.
 *Verify:* from clean clone, each target works on a machine with Rust; sandbox paths documented.
 
-### [ ] A-4 · CI hygiene: artifacts, not git
+#### [ ] A-4 · CI hygiene: artifacts, not git
 *Files:* `.github/workflows/ci.yml`, `.gitignore`.
 *Steps:*
 1. Stop committing `ci-out/` (keep one "latest harness wasm" at a stable path only if the preview
@@ -67,60 +67,60 @@ Docs: this folder. Exit met.
 4. Add `build-info.json` (commit, date, wasm sha) used by the harness badge (ADR-0001 §3).
 *Verify:* repo size stops growing per run; preview still serves.
 
-### [ ] A-5 · CONTRIBUTING + code map
+#### [ ] A-5 · CONTRIBUTING + code map
 *Files:* `CONTRIBUTING.md`.
 *Steps:* architecture diagram (PROJECT_OVERVIEW §2), layer rules (I-1/I-2), how to add a rule/test, how
 to author a level, how to render a screenshot, naming rules from AUDIO_AND_UX §6.
 
 ---
 
-# PHASE 1 — Legibility (the "reads at a glance" phase)
+## PHASE 1 — Legibility (the "reads at a glance" phase)
 
 > Why first among visual work: without this, everything else is decoration on a blurry board.
 
-### [ ] B-1 · Text renderer rebuild (prerequisite for badges)
+#### [ ] B-1 · Text renderer rebuild (prerequisite for badges)
 *Files:* `crates/slime-render/src/hud.rs` (text fns), new `crates/slime-render/src/atlas.rs`,
 `tools/gen_atlas.py`, `crates/slime-render/src/assets.rs`.
 *Steps:* subset font (P1-1); bake atlas at 5 sizes with baked 1-px outline; draw spans; remove
 per-glyph fontdue path from the frame loop (keep fallback); add glyph-coverage test.
 *Verify:* text-draws/frame −80 %; no missing glyphs (test); startup glyph prewarm removed.
 
-### [ ] B-2 · Count badges + capacity rings (V01/V02)
+#### [ ] B-2 · Count badges + capacity rings (V01/V02)
 *Files:* `slime-render/lib.rs::draw_generator`, `types.rs` (ring state), new `ui/badges.rs`.
 *Steps:* badge component (dark glass, faction tint, tabular bold), always on; ring arc with cap/decay
 states; amber at ≥90 %; pulse on production; reduced-motion variant.
 *Verify:* VISUAL G1 (readability), G5 (sizes), perf ≤ 0.4 ms for 15 badges.
 
-### [ ] B-3 · Tier silhouettes + pedestal accents (V03)
+#### [ ] B-3 · Tier silhouettes + pedestal accents (V03)
 *Files:* `creatures.rs` (motif overlays), `lib.rs` (accent stripe), `assets.rs` (no new files: motifs
 drawn procedurally, reuse hat-drawing vocabulary).
 *Steps:* shape deltas per tier; move pips to pedestal lip (larger); accent band thickness by tier.
 *Verify:* G2 timed silhouette test.
 
-### [ ] B-4 · Faction triple-channel identity (V04)
+#### [ ] B-4 · Faction triple-channel identity (V04)
 *Files:* `types.rs::palette` (add glyph + pattern ids), `lib.rs` badges, settings.
 *Steps:* glyphs on badges, patterns on pedestal rims, CB-safe palette set, mono+glyph mode.
 *Verify:* G3 (deuteranope simulation on screenshots).
 
-### [ ] B-5 · Target chip: one element for aim + forecast (V05)
+#### [ ] B-5 · Target chip: one element for aim + forecast (V05)
 *Files:* `hud.rs` (replace hover card + send lines), `simulation.rs` (`forecast()` helper).
 *Steps:* single chip anchored at target; shows exact outcome ("WIN by 3" / "SHORT by 5"), and on hover
 without selection shows stats; remove the old dual panels.
 *Verify:* no duplicate info on screen; chip never overlaps HUD (layout test at 2 window sizes).
 
-### [ ] B-6 · Walls & light rig (V06/V07)
+#### [ ] B-6 · Walls & light rig (V06/V07)
 *Files:* `creatures.rs::bake_slime_barrier`, `canvas2d.rs` (shadow helpers), `lib.rs` (dynamic
 contact shadows).
 *Steps:* bevel/contact shadow/drip; global light constant; dynamic shadow follows bob/squash.
 *Verify:* "anything pasted on?" review; render bench delta ≤ +0.3 ms.
 
-### [ ] B-7 · Background grade + fix theme mapping (V08, defect D1)
+#### [ ] B-7 · Background grade + fix theme mapping (V08, defect D1)
 *Files:* `assets.rs` (mapping), `canvas2d.rs` (contrast plate), `web/css/screens.css` (align).
 *Steps:* correct chapter→art mapping; prebake base variants (P1-6); plateau desaturation behind
 clusters; CSS uses the same mapping.
 *Verify:* screenshots show correct biome per chapter; level-load hitch ≤ 1 frame.
 
-### [ ] B-8 · Idle life & state animations (V09–V12 partial)
+#### [ ] B-8 · Idle life & state animations (V09–V12 partial)
 *Files:* `creatures.rs` (blink), `lib.rs` (lean/hop), `effects.rs` (state visuals).
 *Steps:* blinks, leans toward nearest packet, happy hop on reinforce; frozen crack on thaw; infected
 veins; per-buff distinct particles.
@@ -130,9 +130,9 @@ veins; per-buff distinct particles.
 
 ---
 
-# PHASE 2 — Correctness & performance ("smooth, deterministic, small")
+## PHASE 2 — Correctness & performance ("smooth, deterministic, small")
 
-### [ ] 2A · Determinism foundation
+#### [ ] 2A · Determinism foundation
 * C-P1 (was P0-1) fixed-step clock + `step_fixed` + tests (speed vs fps equality).
 * C-P3 parity referee: `SimState::hash()`, 10 scenario JSONs, native `--replay --verify`, wasm side
   Node verifier, CI matrix job.
@@ -141,19 +141,19 @@ veins; per-buff distinct particles.
 * C-P6 CI guards (size, sim ms, render ms, hashes).
 *Verify:* native/wasm/CI hashes identical on 10 scenarios; guards fail when artificially broken.
 
-### [ ] 2B · Hot paths
+#### [ ] 2B · Hot paths
 * C-P2 scene-dirty flag (remove per-frame bake hashing).
 * C-P4b packet spatial grid + bucketed merges + scratch buffers (P1-4/P1-5).
 * C-P7 UI caches (radial, text measure, HUD strings) (P1-7).
 * C-P8 allocation counter in bench → assert zero steady-state allocs.
 *Verify:* L75 `--bench-sim` ≤ 2 ms; merge test vs brute force on 500 packets.
 
-### [ ] 2C · Bundle & text
+#### [ ] 2C · Bundle & text
 * C-P9 bundle diet (font subset, bg downscale, PNG re-encode, wasm-opt flags) → ≤ 1.0 MB, then ≤ 700 KB.
 * C-P10 glyph atlas runtime (if not already landed in B-1) + no `format!` in frame loop (P2-3).
 *Verify:* size guard; first paint.
 
-### [ ] 2D · Renderer micro
+#### [ ] 2D · Renderer micro
 * P2-1 circle/rect batching + coverage LUT; P2-2 integer premultiplied sprite blending; P2-4 trig LUT;
   P2-5 single framebuffer memory; P3-3 optional dirty rects (if cheap).
 *Verify:* ledger rows filled; render p95 ≤ 5 ms native.
@@ -162,107 +162,107 @@ veins; per-buff distinct particles.
 
 ---
 
-# PHASE 3 — Juice & feel
+## PHASE 3 — Juice & feel
 
-### [ ] C-1 · Packet lifecycle (V09)
-### [ ] C-2 · Capture flood + wobble (V10)
-### [ ] C-3 · Camera (optional) + hit-stop + shake, all in settings (V12/F)
-### [ ] C-4 · Audio manifest (shared desktop/web) + voice limiter + ducking + lab loop + tension cue (AUDIO §1)
-### [ ] C-5 · Feedback hierarchy pass (AUDIO §2): one loud event/250 ms; threat chevrons (U13)
-### [ ] C-6 · Feel survey + tuning (record results in OBSERVATIONS)
+#### [ ] C-1 · Packet lifecycle (V09)
+#### [ ] C-2 · Capture flood + wobble (V10)
+#### [ ] C-3 · Camera (optional) + hit-stop + shake, all in settings (V12/F)
+#### [ ] C-4 · Audio manifest (shared desktop/web) + voice limiter + ducking + lab loop + tension cue (AUDIO §1)
+#### [ ] C-5 · Feedback hierarchy pass (AUDIO §2): one loud event/250 ms; threat chevrons (U13)
+#### [ ] C-6 · Feel survey + tuning (record results in OBSERVATIONS)
 
 **Exit:** recorded 10 s clips show continuous motion; survey ≥ "good" from 3 testers; reduced-motion
 mode respects all of it.
 
 ---
 
-# PHASE 4 — The desktop app (the actual product)
+## PHASE 4 — The desktop app (the actual product)
 
-### [ ] D-1 · `slime-platform` crate + window (winit) + softbuffer presenter (DESKTOP D-1..D-3)
-### [ ] D-2 · Fixed-step loop + present pacing + F3 (D-2)
-### [ ] D-3 · Unified `InputEvent` in core; both shells translate into it (D-4)
-### [ ] D-4 · Native audio via kira + shared manifest (D-5/C-4)
-### [ ] D-5 · Saves/settings in platform dirs + migration + atomic writes (D-6)
-### [ ] D-6 · Fullscreen/DPI/aspect/scale settings (D-7)
-### [ ] D-7 · Gamepad (gilrs) + keybind remap (D-8, U08/U10)
-### [ ] D-8 · Packaging scripts + CI artifacts (D-9)
-### [ ] D-9 · Harness upgrades: build stamp, auto-reload pill, save export/import, F3 (D-10/ADR-0001)
-### [ ] D-10 · `--replay --verify` across all targets in CI (D-11)
-### [ ] D-11 · Retire `ci-out/` commits; publish harness (D-12)
+#### [ ] D-1 · `slime-platform` crate + window (winit) + softbuffer presenter (DESKTOP D-1..D-3)
+#### [ ] D-2 · Fixed-step loop + present pacing + F3 (D-2)
+#### [ ] D-3 · Unified `InputEvent` in core; both shells translate into it (D-4)
+#### [ ] D-4 · Native audio via kira + shared manifest (D-5/C-4)
+#### [ ] D-5 · Saves/settings in platform dirs + migration + atomic writes (D-6)
+#### [ ] D-6 · Fullscreen/DPI/aspect/scale settings (D-7)
+#### [ ] D-7 · Gamepad (gilrs) + keybind remap (D-8, U08/U10)
+#### [ ] D-8 · Packaging scripts + CI artifacts (D-9)
+#### [ ] D-9 · Harness upgrades: build stamp, auto-reload pill, save export/import, F3 (D-10/ADR-0001)
+#### [ ] D-10 · `--replay --verify` across all targets in CI (D-11)
+#### [ ] D-11 · Retire `ci-out/` commits; publish harness (D-12)
 
 **Exit:** downloadable build for Win/mac/Linux opens a window, plays a full level, saves and replays;
 harness shows the same build stamp and identical behaviour.
 
 ---
 
-# PHASE 5 — Shell parity & progression
+## PHASE 5 — Shell parity & progression
 
-### [ ] E-1 · Style tokens shared Rust↔CSS (V15) + lint guard (G4)
-### [ ] E-2 · Menu: attract mode + unified panels (V18)
-### [ ] E-3 · Level select: chapter bands, best/par, boss tags, a11y palette picker (V18/U11)
-### [ ] E-4 · Result screen with score breakdown + star animation
-### [ ] E-5 · Save v3 + migration + export/import (GAME_FEATURES §8) + leaderboards (E04)
-### [ ] E-6 · Star shop (cosmetics + QoL only) (E06)
-### [ ] E-7 · Settings screen (audio/video/a11y/controls/AI) (AUDIO §1, U10)
-### [ ] E-8 · Onboarding rewrite with Dr. Bloop + spotlight steps (AUDIO §3, E08)
-
----
-
-# PHASE 6 — AI tier 1: human tempo (no ML)
-
-### [ ] F-1 · Tempo layer (Poisson bursts, thinking pauses, hold-back, anti-metronome) (Rung 1)
-### [ ] F-2 · Feints + window acceleration (Rung 1)
-### [ ] F-3 · Difficulty profiles ×5 + adaptive (transparent) (Rung 2)
-### [ ] F-4 · 4 new personalities (Opportunist, Economist, Guerilla, Mirror) (Rung 2)
-### [ ] F-5 · AI mood indicator in HUD (readable intent)
-### [ ] F-6 · Blind A/B protocol + results logged; eval script `tools/ai/eval.py` (Rung 6)
+#### [ ] E-1 · Style tokens shared Rust↔CSS (V15) + lint guard (G4)
+#### [ ] E-2 · Menu: attract mode + unified panels (V18)
+#### [ ] E-3 · Level select: chapter bands, best/par, boss tags, a11y palette picker (V18/U11)
+#### [ ] E-4 · Result screen with score breakdown + star animation
+#### [ ] E-5 · Save v3 + migration + export/import (GAME_FEATURES §8) + leaderboards (E04)
+#### [ ] E-6 · Star shop (cosmetics + QoL only) (E06)
+#### [ ] E-7 · Settings screen (audio/video/a11y/controls/AI) (AUDIO §1, U10)
+#### [ ] E-8 · Onboarding rewrite with Dr. Bloop + spotlight steps (AUDIO §3, E08)
 
 ---
 
-# PHASE 7 — Modes & content (more game)
+## PHASE 6 — AI tier 1: human tempo (no ML)
 
-### [ ] G-1 · Replays UI (list, play, scrub, share file) (E01)
-### [ ] G-2 · Skirmish generator + presets + seed sharing (E02)
-### [ ] G-3 · Daily challenge (E03)
-### [ ] G-4 · Modifiers system behind `Ruleset::Enhanced` (E11)
-### [ ] G-5 · Remix campaign 25 levels (E10)
-### [ ] G-6 · Ghost racing vs replays (E14)
-### [ ] G-7 · Level TOML pipeline + validator + `--validate-content` (GAME_FEATURES §6)
-### [ ] G-8 · Endless mode (E12)
+#### [ ] F-1 · Tempo layer (Poisson bursts, thinking pauses, hold-back, anti-metronome) (Rung 1)
+#### [ ] F-2 · Feints + window acceleration (Rung 1)
+#### [ ] F-3 · Difficulty profiles ×5 + adaptive (transparent) (Rung 2)
+#### [ ] F-4 · 4 new personalities (Opportunist, Economist, Guerilla, Mirror) (Rung 2)
+#### [ ] F-5 · AI mood indicator in HUD (readable intent)
+#### [ ] F-6 · Blind A/B protocol + results logged; eval script `tools/ai/eval.py` (Rung 6)
 
 ---
 
-# PHASE 8 — AI tier 2: the tiny local model (featured, optional)
+## PHASE 7 — Modes & content (more game)
+
+#### [ ] G-1 · Replays UI (list, play, scrub, share file) (E01)
+#### [ ] G-2 · Skirmish generator + presets + seed sharing (E02)
+#### [ ] G-3 · Daily challenge (E03)
+#### [ ] G-4 · Modifiers system behind `Ruleset::Enhanced` (E11)
+#### [ ] G-5 · Remix campaign 25 levels (E10)
+#### [ ] G-6 · Ghost racing vs replays (E14)
+#### [ ] G-7 · Level TOML pipeline + validator + `--validate-content` (GAME_FEATURES §6)
+#### [ ] G-8 · Endless mode (E12)
+
+---
+
+## PHASE 8 — AI tier 2: the tiny local model (featured, optional)
 
 > Gate: Phase 6 metrics must be in the human band first; the model must *beat the metrics*, not
 > replace them.
 
-### [ ] H-1 · `Opponent` trait + settings + fallback + weights manifest loader (Rung 4.4/4.6 F1)
-### [ ] H-2 · Behaviour-cloning booster (Rung 3 / F2) — the first "Adaptive" tier
-### [ ] H-3 · Data pipeline: replay export (opt-in), corpus tooling, synthetic self-play (Rung 3/4.3)
-### [ ] H-4 · Tiny net inference: int8 CNN/transformer, CPU, ≤ 5 ms/decision, action-level determinism (Rung 4.1–4.4)
-### [ ] H-5 · Quantisation + eval suite: win-rate matrix, behavioural metrics, human-band check (Rung 4.2)
-### [ ] H-6 · Blind human evaluation + tuning + "Human-like (experimental)" label (Rung 4.6 F5)
-### [ ] H-7 · 3 personalities from checkpoints (Gambler/Wall/Surgeon) (F6)
-### [ ] H-8 · Rival memory across matches (Rung 5)
+#### [ ] H-1 · `Opponent` trait + settings + fallback + weights manifest loader (Rung 4.4/4.6 F1)
+#### [ ] H-2 · Behaviour-cloning booster (Rung 3 / F2) — the first "Adaptive" tier
+#### [ ] H-3 · Data pipeline: replay export (opt-in), corpus tooling, synthetic self-play (Rung 3/4.3)
+#### [ ] H-4 · Tiny net inference: int8 CNN/transformer, CPU, ≤ 5 ms/decision, action-level determinism (Rung 4.1–4.4)
+#### [ ] H-5 · Quantisation + eval suite: win-rate matrix, behavioural metrics, human-band check (Rung 4.2)
+#### [ ] H-6 · Blind human evaluation + tuning + "Human-like (experimental)" label (Rung 4.6 F5)
+#### [ ] H-7 · 3 personalities from checkpoints (Gambler/Wall/Surgeon) (F6)
+#### [ ] H-8 · Rival memory across matches (Rung 5)
 
 **Exit:** Human-like selected → model lazy-loads (8–20 MB), decisions ≤ 5 ms, blind eval significant,
 classic/adaptive untouched, replays deterministic at action level.
 
 ---
 
-# PHASE 9 — Release hardening
+## PHASE 9 — Release hardening
 
-### [ ] I-1 · Accessibility audit (AUDIO §5 checklist) + ARIA board mirror
-### [ ] I-2 · Soak/fuzz nightly green (TESTING L9)
-### [ ] I-3 · Perf budgets locked; auto-degrade effects on weak hardware (P3-7)
-### [ ] I-4 · Packaging polish: icons, version metadata, portable+installer, macOS ad-hoc, AppImage
-### [ ] I-5 · Docs: player README, controls card, troubleshooting (unsigned macOS notes)
-### [ ] I-6 · Release checklist + tag + harness release + screenshots gallery
+#### [ ] I-1 · Accessibility audit (AUDIO §5 checklist) + ARIA board mirror
+#### [ ] I-2 · Soak/fuzz nightly green (TESTING L9)
+#### [ ] I-3 · Perf budgets locked; auto-degrade effects on weak hardware (P3-7)
+#### [ ] I-4 · Packaging polish: icons, version metadata, portable+installer, macOS ad-hoc, AppImage
+#### [ ] I-5 · Docs: player README, controls card, troubleshooting (unsigned macOS notes)
+#### [ ] I-6 · Release checklist + tag + harness release + screenshots gallery
 
 ---
 
-# Effort map (rough, for sequencing sanity)
+## Effort map (rough, for sequencing sanity)
 
 | Phase | Relative effort | Risk |
 | --- | --- | --- |
@@ -277,7 +277,7 @@ classic/adaptive untouched, replays deterministic at action level.
 | 8 | XL (ML) | medium–high |
 | 9 | M | low |
 
-# Dependency graph (why this order)
+## Dependency graph (why this order)
 
 ```
 0 ─▶ 1 ─▶ 2 ─┬─▶ 3 ─▶ 4 ─▶ 5 ─┬─▶ 6 ─▶ 8

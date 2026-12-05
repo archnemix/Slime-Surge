@@ -1,9 +1,9 @@
-# BACKLOG — the exhaustive idea register (everything, not just what we'll do)
+## BACKLOG — the exhaustive idea register (everything, not just what we'll do)
 
 Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = kept for reference ·
 `no` = explicitly rejected (with reason). IDs are stable so observations can reference them.
 
-## A. Visual / art (see VISUAL_SPEC for the ones marked ship)
+### A. Visual / art (see VISUAL_SPEC for the ones marked ship)
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | A19 | Screen-space bloom | no in software raster; later with GPU only |
 | A20 | Colour grading LUTs per chapter | later, cheap with a LUT table |
 
-## B. Mechanics / features (see GAME_FEATURES)
+### B. Mechanics / features (see GAME_FEATURES)
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | B29 | Achievement expansion (18 → 40) | later |
 | B30 | Weekly seed challenge with fixed ruleset | later |
 
-## C. AI (see AI_AND_MODEL)
+### C. AI (see AI_AND_MODEL)
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | C09 | Self-play league with Elo | later |
 | C10 | Online opponent ghosts | park |
 
-## D. Platform / engineering (see OPTIMIZATION / DESKTOP_ARCHITECTURE)
+### D. Platform / engineering (see OPTIMIZATION / DESKTOP_ARCHITECTURE)
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | D23 | Telemetry (opt-in only, local JSON export) | ship (needed for AI data) |
 | D24 | A/B ruleset flags for tuning experiments | ship (balance.toml) |
 
-## E. Audio (see AUDIO_AND_UX)
+### E. Audio (see AUDIO_AND_UX)
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | E-A07 | Voice acting for Dr. Bloop | park (cost) |
 | E-A08 | 3D positional audio | no (2D board) |
 
-## F. Content
+### F. Content
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | F06 | Daily/weekly curated skirmishes | later |
 | F07 | Community level codes | park |
 
-## G. Docs / process
+### G. Docs / process
 
 | ID | Idea | Status |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 | G05 | Auto-generated changelog from commits | later |
 | G06 | Design review notes per phase | ship |
 
-## Explicit "no" list (so nobody re-litigates)
+### Explicit "no" list (so nobody re-litigates)
 
 Fog of war · hero units · random mid-match events · balance-affecting meta-progression · gameplay
 JS · web as the product · GPU rewrite before measurement · committing build artifacts forever ·

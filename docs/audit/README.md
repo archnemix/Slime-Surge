@@ -1,10 +1,10 @@
-# Slime Surge — Jelly Go parity audit & engineering plan
+## Slime Surge — Jelly Go parity audit & engineering plan
 
 This folder is the **single source of truth** for making Slime Surge the definitive modern
 descendant of Jelly Go: identical rules and feel, desktop-native, heavily optimised, and with
 features the 2013 original never had.
 
-## Start here
+### Start here
 
 | File | What it is |
 | --- | --- |
@@ -14,7 +14,7 @@ features the 2013 original never had.
 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | Three-layer architecture, invariants, "1:1 first, featured later, same build". |
 | [`BASELINE.md`](./BASELINE.md) | Frozen measurements (build, render ms, sizes, CI behaviour) and the D1–D12 defect register. |
 
-## Deep dives (the detail behind each phase)
+### Deep dives (the detail behind each phase)
 
 | File | Covers |
 | --- | --- |
@@ -30,7 +30,7 @@ features the 2013 original never had.
 | [`JELLY_GO_REFERENCE.md`](./JELLY_GO_REFERENCE.md) | What the original is/does + clean-room rules (what we may and may not copy). |
 | [`SOURCES.md`](./SOURCES.md) | Provenance of every claim; how to research the original legally. |
 
-## Working agreement
+### Working agreement
 
 1. **One step at a time, in phase order.** A step is done only when its exit criteria are met *and*
    an `OBSERVATIONS.md` entry exists with numbers.
@@ -39,7 +39,7 @@ features the 2013 original never had.
 3. **Parity first.** `Ruleset::Classic` stays bit-identical; enhancements live behind toggles.
 4. **Don't get sued.** Copy rules and feel, never files, names, characters or extracted data.
 
-## Where the code lives
+### Where the code lives
 
 `main` was empty at session start; the game lived on `arena/c262d4ee-slime-surge` (tip `b305e30`).
 It is merged into this session's branch `arena/baafb38c-slime-surge` (merge `4ba6f2c`), and this

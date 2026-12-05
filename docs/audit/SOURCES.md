@@ -1,10 +1,10 @@
-# SOURCES — where each claim comes from, and how to research the original legitimately
+## SOURCES — where each claim comes from, and how to research the original legitimately
 
 Rule: **do not decompile, re-host, or ship anything from the original game.** Research is about
 observable behaviour (rules, numbers, feel) and about *our own* engineering. This file records what
 was consulted and what was deliberately avoided.
 
-## 1. The original game (Jelly Go, AvoxGames, 2013)
+### 1. The original game (Jelly Go, AvoxGames, 2013)
 
 | Kind | Source | What it gave us |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ was consulted and what was deliberately avoided.
 * Level layouts: the current `levels.rs` claims extraction. Phase A step A-2 re-authors them from
   *play observation* (video/screenshots/feel), not coordinate dumps. See RISKS R20.
 
-## 2. Engineering references used for the plan
+### 2. Engineering references used for the plan
 
 | Topic | Reference | Use |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ was consulted and what was deliberately avoided.
 | Behaviour cloning / tiny policy nets | standard imitation-learning practice; distillation (teacher ensemble → student) | Rung 3/4 |
 | Accessibility | WCAG 2.2 contrast, colour-blind simulation practice | V04, V19, AUDIO_AND_UX §5 |
 
-## 3. Facts measured in *this* repo (not external)
+### 3. Facts measured in *this* repo (not external)
 
 | Fact | Where it was measured |
 | --- | --- |
@@ -50,7 +50,7 @@ was consulted and what was deliberately avoided.
 | full-frame `putImageData` per frame | `web/js/app.js` frame loop |
 | theme→background mapping mismatch | `crates/slime-render/src/assets.rs` vs `web/css/screens.css` |
 
-## 4. How to research more of the original *safely*
+### 4. How to research more of the original *safely*
 
 1. Play it (if a working mirror exists) and **record only behaviour**: numbers on screen, timing,
    control responses, difficulty curve. Write them into `JELLY_GO_REFERENCE.md` as prose, not as

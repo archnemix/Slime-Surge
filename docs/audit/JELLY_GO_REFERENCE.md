@@ -1,11 +1,11 @@
-# Jelly Go — reference notes & clean-room rules
+## Jelly Go — reference notes & clean-room rules
 
 Sources: Kongregate game page & player discussion (2013–2021), the developer's own patch notes
 ("no auto pause", "level 45 became much easier", "high score table"), and mechanics mirrors from
 multiple portal descriptions of the game. No decompiled SWF was used: the previous work on this repo
 *describes* itself as "extracted from Jelly Go", which is a **legal risk to be removed**, see §4.
 
-## 1. What the game is, mechanically
+### 1. What the game is, mechanically
 
 * 2013 Flash real-time strategy / "tug-of-war" by **AvoxGames**, 800×600 stage, mouse only.
 * You are the **blue** jelly kingdom. Buildings are jelly creatures sitting on plates. Each building
@@ -38,7 +38,7 @@ multiple portal descriptions of the game. No decompiled SWF was used: the previo
   a rival), tactical (lab + feed), siege (coordinated waves), rush (boss surge). The AI *predicts*
   incoming waves before spending units, which is why it feels smart.
 
-## 2. Why it felt immersive in 2013 (from player comments)
+### 2. Why it felt immersive in 2013 (from player comments)
 
 * "Actual strategy, several routes to victory" — the three building kinds are genuinely different
   plans, not flavour.
@@ -48,7 +48,7 @@ multiple portal descriptions of the game. No decompiled SWF was used: the previo
   of AI and possibly personality types"**, hats with bonuses.
   → Community requests tell us exactly what "more fun additions" should be.
 
-## 3. Feature checklist we must match (or deliberately improve)
+### 3. Feature checklist we must match (or deliberately improve)
 
 | Feature | Jelly Go | Slime Surge today | Verdict |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ multiple portal descriptions of the game. No decompiled SWF was used: the previo
 | Level editor / skirmish | no (requested) | no | **opportunity** |
 | Replays | no | no (but sim is deterministic) | **opportunity** |
 
-## 4. Clean-room rules (how we avoid being sued / DMCA'd)
+### 4. Clean-room rules (how we avoid being sued / DMCA'd)
 
 The mechanics above are **rules and ideas** — game rules are not protected by copyright. What *is*
 protected and must never be shipped:
