@@ -362,3 +362,40 @@ allocation is still a correct change — it removes a real allocation and the ne
 `clock_str` is covered by tests — but its performance effect is **unmeasured**.
 Written down twice-wrong then corrected in the same session, which is the only
 reason to keep both versions here.
+
+### 3.10 Entry 3 addendum — the deterministic gate paid for itself immediately
+
+The callgrind gate was worth building for one reason: **it produced the first
+performance number in this audit that is not noise.**
+
+```
+instructions_total  7,872,961,569  (baseline)
+                    7,269,603,850  (after BilinearRow)   -7.66 %, -603 M
+```
+
+Identical input, identical instructions regardless of runner. Compare with the
+wall-clock benchmark, which gave 2.321 ms and 3.314 ms for the *same binary*.
+
+What the profile showed, and what it cost me to see it:
+
+1. **First run was useless** — 28 % of instructions attributed to `???`. Cause:
+   `[profile.profiling]` inherits `release`, and `release` sets
+   `strip = "symbols"`, which deletes the debug info `debug = ...` just added.
+2. **Second run: `sample_bilinear_pm` was ~30 % of the program.** It recomputed
+   `floor`, clamps, `min`s and float→int *per pixel* for a sampling pattern where
+   `v` is row-constant and `u` is linear.
+3. Hoisting to once per row removed 603 M instructions with **byte-identical
+   output**, proved by three equivalence tests.
+
+New profile shape (top entries): `draw_generator` 16.4 % + 10.3 % (slice
+indexing) + 8.1 %, `fill_rounded_rect_aa` 6.9 %, `render_into` 5.5 %,
+`draw_text_left` 4.0 %. The generator draw loop is the next target.
+
+### 3.11 A workflow trap worth remembering
+
+`- name: Build benchmark (profiling profile: symbols are required)` made the
+entire `bench.yml` invalid: YAML reads `: ` inside an unquoted scalar as a
+key/value separator, so GitHub reported "this run likely failed because of a
+workflow file issue" and **the job never started**. Fixed, and `ci.yml` now
+validates every workflow file with PyYAML before doing anything else, so this
+fails loudly with a line number instead of a mystery red X.

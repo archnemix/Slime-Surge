@@ -15,14 +15,14 @@
 | 6 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | 175 |
 | 7 | [`GAME_FEATURES.md`](./GAME_FEATURES.md) | 161 |
 | 8 | [`JELLY_GO_REFERENCE.md`](./JELLY_GO_REFERENCE.md) | 95 |
-| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 364 |
+| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 401 |
 | 10 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 298 |
 | 11 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | 72 |
 | 12 | [`README.md`](./README.md) | 49 |
 | 13 | [`RISKS.md`](./RISKS.md) | 32 |
 | 14 | [`ROADMAP.md`](./ROADMAP.md) | 265 |
 | 15 | [`ROADMAP_V2.md`](./ROADMAP_V2.md) | 324 |
-| 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 399 |
+| 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 439 |
 | 17 | [`SOURCES.md`](./SOURCES.md) | 62 |
 | 18 | [`TESTING.md`](./TESTING.md) | 108 |
 | 19 | [`VERIFICATION.md`](./VERIFICATION.md) | 313 |
@@ -1586,6 +1586,43 @@ allocation is still a correct change — it removes a real allocation and the ne
 Written down twice-wrong then corrected in the same session, which is the only
 reason to keep both versions here.
 
+### 3.10 Entry 3 addendum — the deterministic gate paid for itself immediately
+
+The callgrind gate was worth building for one reason: **it produced the first
+performance number in this audit that is not noise.**
+
+```
+instructions_total  7,872,961,569  (baseline)
+                    7,269,603,850  (after BilinearRow)   -7.66 %, -603 M
+```
+
+Identical input, identical instructions regardless of runner. Compare with the
+wall-clock benchmark, which gave 2.321 ms and 3.314 ms for the *same binary*.
+
+What the profile showed, and what it cost me to see it:
+
+1. **First run was useless** — 28 % of instructions attributed to `???`. Cause:
+   `[profile.profiling]` inherits `release`, and `release` sets
+   `strip = "symbols"`, which deletes the debug info `debug = ...` just added.
+2. **Second run: `sample_bilinear_pm` was ~30 % of the program.** It recomputed
+   `floor`, clamps, `min`s and float→int *per pixel* for a sampling pattern where
+   `v` is row-constant and `u` is linear.
+3. Hoisting to once per row removed 603 M instructions with **byte-identical
+   output**, proved by three equivalence tests.
+
+New profile shape (top entries): `draw_generator` 16.4 % + 10.3 % (slice
+indexing) + 8.1 %, `fill_rounded_rect_aa` 6.9 %, `render_into` 5.5 %,
+`draw_text_left` 4.0 %. The generator draw loop is the next target.
+
+### 3.11 A workflow trap worth remembering
+
+`- name: Build benchmark (profiling profile: symbols are required)` made the
+entire `bench.yml` invalid: YAML reads `: ` inside an unquoted scalar as a
+key/value separator, so GitHub reported "this run likely failed because of a
+workflow file issue" and **the job never started**. Fixed, and `ci.yml` now
+validates every workflow file with PyYAML before doing anything else, so this
+fails loudly with a line number instead of a mystery red X.
+
 <a id="OPTIMIZATION.md"></a>
 
 # 📄 OPTIMIZATION.md
@@ -2908,6 +2945,46 @@ steady-state benchmark. Add more frames over time and PGO gets better.
 regression in the 9 golden screenshots.
 
 ---
+
+## 2.5 The first measurement that actually worked
+
+After the callgrind gate landed, the profile named one function unambiguously:
+
+```
+28% of all instructions were attributed to raw addresses -> fixed by un-stripping
+the profiling profile (strip = "symbols" in release defeated debug = line-tables-only)
+
+then:
+16.43%  canvas2d::sample_bilinear_pm
+ 6.75%  slice indexing inside sample_bilinear_pm
+ 3.06%  cmp inside sample_bilinear_pm
+ 2.54%  floorf
+ 1.76%  f32 conversion inside sample_bilinear_pm
+```
+
+`sample_bilinear_pm` was **~30 % of everything the program did**, and it was
+recomputing `floor`, two clamps, two `min`s, two float→int conversions and four
+index multiplies *per destination pixel*, even though `v` is constant across a
+scanline and `u` advances linearly.
+
+**P1-0 (applied): `BilinearRow`.** Hoist all of that to once per row:
+row indices, the four interpolation weights, and the four source offsets. The
+inner loop is then four multiplies and a shift per channel.
+
+*Result, measured by callgrind on identical input:*
+
+```
+instructions  7,872,961,569 -> 7,269,603,850    (-7.66 %, -603 M)
+```
+
+Three tests (`bilinear_tests`) assert **byte-identical** output against the old
+per-pixel function across 8 scale/offset combinations, degenerate widths (0,
+negative) and out-of-range `v`. So this is provably a pure speed change.
+
+The remaining profile is now dominated by `draw_generator`, split across
+`creatures.rs` (16.4 %), slice indexing (10.3 %) and `canvas2d` (8.1 %) — i.e. the
+next target is the generator/sprite draw loop, then `fill_rounded_rect_aa`
+(6.9 %). That is what the gate is for.
 
 ## 3. P2 — architecture-level, defer until the base is 1:1
 

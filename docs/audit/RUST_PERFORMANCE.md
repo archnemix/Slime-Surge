@@ -247,6 +247,46 @@ regression in the 9 golden screenshots.
 
 ---
 
+## 2.5 The first measurement that actually worked
+
+After the callgrind gate landed, the profile named one function unambiguously:
+
+```
+28% of all instructions were attributed to raw addresses -> fixed by un-stripping
+the profiling profile (strip = "symbols" in release defeated debug = line-tables-only)
+
+then:
+16.43%  canvas2d::sample_bilinear_pm
+ 6.75%  slice indexing inside sample_bilinear_pm
+ 3.06%  cmp inside sample_bilinear_pm
+ 2.54%  floorf
+ 1.76%  f32 conversion inside sample_bilinear_pm
+```
+
+`sample_bilinear_pm` was **~30 % of everything the program did**, and it was
+recomputing `floor`, two clamps, two `min`s, two float→int conversions and four
+index multiplies *per destination pixel*, even though `v` is constant across a
+scanline and `u` advances linearly.
+
+**P1-0 (applied): `BilinearRow`.** Hoist all of that to once per row:
+row indices, the four interpolation weights, and the four source offsets. The
+inner loop is then four multiplies and a shift per channel.
+
+*Result, measured by callgrind on identical input:*
+
+```
+instructions  7,872,961,569 -> 7,269,603,850    (-7.66 %, -603 M)
+```
+
+Three tests (`bilinear_tests`) assert **byte-identical** output against the old
+per-pixel function across 8 scale/offset combinations, degenerate widths (0,
+negative) and out-of-range `v`. So this is provably a pure speed change.
+
+The remaining profile is now dominated by `draw_generator`, split across
+`creatures.rs` (16.4 %), slice indexing (10.3 %) and `canvas2d` (8.1 %) — i.e. the
+next target is the generator/sprite draw loop, then `fill_rounded_rect_aa`
+(6.9 %). That is what the gate is for.
+
 ## 3. P2 — architecture-level, defer until the base is 1:1
 
 ### P2-1. Glyph atlas + pre-baked text runs — **partly already done, retracted**
