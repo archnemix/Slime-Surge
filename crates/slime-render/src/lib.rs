@@ -1150,6 +1150,9 @@ mod font_tests {
     /// ~240 ms/frame for the next 60, with identical element counts. That is either a
     /// renderer pathology or a benchmark artefact, and a 60x step is easy to catch.
     ///
+    /// (Lives in `font_tests` because that is where the file's other integration-ish
+    /// tests are; it has nothing to do with fonts.)
+    ///
     /// This is a ratio, not a duration: it does not fail on slow CI hardware, only on
     /// a run that gets much slower *as it goes*. The tolerance is deliberately loose
     /// (4x) because this test must not be flaky; the effect it is looking for is 60x.
@@ -1157,14 +1160,14 @@ mod font_tests {
     fn repeat_renders_do_not_degrade() {
         use slime_core::{SimState, StageMode, VatTheme};
 
-        let mut r = Renderer::new();
+        let mut r = crate::Renderer::new();
         let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::HardCrimson);
         let mut buf = vec![0u8; W_USIZE * H_USIZE * 4];
 
         // Warm-up (first render bakes the backdrop and costs the most).
         r.render_into(&sim, &mut buf);
 
-        let run = |r: &mut Renderer, sim: &mut SimState, buf: &mut Vec<u8>| {
+        let run = |r: &mut crate::Renderer, sim: &mut SimState, buf: &mut Vec<u8>| {
             let t = std::time::Instant::now();
             for _ in 0..30 {
                 sim.step(1.0 / 60.0);
