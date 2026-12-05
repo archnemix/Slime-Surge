@@ -113,11 +113,23 @@ export function renderLevelGrid({ save, api, currentView, audio, onLaunchLevel, 
     num.textContent = `#${battleNum}`;
     card.appendChild(num);
 
-    if (n === 45 || n === 75) {
+    const meta = typeof api.wasm_level_meta === "function" ? api.wasm_level_meta(n) : 0;
+    const isBoss = (meta & 32) !== 0 || n === 45 || n === 75;
+    if (isBoss) {
       const b = document.createElement("div");
       b.className = "lvl-boss-tag";
       b.textContent = "BOSS";
       card.appendChild(b);
+    }
+    if (meta & 31) {
+      const pips = document.createElement("div");
+      pips.className = "lvl-meta-pips" + (isBoss ? " with-boss" : "");
+      if (meta & 1) pips.innerHTML += '<span class="lvl-pip red" title="Red Tribe"></span>';
+      if (meta & 2) pips.innerHTML += '<span class="lvl-pip green" title="Green Tribe"></span>';
+      if (meta & 4) pips.innerHTML += '<span class="lvl-pip orange" title="Amber Tribe"></span>';
+      if (meta & 8) pips.innerHTML += '<span class="lvl-pip black" title="Obsidian Tribe"></span>';
+      if (meta & 16) pips.innerHTML += '<span class="lvl-wall-dot" title="Slime Barriers">&#9645;</span>';
+      card.appendChild(pips);
     }
 
     const starsRow = document.createElement("div");

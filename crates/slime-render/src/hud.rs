@@ -1,4 +1,4 @@
-use slime_core::levels::{is_demo_level, LevelKind, CAMPAIGN_LEVELS};
+use slime_core::levels::{is_demo_level, LevelAi, LevelKind, CAMPAIGN_LEVELS};
 use slime_core::{
     BonusKind, Faction, GeneratorKind, LabWeapon, RadialAction, SimState, StageMode, VatTheme,
     CANVAS_H, CANVAS_W,
@@ -8,7 +8,7 @@ use crate::assets::{
     cached_thumb_backdrop, CachedGlyph, H_USIZE, THUMB_CACHE_H, THUMB_CACHE_W, W_USIZE,
 };
 use crate::canvas2d::{
-    apply_level_organic_shapes, draw_line_aa, fill_circle_aa, fill_rect_blend,
+    apply_level_organic_shapes, blend_px, draw_line_aa, fill_circle_aa, fill_rect_blend,
     fill_rounded_rect_aa, stroke_arc_aa, stroke_circle_aa, stroke_rounded_rect_aa,
 };
 use crate::Renderer;
@@ -345,7 +345,11 @@ impl Renderer {
                     let st = sim.effective_stats(g);
                     let extra = if g.faction != Faction::Blue && g.faction != Faction::Neutral {
                         if let Some(ai_desc) = sim.describe_faction_ai(g.faction) {
-                            format!("  ·  AI: {}", ai_desc)
+                            if let Some(tgt) = sim.describe_faction_target(g.faction) {
+                                format!("  ·  AI: {} (Focus: {})", ai_desc, tgt.name())
+                            } else {
+                                format!("  ·  AI: {}", ai_desc)
+                            }
                         } else {
                             String::new()
                         }
@@ -631,12 +635,86 @@ impl Renderer {
 
             if let Some(tut) = &sim.tutorial {
                 if let Some(msg) = tut.message() {
-                    fill_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [16, 102, 192, 232]);
-                    fill_rounded_rect_aa(dst, 196, 556, 632, 12, 6, [92, 178, 255, 70]);
-                    stroke_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [242, 250, 255, 235]);
-                    self.draw_text_outlined(dst, msg, 512.0, 577.0, 13, [255, 255, 255, 255]);
+                    self.draw_professor_jelly_banner(dst, tut.level, tut.double_click_warn > 0.0, msg);
                 }
             }
+        }
+    }
+
+    /// Authentic Jelly Go Professor Jelly Blueprint Tutorial Coach HUD (`_-Sc/_-Si` / `tag21_cid2284.jpg`)
+    fn draw_professor_jelly_banner(
+        &self,
+        dst: &mut [u8],
+        level: u8,
+        is_warn: bool,
+        msg: &str,
+    ) {
+        let bx0 = 172i32;
+        let by0 = 524i32;
+        let bw = 680i32;
+        let bh = 66i32;
+
+        fill_rounded_rect_aa(dst, bx0 - 2, by0 + 3, bw + 4, bh + 2, 16, [8, 16, 28, 130]);
+        fill_rounded_rect_aa(dst, bx0, by0, bw, bh, 15, [20, 96, 194, 240]);
+
+        // Crisp blueprint grid lines inside the banner
+        for gx in ((bx0 + 16)..(bx0 + bw - 12)).step_by(18) {
+            fill_rect_blend(dst, gx, by0 + 4, 1, bh - 8, [156, 224, 255, 36]);
+        }
+        for gy in ((by0 + 14)..(by0 + bh - 8)).step_by(16) {
+            fill_rect_blend(dst, bx0 + 8, gy, bw - 16, 1, [156, 224, 255, 36]);
+        }
+        fill_rounded_rect_aa(dst, bx0 + 4, by0 + 3, bw - 8, 18, 10, [130, 206, 255, 42]);
+        stroke_rounded_rect_aa(dst, bx0, by0, bw, bh, 15, [242, 251, 255, 245]);
+
+        // Header badge (`PROF. JELLY · LESSON X` or `TIP`)
+        let badge = if is_warn {
+            "PROF. JELLY · TIP".to_string()
+        } else {
+            format!("PROF. JELLY · LESSON {}", level)
+        };
+        let pill_w = (self.measure_text(&badge, 10) + 18.0).round() as i32;
+        let pill_col = if is_warn { [238, 128, 36, 250] } else { [252, 208, 64, 252] };
+        fill_rounded_rect_aa(dst, bx0 + 16, by0 + 9, pill_w, 17, 8, pill_col);
+        stroke_rounded_rect_aa(dst, bx0 + 16, by0 + 9, pill_w, 17, 8, [26, 40, 62, 220]);
+        self.draw_text_centered(
+            dst,
+            &badge,
+            (bx0 + 16) as f32 + pill_w as f32 * 0.5,
+            by0 as f32 + 21.0,
+            10,
+            [24, 34, 48, 255],
+            false,
+        );
+
+        // Main tutorial instruction text
+        let text_cx = bx0 as f32 + (bw - 96) as f32 * 0.5 + 8.0;
+        self.draw_text_outlined(dst, msg, text_cx, by0 as f32 + 49.0, 13, [255, 255, 255, 255]);
+
+        // Professor Jelly Portrait (purple glossy slime body, round glasses, snowy walrus mustache & black beret)
+        let px = (bx0 + bw - 48) as f32;
+        let py = (by0 + 37) as f32;
+        fill_circle_aa(dst, px, py + 2.0, 23.0, [10, 22, 44, 110]);
+        fill_circle_aa(dst, px, py, 21.5, [22, 18, 40, 255]);
+        fill_circle_aa(dst, px, py, 19.5, [122, 62, 220, 255]);
+        fill_circle_aa(dst, px - 6.0, py - 7.0, 7.5, [186, 138, 255, 190]);
+        // French Artist Beret
+        fill_rounded_rect_aa(dst, (px - 17.0) as i32, (py - 23.0) as i32, 34, 9, 4, [24, 28, 38, 255]);
+        fill_circle_aa(dst, px + 3.0, py - 21.0, 11.5, [34, 40, 54, 255]);
+        draw_line_aa(dst, px + 2.0, py - 27.0, px + 5.0, py - 31.0, 2.2, [24, 28, 38, 255]);
+        // Round Spectacles + Expressive Eyes
+        for &ox in &[-7.0f32, 7.0f32] {
+            fill_circle_aa(dst, px + ox, py - 4.0, 6.2, [20, 24, 34, 255]);
+            fill_circle_aa(dst, px + ox, py - 4.0, 4.6, [248, 252, 255, 255]);
+            fill_circle_aa(dst, px + ox - 0.8, py - 3.8, 2.1, [18, 24, 34, 255]);
+            fill_circle_aa(dst, px + ox - 1.5, py - 4.8, 0.9, [255, 255, 255, 250]);
+        }
+        draw_line_aa(dst, px - 2.2, py - 4.5, px + 2.2, py - 4.5, 2.0, [20, 24, 34, 255]);
+        // Lush White Walrus Mustache
+        for &sx in &[-1.0f32, 1.0f32] {
+            fill_circle_aa(dst, px + sx * 4.2, py + 5.5, 5.2, [245, 249, 255, 255]);
+            fill_circle_aa(dst, px + sx * 10.0, py + 7.2, 4.2, [245, 249, 255, 255]);
+            fill_circle_aa(dst, px + sx * 14.5, py + 6.0, 2.4, [232, 242, 252, 245]);
         }
     }
 
@@ -800,8 +878,62 @@ fn thumb_fill_ellipse(
     }
 }
 
+fn thumb_spiral_column(
+    dst: &mut [u8],
+    wu: usize,
+    hu: usize,
+    cx: f32,
+    top_y: f32,
+    top_rx: f32,
+    col_h: f32,
+    theme: VatTheme,
+) {
+    if col_h < 2.0 || top_rx < 2.0 {
+        return;
+    }
+    let (base, stripe): ([f32; 3], [f32; 3]) = match theme {
+        VatTheme::EasyEmerald => ([42.0, 96.0, 62.0], [92.0, 178.0, 114.0]),
+        VatTheme::EasyAqua => ([34.0, 88.0, 128.0], [88.0, 176.0, 226.0]),
+        VatTheme::MidDeepSea => ([92.0, 44.0, 98.0], [174.0, 94.0, 178.0]),
+        VatTheme::HardViolet => ([102.0, 64.0, 34.0], [186.0, 126.0, 72.0]),
+        VatTheme::HardCrimson => ([66.0, 42.0, 94.0], [134.0, 96.0, 186.0]),
+    };
+    let y0 = top_y.floor() as i32;
+    let y1 = (top_y + col_h).ceil() as i32;
+    for py in y0..=y1 {
+        if py < 0 || py >= hu as i32 {
+            continue;
+        }
+        let v = ((py as f32 - top_y) / col_h).clamp(0.0, 1.0);
+        let half_w = top_rx * (1.0 - v * 0.42);
+        let x0 = (cx - half_w - 1.0).floor() as i32;
+        let x1 = (cx + half_w + 1.0).ceil() as i32;
+        let v_fade = 1.0 - (v * v * 0.48);
+        for px in x0..=x1 {
+            if px < 0 || px >= wu as i32 {
+                continue;
+            }
+            let dx = px as f32 - cx;
+            let u = dx / half_w.max(1.0);
+            let au = u.abs();
+            if au > 1.06 {
+                continue;
+            }
+            let edge_a = ((1.06 - au) * 8.0).clamp(0.0, 1.0) * v_fade;
+            let cyl_shade = (0.74 - u * 0.34).clamp(0.32, 1.12);
+            let spiral = (((u * 2.1 + v * 3.4) * std::f32::consts::PI).sin() * 0.5 + 0.5).powf(2.0);
+            let m = spiral * 0.55;
+            let rim_dark = if au > 0.86 { 0.64 } else { 1.0 };
+            let r = ((base[0] * (1.0 - m) + stripe[0] * m) * cyl_shade * rim_dark).min(255.0) as u8;
+            let g = ((base[1] * (1.0 - m) + stripe[1] * m) * cyl_shade * rim_dark).min(255.0) as u8;
+            let b = ((base[2] * (1.0 - m) + stripe[2] * m) * cyl_shade * rim_dark).min(255.0) as u8;
+            thumb_blend(dst, wu, hu, px, py, [r, g, b], (edge_a * 218.0) as u8);
+        }
+    }
+}
+
 /// Renders a vivid Jelly-Go miniature diorama thumbnail (real painted chapter backdrop +
-/// sculpted SlimeWalls + stone pedestals + shaped creature silhouettes + eyes) for Level Select!
+/// cavern monster faces + 3D spiral pedestals + sculpted SlimeWalls + AI hats + eyes)!
 pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
     let idx = ((level_num.clamp(1, 75)) - 1) as usize;
     let lvl = &CAMPAIGN_LEVELS[idx];
@@ -876,7 +1008,7 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
         }
     }
 
-    // Miniature Jelly creature silhouettes + pedestals + eyes + Boss crests
+    // Miniature Jelly creature silhouettes + 3D spiral pedestals + AI strategy hats + eyes
     for b in lvl.buildings {
         let cx = b.x * sx;
         let cy = b.y * sy;
@@ -885,35 +1017,58 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
         let (base, hi, _) = fac.palette();
 
         let (rx, ry) = match b.kind {
-            LevelKind::Boss => (11.2 * sc, 9.5 * sc),
-            LevelKind::Fort => (6.3 * sc, 6.8 * sc),
-            LevelKind::Lab => (5.4 * sc, 7.1 * sc),
-            LevelKind::Spawner => (5.8 * sc, 6.2 * sc),
-            LevelKind::Pod => (5.1 * sc, 5.0 * sc),
+            LevelKind::Boss => (11.8 * sc, 10.0 * sc),
+            LevelKind::Fort => (6.6 * sc, 7.1 * sc),
+            LevelKind::Lab => (5.7 * sc, 7.4 * sc),
+            LevelKind::Spawner => (6.1 * sc, 6.5 * sc),
+            LevelKind::Pod => (5.3 * sc, 5.2 * sc),
         };
 
-        // Grounded pedestal shadow oval
+        // 3D tapering spiral reef pillar rising to support the stone pedestal (`levels_grid.jpg`)
+        thumb_spiral_column(
+            out_rgba,
+            wu,
+            hu,
+            cx,
+            cy + ry * 0.85,
+            rx * 0.72,
+            (8.2 * sc).clamp(4.5, 12.5),
+            theme,
+        );
+
+        // Grounded pedestal shadow & sculpted olive/tinted stone rim
         thumb_fill_ellipse(
             out_rgba,
             wu,
             hu,
             cx,
-            cy + ry * 0.86,
-            rx * 1.16,
-            ry * 0.42,
-            [12, 20, 26],
-            145,
+            cy + ry * 0.90,
+            rx * 1.18,
+            ry * 0.44,
+            [10, 16, 24],
+            165,
         );
         thumb_fill_ellipse(
             out_rgba,
             wu,
             hu,
             cx,
-            cy + ry * 0.74,
-            rx * 0.96,
-            ry * 0.32,
-            [72, 88, 76],
-            220,
+            cy + ry * 0.76,
+            rx * 1.02,
+            ry * 0.34,
+            [92, 114, 96],
+            235,
+        );
+        thumb_fill_ellipse(
+            out_rgba,
+            wu,
+            hu,
+            cx,
+            cy + ry * 0.70,
+            rx * 0.86,
+            ry * 0.24,
+            [132, 162, 134],
+            175,
         );
 
         // Boss crimson menace halo
@@ -940,7 +1095,7 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
         thumb_fill_ellipse(out_rgba, wu, hu, cx, cy, rx + 1.3, ry + 1.3, rim, 255);
         thumb_fill_ellipse(out_rgba, wu, hu, cx, cy, rx, ry, base, 255);
 
-        // Silhouette differentiator crown (Fort battlements / Lab flask cap / Boss pirate crest)
+        // Silhouette differentiator crown (Fort battlements / Lab flask cap)
         match b.kind {
             LevelKind::Fort => {
                 thumb_fill_ellipse(out_rgba, wu, hu, cx, cy - ry * 0.75, rx * 0.62, 2.3, rim, 255);
@@ -960,31 +1115,44 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
                     255,
                 );
             }
-            LevelKind::Boss => {
-                thumb_fill_ellipse(
-                    out_rgba,
-                    wu,
-                    hu,
-                    cx,
-                    cy - ry * 0.88,
-                    rx * 0.84,
-                    3.2,
-                    [36, 24, 32],
-                    255,
-                );
-                thumb_fill_ellipse(
-                    out_rgba,
-                    wu,
-                    hu,
-                    cx,
-                    cy - ry * 0.66,
-                    rx * 0.95,
-                    1.4,
-                    [255, 92, 92],
-                    255,
-                );
-            }
             _ => {}
+        }
+
+        // Miniature AI Strategy Hats on enemy jellies (`Crown / Napoleon / Wizard / Helmet / Pirate / Horns`)
+        if fac != Faction::Blue && fac != Faction::Neutral {
+            let ai_kind = lvl
+                .ais
+                .iter()
+                .find(|a| Faction::from_level(a.faction) == fac)
+                .map(|a| a.ai);
+            if let Some(ai) = ai_kind {
+                let hy = cy - ry * 0.96;
+                match ai {
+                    LevelAi::Expand => {
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy, rx * 0.65, 2.0, [255, 214, 54], 255);
+                    }
+                    LevelAi::Balanced => {
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy, rx * 0.88, 2.2, [34, 42, 68], 255);
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy - 0.4, 1.3, 1.3, [250, 206, 70], 255);
+                    }
+                    LevelAi::Tactical => {
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy, rx * 0.78, 1.6, [54, 62, 180], 255);
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx + 0.6, hy - 2.3, rx * 0.36, 2.5, [62, 70, 195], 255);
+                    }
+                    LevelAi::Defensive => {
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy + 0.2, rx * 0.75, 2.2, [82, 118, 68], 255);
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy, 1.1, 1.1, [252, 224, 92], 255);
+                    }
+                    LevelAi::Siege => {
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy - 0.5, rx * 0.85, 2.4, [38, 24, 32], 255);
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx, hy + 0.4, rx * 0.85, 1.0, [242, 76, 86], 255);
+                    }
+                    LevelAi::Rush => {
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx - rx * 0.55, hy - 1.2, 2.4, 2.8, [246, 222, 182], 255);
+                        thumb_fill_ellipse(out_rgba, wu, hu, cx + rx * 0.55, hy - 1.2, 2.4, 2.8, [246, 222, 182], 255);
+                    }
+                }
+            }
         }
 
         // Specular top-left highlight dome

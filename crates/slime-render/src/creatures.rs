@@ -1,3 +1,4 @@
+use slime_core::levels::LevelAi;
 use slime_core::{Faction, Generator, GeneratorKind, SlimeWall, VatTheme};
 
 use crate::assets::{ChamberMask, SpriteRgba, H_USIZE, W_USIZE};
@@ -292,6 +293,147 @@ pub(crate) fn draw_boss_pirate_crest(
         1.0 * s,
         [20, 24, 30, 255],
     );
+}
+
+/// Renders each Jelly Go AI archetype's signature headgear (`_-Kb/_-KL.as`: Crown, Napoleon, Wizard, Helmet, Pirate, Horns)
+pub(crate) fn draw_ai_hat(
+    dst: &mut [u8],
+    cx: f32,
+    top_y: f32,
+    s: f32,
+    ai: LevelAi,
+    fac: Faction,
+) {
+    match ai {
+        LevelAi::Expand => {
+            // Golden 3-prong King Crown
+            draw_hat(dst, cx, top_y + 1.5 * s, s * 1.04, 1);
+        }
+        LevelAi::Balanced => {
+            // Napoleon Commander Bicorne (dark navy silhouette + gold rim & cockade)
+            let anchor_y = top_y + 2.5 * s;
+            for row in 0..14 {
+                let p = row as f32 / 13.0;
+                let y = anchor_y - (row as f32) * s;
+                let curve = (1.0 - p * 0.72).max(0.28);
+                let hw = (20.5 * curve * (0.86 + 0.18 * (1.0 - (p - 0.35).abs()))).max(3.5) * s;
+                let col = if row == 0 || row >= 12 {
+                    [20, 26, 36, 255]
+                } else if row == 2 {
+                    [246, 202, 68, 255]
+                } else {
+                    [34, 42, 64, 255]
+                };
+                fill_rounded_rect_aa(
+                    dst,
+                    (cx - hw) as i32,
+                    y as i32,
+                    (hw * 2.0) as i32,
+                    (2.2 * s).max(1.5) as i32,
+                    2,
+                    col,
+                );
+            }
+            fill_circle_aa(dst, cx, anchor_y - 6.5 * s, 3.2 * s, [242, 74, 82, 255]);
+            fill_circle_aa(dst, cx, anchor_y - 6.5 * s, 1.8 * s, [252, 236, 130, 255]);
+        }
+        LevelAi::Tactical => {
+            // Star-studded Indigo Wizard Hat
+            let anchor_y = top_y + 2.0 * s;
+            fill_rounded_rect_aa(
+                dst,
+                (cx - 18.0 * s) as i32,
+                (anchor_y - 2.2 * s) as i32,
+                (36.0 * s) as i32,
+                (4.2 * s).max(2.0) as i32,
+                2,
+                [42, 48, 138, 255],
+            );
+            for row in 0..19 {
+                let p = row as f32 / 18.0;
+                let y = anchor_y - (row as f32) * s;
+                let slant = p * p * 3.5 * s;
+                let hw = (13.5 * (1.0 - p * 0.90)).max(1.4) * s;
+                let col = if row <= 2 {
+                    [248, 204, 72, 255]
+                } else {
+                    [58, 66, 186, 255]
+                };
+                fill_rounded_rect_aa(
+                    dst,
+                    (cx + slant - hw) as i32,
+                    y as i32,
+                    (hw * 2.0) as i32,
+                    (2.2 * s).max(1.5) as i32,
+                    1,
+                    col,
+                );
+            }
+            fill_circle_aa(dst, cx - 1.5 * s, anchor_y - 9.0 * s, 1.9 * s, [255, 226, 98, 255]);
+            fill_circle_aa(dst, cx + 3.8 * s, anchor_y - 12.5 * s, 1.4 * s, [255, 226, 98, 255]);
+        }
+        LevelAi::Defensive => {
+            // Rounded Olive Army Combat Helmet + Front Star Emblem
+            let anchor_y = top_y + 3.5 * s;
+            for row in 0..13 {
+                let p = row as f32 / 12.0;
+                let y = anchor_y - (row as f32) * s;
+                let dome = (1.0 - p * p).max(0.0).sqrt();
+                let hw = (16.5 * dome + if row <= 2 { 2.5 } else { 0.0 }).max(3.0) * s;
+                let col = if row <= 1 {
+                    [34, 46, 32, 255]
+                } else if p > 0.65 {
+                    [112, 154, 92, 255]
+                } else {
+                    [78, 114, 66, 255]
+                };
+                fill_rounded_rect_aa(
+                    dst,
+                    (cx - hw) as i32,
+                    y as i32,
+                    (hw * 2.0) as i32,
+                    (2.2 * s).max(1.5) as i32,
+                    2,
+                    col,
+                );
+            }
+            fill_circle_aa(dst, cx, anchor_y - 6.0 * s, 2.8 * s, [252, 222, 92, 255]);
+            fill_circle_aa(dst, cx, anchor_y - 6.0 * s, 1.2 * s, [255, 252, 215, 255]);
+        }
+        LevelAi::Siege => {
+            // Pirate Tricorn with Skull Emblem
+            draw_boss_pirate_crest(dst, cx, top_y - 5.5 * s, s * 0.72, fac);
+        }
+        LevelAi::Rush => {
+            // Twin Sweeping Boss Devil Horns (`_-JE`)
+            let horn_col = if fac == Faction::Black {
+                [235, 198, 128, 255]
+            } else {
+                [248, 232, 196, 255]
+            };
+            let base_col = [36, 22, 28, 255];
+            for side in [-1.0f32, 1.0f32] {
+                for step in 0..14 {
+                    let t = step as f32 / 13.0;
+                    let hx = cx + side * (8.5 + t * 13.5 - t * t * 3.8) * s;
+                    let hy = top_y + (2.5 - t * 14.5 + (t - 0.5).powi(2) * 3.0) * s;
+                    let r = ((1.0 - t * 0.78) * 4.8 * s).max(1.2);
+                    fill_circle_aa(dst, hx, hy, r + 1.0, base_col);
+                    fill_circle_aa(
+                        dst,
+                        hx,
+                        hy,
+                        r,
+                        if t < 0.28 {
+                            [148, 42, 54, 255]
+                        } else {
+                            horn_col
+                        },
+                    );
+                }
+            }
+        }
+    }
 }
 
 /// Renders cute cosmetic hats unlocked by achievements (1..=16) right onto Blue player jellies.

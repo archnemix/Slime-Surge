@@ -328,6 +328,35 @@ pub extern "C" fn wasm_cursor_mode() -> u32 {
     with_runtime(|rt| rt.sim.cursor_mode())
 }
 
+/// Bitmask for Level Select cards:
+/// bits 0..3 = enemy factions present (Red=1, Green=2, Orange=4, Black=8),
+/// bit 4 = walls present, bit 5 = Boss stage, bit 6 = Demo tutorial stage.
+#[no_mangle]
+pub extern "C" fn wasm_level_meta(level: u32) -> u32 {
+    let idx = (level.clamp(1, 75) - 1) as usize;
+    let lvl = &slime_core::levels::CAMPAIGN_LEVELS[idx];
+    let mut mask = 0u32;
+    for b in lvl.buildings {
+        match Faction::from_level(b.faction) {
+            Faction::Red => mask |= 1 << 0,
+            Faction::Green => mask |= 1 << 1,
+            Faction::Orange => mask |= 1 << 2,
+            Faction::Black => mask |= 1 << 3,
+            _ => {}
+        }
+        if b.kind == slime_core::levels::LevelKind::Boss {
+            mask |= 1 << 5;
+        }
+    }
+    if !lvl.walls.is_empty() {
+        mask |= 1 << 4;
+    }
+    if slime_core::is_demo_level(level as u8) {
+        mask |= 1 << 6;
+    }
+    mask
+}
+
 #[no_mangle]
 pub extern "C" fn wasm_maxed_labs() -> u32 {
     with_runtime(|rt| {

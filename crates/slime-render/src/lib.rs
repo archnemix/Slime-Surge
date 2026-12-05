@@ -7,6 +7,7 @@ mod hud;
 use std::collections::HashMap;
 
 use fontdue::{Font, FontSettings};
+use slime_core::levels::LevelAi;
 use slime_core::{
     Faction, Generator, GeneratorKind, LabWeapon, SimState, StageMode, CANVAS_H,
 };
@@ -24,7 +25,8 @@ use canvas2d::{
 };
 use creatures::{
     bake_slime_barrier, blit_pedestal_tinted, composite_jelly_creature,
-    composite_jelly_creature_scaled, draw_boss_pirate_crest, draw_creature_eyes, draw_hat,
+    composite_jelly_creature_scaled, draw_ai_hat, draw_boss_pirate_crest, draw_creature_eyes,
+    draw_hat,
 };
 use hud::fmt_rate;
 
@@ -365,6 +367,19 @@ impl Renderer {
                     Some(c) => g.units >= c,
                     None => g.kind == GeneratorKind::House && g.units >= 10,
                 });
+            let ai_hat = if g.faction == Faction::Blue || g.faction == Faction::Neutral {
+                None
+            } else if sim.mode == StageMode::FactionsShowcase {
+                Some(match g.faction {
+                    Faction::Red => LevelAi::Defensive,
+                    Faction::Green => LevelAi::Tactical,
+                    Faction::Orange => LevelAi::Balanced,
+                    Faction::Black => LevelAi::Rush,
+                    _ => LevelAi::Expand,
+                })
+            } else {
+                sim.ai_kind_for(g.faction)
+            };
             self.draw_generator(
                 dst,
                 g,
@@ -372,6 +387,7 @@ impl Renderer {
                 is_single_zoom,
                 show_all_stat_pills,
                 sim.hat_id,
+                ai_hat,
                 eff_prod,
                 sim.time,
                 is_focused,
@@ -396,6 +412,7 @@ impl Renderer {
         is_single_zoom: bool,
         show_stat_pill: bool,
         hat_id: u8,
+        ai_hat: Option<LevelAi>,
         eff_prod: f32,
         time: f32,
         is_focused: bool,
@@ -539,21 +556,36 @@ impl Renderer {
             is_focused,
             gaze_target,
         );
-        if g.kind == GeneratorKind::Boss
-            && matches!(g.faction, Faction::Red | Faction::Black)
-            && !g.frozen
-        {
-            draw_boss_pirate_crest(
-                dst,
-                g.x,
-                draw_y + spec.hat_dy * scale_y,
-                scale_x,
-                g.faction,
-            );
+        if g.faction != Faction::Blue && g.faction != Faction::Neutral && !g.frozen {
+            if let Some(ai) = ai_hat {
+                let hs = if g.kind == GeneratorKind::Lab {
+                    scale_x * 0.78
+                } else if g.kind == GeneratorKind::Boss {
+                    scale_x * 1.15
+                } else {
+                    scale_x
+                };
+                draw_ai_hat(dst, g.x, draw_y + spec.hat_dy * scale_y, hs, ai, g.faction);
+            } else if g.kind == GeneratorKind::Boss
+                && matches!(g.faction, Faction::Red | Faction::Black)
+            {
+                draw_boss_pirate_crest(
+                    dst,
+                    g.x,
+                    draw_y + spec.hat_dy * scale_y,
+                    scale_x,
+                    g.faction,
+                );
+            }
         }
 
         if hat_id > 0 && g.faction == Faction::Blue && !g.frozen {
-            draw_hat(dst, g.x, draw_y + spec.hat_dy * scale_y, scale_x, hat_id);
+            let hs = if g.kind == GeneratorKind::Lab {
+                scale_x * 0.80
+            } else {
+                scale_x
+            };
+            draw_hat(dst, g.x, draw_y + spec.hat_dy * scale_y, hs, hat_id);
         }
 
         if g.kind == GeneratorKind::Fort && g.crystal_glow > 0.01 {

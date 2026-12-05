@@ -23,6 +23,228 @@ fn blend_slice_px(dst: &mut [u8], w: usize, h: usize, x: i32, y: i32, r: u8, g: 
     dst[i + 2] = ((b as u32 * au + dst[i + 2] as u32 * ia) >> 8) as u8;
 }
 
+fn slice_fill_ellipse(
+    dst: &mut [u8],
+    w: usize,
+    h: usize,
+    cx: f32,
+    cy: f32,
+    rx: f32,
+    ry: f32,
+    rgb: [u8; 3],
+    max_a: u8,
+) {
+    let x0 = (cx - rx - 1.5).floor() as i32;
+    let x1 = (cx + rx + 1.5).ceil() as i32;
+    let y0 = (cy - ry - 1.5).floor() as i32;
+    let y1 = (cy + ry + 1.5).ceil() as i32;
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let nx = (x as f32 - cx) / rx.max(1.0);
+            let ny = (y as f32 - cy) / ry.max(1.0);
+            let d = (nx * nx + ny * ny).sqrt();
+            if d < 1.12 {
+                let cov = ((1.12 - d) * 6.0).clamp(0.0, 1.0);
+                blend_slice_px(dst, w, h, x, y, rgb[0], rgb[1], rgb[2], (max_a as f32 * cov) as u8);
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_bg_monster_eye(
+    dst: &mut [u8],
+    w: usize,
+    h: usize,
+    cx: f32,
+    cy: f32,
+    rx: f32,
+    ry: f32,
+    look_x: f32,
+    look_y: f32,
+    socket_col: [u8; 3],
+    sclera_col: [u8; 3],
+    pupil_col: [u8; 3],
+    max_a: u8,
+    lid_tilt: f32,
+) {
+    // Soft bulging slime eye socket halo
+    slice_fill_ellipse(dst, w, h, cx, cy, rx * 1.38, ry * 1.34, socket_col, (max_a as u32 * 55 / 100) as u8);
+    slice_fill_ellipse(dst, w, h, cx, cy, rx * 1.14, ry * 1.12, [14, 22, 34], (max_a as u32 * 70 / 100) as u8);
+    // Glossy eyeball sclera
+    slice_fill_ellipse(dst, w, h, cx, cy, rx, ry, sclera_col, max_a);
+    // Expressive iris / pupil looking toward the arena
+    let px = cx + look_x * rx * 0.30;
+    let py = cy + look_y * ry * 0.25;
+    slice_fill_ellipse(
+        dst,
+        w,
+        h,
+        px,
+        py,
+        (rx * 0.48).max(1.1),
+        (ry * 0.48).max(1.1),
+        pupil_col,
+        (max_a as u32 * 96 / 100).min(245) as u8,
+    );
+    // Specular catchlight glint
+    slice_fill_ellipse(
+        dst,
+        w,
+        h,
+        px - rx * 0.16,
+        py - ry * 0.18,
+        (rx * 0.18).max(0.7),
+        (ry * 0.18).max(0.7),
+        [255, 255, 255],
+        (max_a as u32 * 90 / 100).min(235) as u8,
+    );
+    // Optional slanted angry/sleepy eyelid over upper curve
+    if lid_tilt.abs() > 0.01 {
+        let x0 = (cx - rx * 1.1).floor() as i32;
+        let x1 = (cx + rx * 1.1).ceil() as i32;
+        let y0 = (cy - ry * 1.15).floor() as i32;
+        let y1 = (cy + ry * 0.15).ceil() as i32;
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let nx = (x as f32 - cx) / rx.max(1.0);
+                let ny = (y as f32 - cy) / ry.max(1.0);
+                if nx * nx + ny * ny <= 1.08 && ny < -0.22 + nx * lid_tilt {
+                    blend_slice_px(dst, w, h, x, y, socket_col[0], socket_col[1], socket_col[2], (max_a as u32 * 88 / 100) as u8);
+                }
+            }
+        }
+    }
+}
+
+fn draw_bg_cave_creatures(
+    dst: &mut [u8],
+    w: usize,
+    h: usize,
+    level_num: u8,
+    cave_col: [u8; 3],
+    glow_col: [u8; 3],
+    flip: f32,
+) {
+    let wf = w as f32;
+    let hf = h as f32;
+    let is_boss = level_num == 45 || level_num == 75;
+    let motif = if is_boss || matches!(level_num % 3, 1) {
+        0
+    } else if level_num % 3 == 2 {
+        1
+    } else {
+        2
+    };
+
+    let dark_cave = [
+        (cave_col[0] as u16 * 58 / 100) as u8,
+        (cave_col[1] as u16 * 58 / 100) as u8,
+        (cave_col[2] as u16 * 58 / 100) as u8,
+    ];
+    let eye_sclera = if is_boss { [255, 226, 178] } else { [244, 252, 255] };
+    let eye_pupil = if is_boss { [138, 18, 28] } else { [18, 28, 42] };
+
+    match motif {
+        0 => {
+            // Giant translucent cavern monster face rising calmly behind the center arena (`all_45_levels.jpg` style)
+            let cx = wf * (0.50 + flip * 0.045);
+            let cy = hf * 0.44;
+            let body_rx = wf * 0.24;
+            let body_ry = hf * 0.28;
+            slice_fill_ellipse(dst, w, h, cx, cy + hf * 0.04, body_rx * 1.06, body_ry * 1.06, glow_col, 24);
+            slice_fill_ellipse(dst, w, h, cx, cy, body_rx, body_ry, dark_cave, 76);
+
+            let eye_rx = wf * 0.032;
+            let eye_ry = hf * 0.056;
+            let eye_sep = wf * 0.088;
+            let ey = cy - hf * 0.068;
+            let tilt = if is_boss { 0.42 } else { 0.0 };
+            draw_bg_monster_eye(
+                dst, w, h, cx - eye_sep, ey, eye_rx, eye_ry,
+                0.22 * -flip, 0.15, cave_col, eye_sclera, eye_pupil, 152, tilt,
+            );
+            draw_bg_monster_eye(
+                dst, w, h, cx + eye_sep, ey, eye_rx, eye_ry,
+                0.22 * -flip, 0.15, cave_col, eye_sclera, eye_pupil, 152, -tilt,
+            );
+
+            // Open cavern grotto mouth arch + curved jelly lip rim + cute fangs
+            let my = cy + hf * 0.105;
+            let mrx = wf * 0.125;
+            let mry = hf * 0.082;
+            slice_fill_ellipse(dst, w, h, cx, my, mrx * 1.08, mry * 1.12, glow_col, 48);
+            slice_fill_ellipse(dst, w, h, cx, my, mrx, mry, [10, 18, 28], 122);
+            // Cute rounded upper teeth / corner fangs inside cave doorway
+            let tooth_col = [225, 240, 248];
+            for &tx in &[-0.58f32, 0.58f32] {
+                slice_fill_ellipse(
+                    dst, w, h,
+                    cx + tx * mrx, my - mry * 0.55,
+                    (wf * 0.014).max(1.2), (hf * 0.024).max(1.5),
+                    tooth_col, 118,
+                );
+            }
+            if !is_boss {
+                // Soft playful tongue glow at bottom of cavern mouth
+                slice_fill_ellipse(
+                    dst, w, h,
+                    cx, my + mry * 0.42,
+                    mrx * 0.52, mry * 0.42,
+                    [205, 108, 148], 62,
+                );
+            }
+        }
+        1 => {
+            // Side-wall bulging slime membranes with paired peeking cartoon eyes (`tag6_cid2374.jpg` tribute!)
+            let sides = [
+                (wf * 0.032, hf * 0.34, 1.0f32, [74, 98, 212]),
+                (wf * 0.968, hf * 0.64, -1.0f32, [196, 94, 198]),
+            ];
+            for (sx, sy, dir, mem_col) in sides {
+                slice_fill_ellipse(dst, w, h, sx, sy, wf * 0.072, hf * 0.22, mem_col, 88);
+                slice_fill_ellipse(dst, w, h, sx + dir * wf * 0.018, sy - hf * 0.05, wf * 0.054, hf * 0.09, glow_col, 32);
+                let erx = (wf * 0.016).max(2.1);
+                let ery = (hf * 0.026).max(2.1);
+                draw_bg_monster_eye(
+                    dst, w, h, sx + dir * wf * 0.015, sy - hf * 0.055,
+                    erx, ery, dir * 0.55, 0.05, mem_col, [248, 252, 255], [16, 24, 38], 195, 0.0,
+                );
+                draw_bg_monster_eye(
+                    dst, w, h, sx + dir * wf * 0.018, sy + hf * 0.048,
+                    erx * 0.92, ery * 0.92, dir * 0.55, -0.05, mem_col, [248, 252, 255], [16, 24, 38], 195, 0.0,
+                );
+            }
+        }
+        _ => {
+            // Reef canopy/grotto peeking slime guardian with triple/double glossy eyes watching from cover
+            let top_peek = (level_num % 2) == 0;
+            let gx = wf * (0.50 + flip * 0.26);
+            let gy = hf * if top_peek { 0.095 } else { 0.905 };
+            slice_fill_ellipse(dst, w, h, gx, gy, wf * 0.11, hf * 0.09, dark_cave, 108);
+            slice_fill_ellipse(dst, w, h, gx, gy, wf * 0.115, hf * 0.095, glow_col, 26);
+            let erx = (wf * 0.017).max(2.0);
+            let ery = (hf * 0.028).max(2.0);
+            let look_y = if top_peek { 0.45 } else { -0.45 };
+            draw_bg_monster_eye(
+                dst, w, h, gx - wf * 0.030, gy, erx, ery,
+                -flip * 0.25, look_y, cave_col, eye_sclera, eye_pupil, 185, 0.0,
+            );
+            draw_bg_monster_eye(
+                dst, w, h, gx + wf * 0.030, gy, erx, ery,
+                -flip * 0.25, look_y, cave_col, eye_sclera, eye_pupil, 185, 0.0,
+            );
+            if level_num % 6 == 0 {
+                // Cute third cyclops eye peeking on every 6th stage!
+                draw_bg_monster_eye(
+                    dst, w, h, gx, gy + if top_peek { hf * 0.028 } else { -hf * 0.028 },
+                    erx * 0.85, ery * 0.85, 0.0, look_y, cave_col, eye_sclera, eye_pupil, 175, 0.0,
+                );
+            }
+        }
+    }
+}
+
 /// Applies per-level distinct organic underwater shapes (dripping slime canopies, reef arches,
 /// spires, cellular ring membranes, creature silhouettes, and caustic god-rays) + rich hue grading
 /// onto any RGBA buffer `(w x h)` — shared identically between full arenas and 240x150 thumbnails.
@@ -195,29 +417,7 @@ pub(crate) fn apply_level_organic_shapes(
         }
     }
 
-    // Archetype 5 (or boss stages): peeking cavern monster eyes subtly glowing inside cave shadows
-    if archetype == 5 || level_num == 45 || level_num == 75 {
-        let ex = ((if flip > 0.0 { 0.87 } else { 0.13 }) * wf) as f32;
-        let ey = (0.14 * hf) as f32;
-        let er = (w as f32 * 0.0065).max(1.8);
-        let sep = er * 2.5;
-        for ox in [-sep, sep] {
-            let cx = ex + ox;
-            let x0 = (cx - er * 1.4).floor() as i32;
-            let x1 = (cx + er * 1.4).ceil() as i32;
-            let y0 = (ey - er * 1.4).floor() as i32;
-            let y1 = (ey + er * 1.4).ceil() as i32;
-            for py in y0..=y1 {
-                for px in x0..=x1 {
-                    let d = (px as f32 - cx).hypot(py as f32 - ey);
-                    if d < er * 1.25 {
-                        let a = ((1.0 - d / (er * 1.25)) * 185.0) as u8;
-                        blend_slice_px(dst, w, h, px, py, glow_col[0], glow_col[1], glow_col[2], a);
-                    }
-                }
-            }
-        }
-    }
+    draw_bg_cave_creatures(dst, w, h, level_num, cave_col, glow_col, flip);
 }
 
 /// Decodes the cached 1024x640 Jelly Go chapter backdrop JPEG into RGBA and layers

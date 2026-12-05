@@ -3,28 +3,60 @@ use crate::types::{SlimeWall, LOGICAL_H, LOGICAL_W};
 
 impl SimState {
     pub fn rebuild_path_graph(&mut self) {
-        let nb = self.generators.len();
         self.path_nodes.clear();
         for g in &self.generators {
             self.path_nodes.push((g.x, g.y));
         }
         for &(wx, wy) in &self.level_waypoints {
-            self.path_nodes.push((wx, wy));
+            if wx >= 14.0
+                && wx <= LOGICAL_W - 14.0
+                && wy >= 14.0
+                && wy <= LOGICAL_H - 14.0
+                && min_dist_to_walls(wx, wy, &self.walls) >= 12.5
+                && self
+                    .path_nodes
+                    .iter()
+                    .all(|&(px, py)| (px - wx).hypot(py - wy) > 8.0)
+            {
+                self.path_nodes.push((wx, wy));
+            }
         }
-        // Also add subtle wall-endpoint escape nodes outside tight wall tips so even slightly offset
-        // mid-flight packets or missing waypoints always have a guaranteed bypass route
+        // Add open wall-tip escape waypoints (only at tips inside the playable arena, never off-edge)
         for w in &self.walls {
             let dx = w.x2 - w.x1;
             let dy = w.y2 - w.y1;
             let len = (dx * dx + dy * dy).sqrt().max(1.0);
             let ux = dx / len;
             let uy = dy / len;
-            for &(cx, cy) in &[
-                ((w.x1 - ux * 20.0).clamp(26.0, LOGICAL_W - 26.0), (w.y1 - uy * 20.0).clamp(26.0, LOGICAL_H - 26.0)),
-                ((w.x2 + ux * 20.0).clamp(26.0, LOGICAL_W - 26.0), (w.y2 + uy * 20.0).clamp(26.0, LOGICAL_H - 26.0)),
-            ] {
-                if self.path_nodes.iter().all(|&(px, py)| (px - cx).hypot(py - cy) > 14.0) {
-                    self.path_nodes.push((cx, cy));
+            let nx = -uy;
+            let ny = ux;
+            let tip_reach = w.thickness * 0.5 + 22.0;
+            let candidates = [
+                (w.x1, w.y1, -ux, -uy),
+                (w.x2, w.y2, ux, uy),
+            ];
+            for (tx, ty, ex, ey) in candidates {
+                // Skip border-anchored endpoints so we never add illegal bypass nodes past screen borders
+                if tx <= 8.0 || tx >= LOGICAL_W - 8.0 || ty <= 8.0 || ty >= LOGICAL_H - 8.0 {
+                    continue;
+                }
+                for &(cx, cy) in &[
+                    (tx + ex * tip_reach, ty + ey * tip_reach),
+                    (tx + ex * (tip_reach * 0.75) + nx * 20.0, ty + ey * (tip_reach * 0.75) + ny * 20.0),
+                    (tx + ex * (tip_reach * 0.75) - nx * 20.0, ty + ey * (tip_reach * 0.75) - ny * 20.0),
+                ] {
+                    if cx >= 20.0
+                        && cx <= LOGICAL_W - 20.0
+                        && cy >= 20.0
+                        && cy <= LOGICAL_H - 20.0
+                        && min_dist_to_walls(cx, cy, &self.walls) >= 15.5
+                        && self
+                            .path_nodes
+                            .iter()
+                            .all(|&(px, py)| (px - cx).hypot(py - cy) > 12.0)
+                    {
+                        self.path_nodes.push((cx, cy));
+                    }
                 }
             }
         }
@@ -39,7 +71,7 @@ impl SimState {
             let (ax, ay) = self.path_nodes[i];
             for j in (i + 1)..n {
                 let (bx, by) = self.path_nodes[j];
-                if clear_line_of_sight(ax, ay, bx, by, &self.walls) {
+                if clear_capsule_los(ax, ay, bx, by, &self.walls, 13.5) {
                     let d = (bx - ax).hypot(by - ay);
                     dist[i][j] = d;
                     dist[j][i] = d;
@@ -65,7 +97,6 @@ impl SimState {
         }
         self.path_dist = dist;
         self.path_next = next;
-        let _ = nb;
     }
 
     pub fn path_distance(&self, src_id: usize, dst_id: usize) -> f32 {
@@ -75,12 +106,16 @@ impl SimState {
                 return d;
             }
         }
-        if src_id < self.generators.len() && dst_id < self.generators.len() {
-            let s = &self.generators[src_id];
-            let d = &self.generators[dst_id];
-            return (d.x - s.x).hypot(d.y - s.y);
+        1.0e8
+    }
+
+    pub fn can_reach(&self, src_id: usize, dst_id: usize) -> bool {
+        if self.walls.is_empty() {
+            return true;
         }
-        9999.0
+        src_id < self.path_next.len()
+            && dst_id < self.path_next[src_id].len()
+            && self.path_next[src_id][dst_id].is_some()
     }
 
     pub fn compute_packet_path(&self, src_id: usize, dst_id: usize) -> Vec<(f32, f32)> {
@@ -95,12 +130,13 @@ impl SimState {
             return vec![dst_pt];
         }
         if self.path_next[src_id][dst_id].is_none() {
-            return vec![dst_pt];
+            // Completely walled off: never draw or send a fake straight path through walls!
+            return Vec::new();
         }
         let mut pts = Vec::new();
         let mut cur = src_id;
         let mut guard = 0;
-        while cur != dst_id && guard < 40 {
+        while cur != dst_id && guard < 48 {
             guard += 1;
             let Some(nxt) = self.path_next[cur][dst_id] else {
                 break;
@@ -116,10 +152,42 @@ impl SimState {
         }
         pts
     }
-
 }
 
-fn segment_intersects_segment(
+#[inline]
+pub fn point_to_segment_closest(
+    px: f32,
+    py: f32,
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+) -> (f32, f32, f32) {
+    let dx = bx - ax;
+    let dy = by - ay;
+    let l2 = dx * dx + dy * dy;
+    if l2 < 1e-6 {
+        return (ax, ay, (px - ax).hypot(py - ay));
+    }
+    let t = (((px - ax) * dx + (py - ay) * dy) / l2).clamp(0.0, 1.0);
+    let qx = ax + dx * t;
+    let qy = ay + dy * t;
+    (qx, qy, (px - qx).hypot(py - qy))
+}
+
+#[inline]
+pub fn min_dist_to_walls(px: f32, py: f32, walls: &[SlimeWall]) -> f32 {
+    let mut best = 1.0e9_f32;
+    for w in walls {
+        let (_, _, d) = point_to_segment_closest(px, py, w.x1, w.y1, w.x2, w.y2);
+        if d < best {
+            best = d;
+        }
+    }
+    best
+}
+
+pub fn segment_intersects_segment(
     ax: f32,
     ay: f32,
     bx: f32,
@@ -136,6 +204,43 @@ fn segment_intersects_segment(
         && ccw(ax, ay, bx, by, cx, cy) != ccw(ax, ay, bx, by, dx, dy)
 }
 
+pub fn segment_to_segment_distance(
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+    cx: f32,
+    cy: f32,
+    dx: f32,
+    dy: f32,
+) -> f32 {
+    if segment_intersects_segment(ax, ay, bx, by, cx, cy, dx, dy) {
+        return 0.0;
+    }
+    let d1 = point_to_segment_closest(ax, ay, cx, cy, dx, dy).2;
+    let d2 = point_to_segment_closest(bx, by, cx, cy, dx, dy).2;
+    let d3 = point_to_segment_closest(cx, cy, ax, ay, bx, by).2;
+    let d4 = point_to_segment_closest(dx, dy, ax, ay, bx, by).2;
+    d1.min(d2).min(d3).min(d4)
+}
+
+pub fn clear_capsule_los(
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+    walls: &[SlimeWall],
+    clearance: f32,
+) -> bool {
+    for w in walls {
+        let d = segment_to_segment_distance(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2);
+        if d < clearance {
+            return false;
+        }
+    }
+    true
+}
+
 pub fn clear_line_of_sight(
     ax: f32,
     ay: f32,
@@ -143,12 +248,83 @@ pub fn clear_line_of_sight(
     by: f32,
     walls: &[SlimeWall],
 ) -> bool {
+    clear_capsule_los(ax, ay, bx, by, walls, 13.5)
+}
+
+/// Hard continuous wall collision + tangential slide resolution for moving jelly packets.
+/// Guarantees packets never tunnel across a SlimeWall segment or sneak off the arena boundary.
+pub fn resolve_packet_wall_collision(
+    old_x: f32,
+    old_y: f32,
+    new_x: f32,
+    new_y: f32,
+    pkt_radius: f32,
+    walls: &[SlimeWall],
+) -> (f32, f32, bool) {
+    let mut px = new_x.clamp(16.0, LOGICAL_W - 16.0);
+    let mut py = new_y.clamp(16.0, LOGICAL_H - 16.0);
+    let mut collided = false;
+
     for w in walls {
-        if segment_intersects_segment(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2) {
-            return false;
+        let min_r = w.thickness * 0.5 + pkt_radius;
+        // 1) If movement segment crossed the wall centerline, clamp strictly onto old_x/old_y side and slide along wall
+        if segment_intersects_segment(old_x, old_y, px, py, w.x1, w.y1, w.x2, w.y2) {
+            collided = true;
+            let dx = w.x2 - w.x1;
+            let dy = w.y2 - w.y1;
+            let len = (dx * dx + dy * dy).sqrt().max(1.0);
+            let tx = dx / len;
+            let ty = dy / len;
+            let mut nx = -ty;
+            let mut ny = tx;
+            if (old_x - w.x1) * nx + (old_y - w.y1) * ny < 0.0 {
+                nx = -nx;
+                ny = -ny;
+            }
+            let along = ((px - old_x) * tx + (py - old_y) * ty);
+            let slide_x = old_x + tx * along;
+            let slide_y = old_y + ty * along;
+            let (qx, qy, _) = point_to_segment_closest(slide_x, slide_y, w.x1, w.y1, w.x2, w.y2);
+            px = qx + nx * min_r;
+            py = qy + ny * min_r;
         }
     }
-    true
+
+    // 2) Iterative capsule push-out for thick wall bodies and concave corners
+    for _ in 0..3 {
+        let mut moved = false;
+        for w in walls {
+            let min_r = w.thickness * 0.5 + pkt_radius;
+            let (qx, qy, d) = point_to_segment_closest(px, py, w.x1, w.y1, w.x2, w.y2);
+            if d < min_r {
+                collided = true;
+                moved = true;
+                let (nx, ny) = if d > 1e-4 {
+                    ((px - qx) / d, (py - qy) / d)
+                } else {
+                    let dx = w.x2 - w.x1;
+                    let dy = w.y2 - w.y1;
+                    let len = (dx * dx + dy * dy).sqrt().max(1.0);
+                    let mut pnx = -dy / len;
+                    let mut pny = dx / len;
+                    if (old_x - w.x1) * pnx + (old_y - w.y1) * pny < 0.0 {
+                        pnx = -pnx;
+                        pny = -pny;
+                    }
+                    (pnx, pny)
+                };
+                px = qx + nx * min_r;
+                py = qy + ny * min_r;
+            }
+        }
+        px = px.clamp(16.0, LOGICAL_W - 16.0);
+        py = py.clamp(16.0, LOGICAL_H - 16.0);
+        if !moved {
+            break;
+        }
+    }
+
+    (px, py, collided)
 }
 
 pub fn steer_around_walls(
@@ -159,26 +335,27 @@ pub fn steer_around_walls(
     walls: &[SlimeWall],
 ) -> (f32, f32) {
     for w in walls {
-        let pad = w.thickness + 10.0;
+        let pad = w.thickness * 0.5 + 14.0;
         let dx = w.x2 - w.x1;
         let dy = w.y2 - w.y1;
         let len = (dx * dx + dy * dy).sqrt().max(1.0);
         let ux = dx / len;
         let uy = dy / len;
-        let ex1 = w.x1 - ux * pad;
-        let ey1 = w.y1 - uy * pad;
-        let ex2 = w.x2 + ux * pad;
-        let ey2 = w.y2 + uy * pad;
-        if segment_intersects_segment(sx, sy, tx, ty, ex1, ey1, ex2, ey2) {
-            let c1x = w.x1 - ux * (pad + 14.0);
-            let c1y = w.y1 - uy * (pad + 14.0);
-            let c2x = w.x2 + ux * (pad + 14.0);
-            let c2y = w.y2 + uy * (pad + 14.0);
-            let d1 = (c1x - sx).hypot(c1y - sy) + (tx - c1x).hypot(ty - c1y);
-            let d2 = (c2x - sx).hypot(c2y - sy) + (tx - c2x).hypot(ty - c2y);
-            return if d1 <= d2 { (c1x, c1y) } else { (c2x, c2y) };
+        if segment_to_segment_distance(sx, sy, tx, ty, w.x1, w.y1, w.x2, w.y2) < pad {
+            let c1x = (w.x1 - ux * (pad + 16.0)).clamp(20.0, LOGICAL_W - 20.0);
+            let c1y = (w.y1 - uy * (pad + 16.0)).clamp(20.0, LOGICAL_H - 20.0);
+            let c2x = (w.x2 + ux * (pad + 16.0)).clamp(20.0, LOGICAL_W - 20.0);
+            let c2y = (w.y2 + uy * (pad + 16.0)).clamp(20.0, LOGICAL_H - 20.0);
+            let c1_valid = w.x1 > 8.0 && w.x1 < LOGICAL_W - 8.0 && w.y1 > 8.0 && w.y1 < LOGICAL_H - 8.0;
+            let c2_valid = w.x2 > 8.0 && w.x2 < LOGICAL_W - 8.0 && w.y2 > 8.0 && w.y2 < LOGICAL_H - 8.0;
+            let d1 = if c1_valid { (c1x - sx).hypot(c1y - sy) + (tx - c1x).hypot(ty - c1y) } else { 1e9 };
+            let d2 = if c2_valid { (c2x - sx).hypot(c2y - sy) + (tx - c2x).hypot(ty - c2y) } else { 1e9 };
+            if d1 <= d2 && c1_valid {
+                return (c1x, c1y);
+            } else if c2_valid {
+                return (c2x, c2y);
+            }
         }
     }
     (tx, ty)
 }
-

@@ -594,3 +594,171 @@ use crate::levels::CAMPAIGN_LEVELS;
             assert!(!CAMPAIGN_LEVELS[(p - 1) as usize].ais.is_empty());
         }
     }
+
+    #[test]
+    fn sealed_border_walls_isolate_paths_and_keep_buildings_clear() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        for num in 1..=75u8 {
+            s.load_campaign_level(num);
+            for g in &s.generators {
+                let d = crate::pathfinding::min_dist_to_walls(g.x, g.y, &s.walls);
+                assert!(
+                    d >= 24.0,
+                    "L{} building {} at ({:.1},{:.1}) too close to wall (d={:.1})",
+                    num,
+                    g.id,
+                    g.x,
+                    g.y,
+                    d
+                );
+            }
+        }
+
+        // Artificial fully-sealed border-to-border wall across arena must block routing & send_units
+        s.load_campaign_level(1);
+        s.ai_enabled = false;
+        s.walls = vec![SlimeWall {
+            x1: 512.0,
+            y1: -18.0,
+            x2: 512.0,
+            y2: 658.0,
+            thickness: 14.0,
+        }];
+        s.rebuild_path_graph();
+        let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+        let r_idx = s.generators.iter().position(|g| g.faction == Faction::Red).unwrap();
+        s.generators[b_idx].units = 60;
+        assert!(
+            !s.can_reach(b_idx, r_idx),
+            "sealed border-to-border wall must block graph reachability"
+        );
+        assert!(
+            !s.send_units(b_idx, r_idx, 0.5),
+            "send_units must refuse impossible paths across a sealed wall"
+        );
+    }
+
+    #[test]
+    fn packets_never_tunnel_or_merge_through_slime_walls() {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(1);
+        s.ai_enabled = false;
+        let wall = SlimeWall {
+            x1: 512.0,
+            y1: 120.0,
+            x2: 512.0,
+            y2: 520.0,
+            thickness: 14.0,
+        };
+        s.walls = vec![wall];
+
+        // Launch high-speed packet straight into the wall — must never cross x > 512
+        s.packets.push(Packet {
+            id: 701,
+            faction: Faction::Blue,
+            src_id: 0,
+            dst_id: 1,
+            units: 20,
+            x: 470.0,
+            y: 320.0,
+            vx: 400.0,
+            vy: 0.0,
+            speed: 400.0,
+            launch_timer: 0.0,
+            arrive_timer: 0.0,
+            phase: 0.0,
+            anim_phase: 0.0,
+            waypoints: vec![(620.0, 320.0)],
+        });
+        for _ in 0..25 {
+            s.step_packets(0.05);
+            if let Some(p) = s.packets.first() {
+                assert!(
+                    p.x < 504.0,
+                    "packet tunneled past wall x=512 (x={:.2})",
+                    p.x
+                );
+            }
+        }
+
+        // Two packets of the same faction/destination separated by a wall must NOT merge through it
+        s.packets.clear();
+        s.packets.push(Packet {
+            id: 702,
+            faction: Faction::Blue,
+            src_id: 0,
+            dst_id: 1,
+            units: 12,
+            x: 495.0,
+            y: 320.0,
+            vx: 0.0,
+            vy: 0.0,
+            speed: 50.0,
+            launch_timer: 0.0,
+            arrive_timer: 0.0,
+            phase: 0.0,
+            anim_phase: 0.0,
+            waypoints: vec![(512.0, 100.0)],
+        });
+        s.packets.push(Packet {
+            id: 703,
+            faction: Faction::Blue,
+            src_id: 0,
+            dst_id: 1,
+            units: 12,
+            x: 529.0,
+            y: 320.0,
+            vx: 0.0,
+            vy: 0.0,
+            speed: 50.0,
+            launch_timer: 0.0,
+            arrive_timer: 0.0,
+            phase: 0.0,
+            anim_phase: 0.0,
+            waypoints: vec![(512.0, 100.0)],
+        });
+        s.merge_packets();
+        assert_eq!(
+            s.packets.len(),
+            2,
+            "packets separated by a wall must not merge across it"
+        );
+    }
+
+    #[test]
+    fn ai_rival_lock_on_and_orange_palette_distinction() {
+        // Orange must be vivid amber-gold (clearly distinct from Red #ED2834)
+        let (orange_base, _, _) = Faction::Orange.palette();
+        let (red_base, _, _) = Faction::Red.palette();
+        assert!(
+            orange_base[1] >= 155 && orange_base[1] > red_base[1] + 90,
+            "Orange base green channel {} must stand far apart from Red {}",
+            orange_base[1],
+            red_base[1]
+        );
+
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(28); // Multi-faction clash with Green & Red/Orange
+        s.notify_ai_under_attack(Faction::Green, Faction::Blue);
+        assert_eq!(s.describe_faction_target(Faction::Green), Some(Faction::Blue));
+        assert!(s.ai_kind_for(Faction::Green).is_some());
+    }
+
+    #[test]
+    fn boss_stages_and_all_ai_hats_cover_campaign() {
+        use std::collections::HashSet;
+        let mut seen_ais = HashSet::new();
+        for lvl in &CAMPAIGN_LEVELS {
+            for ai in lvl.ais {
+                seen_ais.insert(ai.ai);
+            }
+        }
+        assert_eq!(seen_ais.len(), 6, "all 6 AI archetypes must exist in campaign");
+
+        let l45 = &CAMPAIGN_LEVELS[44];
+        let l75 = &CAMPAIGN_LEVELS[74];
+        assert!(l45.buildings.iter().any(|b| b.kind == crate::levels::LevelKind::Boss));
+        assert!(l75.buildings.iter().any(|b| b.kind == crate::levels::LevelKind::Boss));
+        assert!(l45.ais.iter().any(|a| a.ai == crate::levels::LevelAi::Rush));
+        assert!(l75.ais.iter().any(|a| a.ai == crate::levels::LevelAi::Rush));
+    }

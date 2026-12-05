@@ -1,7 +1,9 @@
 use std::f32::consts::TAU;
 
 use crate::levels::{CampaignLevel, LevelAi, CAMPAIGN_LEVELS};
-use crate::pathfinding::clear_line_of_sight;
+use crate::pathfinding::{
+    clear_capsule_los, resolve_packet_wall_collision, steer_around_walls,
+};
 use crate::types::*;
 
 pub struct SimState {
@@ -277,6 +279,7 @@ impl SimState {
                 prev_owned: owned_start,
                 regen_timer: 0.0,
                 boss_rush_cd: 30.0,
+                locked_rival: None,
             });
         }
 
@@ -1313,15 +1316,15 @@ impl SimState {
             let dst = &self.generators[p.dst_id];
             let dst_pt = (dst.x, dst.y);
 
-            // Advance waypoint queue using Jelly Go visibility corner-cutting (_-Pk)
+            // Advance waypoint queue only when capsule LOS to next_pt is truly wall-clear (_-Pk)
             while p.waypoints.len() > 1 {
                 let wp0 = p.waypoints[0];
                 let d0 = (wp0.0 - p.x).hypot(wp0.1 - p.y);
                 let next_pt = p.waypoints[1];
-                let can_cut = p.launch_timer <= 0.55
-                    && d0 <= 38.0
-                    && clear_line_of_sight(p.x, p.y, next_pt.0, next_pt.1, &self.walls);
-                if d0 <= 18.0 || can_cut {
+                let can_cut = p.launch_timer <= 0.45
+                    && d0 <= 24.0
+                    && clear_capsule_los(p.x, p.y, next_pt.0, next_pt.1, &self.walls, 14.5);
+                if d0 <= 14.0 || can_cut {
                     p.waypoints.remove(0);
                 } else {
                     break;
@@ -1332,7 +1335,10 @@ impl SimState {
             let dx = tx - p.x;
             let dy = ty - p.y;
             let dist = (dx * dx + dy * dy).sqrt();
-            if p.waypoints.len() <= 1 && dist <= 22.0 {
+            if p.waypoints.len() <= 1
+                && dist <= 22.0
+                && clear_capsule_los(p.x, p.y, dst_pt.0, dst_pt.1, &self.walls, 12.0)
+            {
                 arrivals.push((p.dst_id, p.faction, p.units));
                 p.arrive_timer = 0.001;
                 p.units = 0;
@@ -1352,8 +1358,31 @@ impl SimState {
             let ny = dy / dist.max(0.001);
             p.vx = nx * eff_speed;
             p.vy = ny * eff_speed;
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
+            let old_x = p.x;
+            let old_y = p.y;
+            let next_x = old_x + p.vx * dt;
+            let next_y = old_y + p.vy * dt;
+            let (rx, ry, collided) = resolve_packet_wall_collision(
+                old_x,
+                old_y,
+                next_x,
+                next_y,
+                9.5,
+                &self.walls,
+            );
+            p.x = rx;
+            p.y = ry;
+            if collided
+                && p.waypoints.len() <= 1
+                && !clear_capsule_los(p.x, p.y, tx, ty, &self.walls, 12.5)
+            {
+                let detour = steer_around_walls(p.x, p.y, tx, ty, &self.walls);
+                if (detour.0 - tx).hypot(detour.1 - ty) > 6.0
+                    && (detour.0 - p.x).hypot(detour.1 - p.y) > 8.0
+                {
+                    p.waypoints.insert(0, detour);
+                }
+            }
         }
         self.packets.retain(|p| p.units > 0);
 
@@ -1382,7 +1411,16 @@ impl SimState {
                 {
                     let dx = self.packets[i].x - self.packets[j].x;
                     let dy = self.packets[i].y - self.packets[j].y;
-                    if dx * dx + dy * dy <= PACKET_MERGE_DIST * PACKET_MERGE_DIST {
+                    if dx * dx + dy * dy <= PACKET_MERGE_DIST * PACKET_MERGE_DIST
+                        && clear_capsule_los(
+                            self.packets[i].x,
+                            self.packets[i].y,
+                            self.packets[j].x,
+                            self.packets[j].y,
+                            &self.walls,
+                            11.5,
+                        )
+                    {
                         let sum = (self.packets[i].units + self.packets[j].units)
                             .min(PACKET_MAX_UNITS);
                         self.packets[i].units = sum;
@@ -1399,6 +1437,37 @@ impl SimState {
         });
     }
 
+    pub fn ai_kind_for(&self, fac: Faction) -> Option<LevelAi> {
+        self.ais.iter().find(|a| a.faction == fac).map(|a| a.kind)
+    }
+
+    pub(crate) fn notify_ai_under_attack(&mut self, defender: Faction, attacker: Faction) {
+        if defender == Faction::Neutral || defender == Faction::Blue || attacker == defender {
+            return;
+        }
+        let faction_units = |f: Faction| -> i32 {
+            self.generators
+                .iter()
+                .filter(|g| g.faction == f)
+                .map(|g| g.units)
+                .sum()
+        };
+        let atk_power = faction_units(attacker);
+        for a in &mut self.ais {
+            if a.faction == defender {
+                match a.locked_rival {
+                    None => a.locked_rival = Some(attacker),
+                    Some(prev) => {
+                        let prev_power = faction_units(prev);
+                        if prev_power == 0 || atk_power > prev_power {
+                            a.locked_rival = Some(attacker);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     pub fn apply_packet_arrival(&mut self, dst_id: usize, fac: Faction, units: i32) {
         let def = self.effective_stats(&self.generators[dst_id]).def;
         let (gx, gy, cur_fac, cur_units) = {
@@ -1412,6 +1481,7 @@ impl SimState {
             }
             (g.x, g.y, g.faction, g.units)
         };
+        self.notify_ai_under_attack(cur_fac, fac);
         let effective_atk = (units as f32) / def;
         if fac == Faction::Blue && cur_fac != Faction::Blue {
             let lost = (effective_atk.floor() as i32).min(cur_units);
@@ -1514,7 +1584,7 @@ impl SimState {
             }
             return false;
         }
-        if !can_send || units <= 0 {
+        if !can_send || units <= 0 || !self.can_reach(src_id, dst_id) {
             return false;
         }
         let send_n = if ratio >= 0.99 {
@@ -1525,16 +1595,24 @@ impl SimState {
         if send_n <= 0 {
             return false;
         }
+        let waypoints = self.compute_packet_path(src_id, dst_id);
+        if waypoints.is_empty() {
+            return false;
+        }
         self.generators[src_id].units -= send_n;
         self.generators[src_id].bounce_t = 0.8;
-        let waypoints = self.compute_packet_path(src_id, dst_id);
-        let first_pt = waypoints
-            .first()
-            .copied()
-            .unwrap_or((self.generators[dst_id].x, self.generators[dst_id].y));
+        let first_pt = waypoints[0];
         let dx = first_pt.0 - sx;
         let dy = first_pt.1 - sy;
         let d = (dx * dx + dy * dy).sqrt().max(1.0);
+        let (spawn_x, spawn_y, _) = resolve_packet_wall_collision(
+            sx,
+            sy,
+            sx + (dx / d) * 16.0,
+            sy + (dy / d) * 16.0,
+            9.5,
+            &self.walls,
+        );
         let pid = self.next_packet_id;
         self.next_packet_id += 1;
         // Exact Jelly Go speed: strictly `source.speed` (+ bonus speed), never multiplied by count!
@@ -1544,8 +1622,8 @@ impl SimState {
             src_id,
             dst_id,
             units: send_n,
-            x: sx + (dx / d) * 18.0,
-            y: sy + (dy / d) * 18.0,
+            x: spawn_x,
+            y: spawn_y,
             vx: (dx / d) * speed,
             vy: (dy / d) * speed,
             speed,

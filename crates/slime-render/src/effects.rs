@@ -221,17 +221,75 @@ impl Renderer {
         }
 
         if let Some(tut) = &sim.tutorial {
-            if tut.level == 1 && tut.step == 0 {
-                if let Some(b) = sim.generators.iter().find(|g| g.faction == Faction::Blue) {
-                    let pr = b.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
-                    stroke_circle_aa(dst, b.x, b.y, pr, 3.0, [255, 255, 255, 235]);
+            match (tut.level, tut.step) {
+                (1, 0) => {
+                    if let Some(b) = sim.generators.iter().find(|g| g.faction == Faction::Blue) {
+                        let pr = b.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
+                        stroke_circle_aa(dst, b.x, b.y, pr, 3.0, [255, 255, 255, 235]);
+                        self.draw_comic_cloud_tag(dst, b.x, b.y - 54.0, "Click your Slime!");
+                    }
                 }
-            } else if tut.level == 1 && tut.step == 1 {
-                if let Some(r) = sim.generators.iter().find(|g| g.faction == Faction::Red) {
-                    let pr = r.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
-                    stroke_circle_aa(dst, r.x, r.y, pr, 3.0, [255, 118, 128, 240]);
-                    self.draw_comic_cloud_tag(dst, r.x, r.y - 60.0, "Click to attack!");
+                (1, 1) => {
+                    if let Some(r) = sim.generators.iter().find(|g| g.faction == Faction::Red) {
+                        let pr = r.hit_radius() + 12.0 + (sim.time * 5.0).sin() * 4.5;
+                        stroke_circle_aa(dst, r.x, r.y, pr, 3.0, [255, 118, 128, 240]);
+                        self.draw_comic_cloud_tag(dst, r.x, r.y - 60.0, "Click to attack!");
+                    }
                 }
+                (2, 0) => {
+                    if let Some(n) = sim
+                        .generators
+                        .iter()
+                        .find(|g| g.faction == Faction::Neutral)
+                    {
+                        let pr = n.hit_radius() + 11.0 + (sim.time * 4.5).sin() * 4.0;
+                        stroke_circle_aa(dst, n.x, n.y, pr, 2.8, [160, 245, 255, 225]);
+                        self.draw_comic_cloud_tag(dst, n.x, n.y - 54.0, "Capture Neutral!");
+                    }
+                }
+                (3, 0) => {
+                    if let Some(b) = sim
+                        .generators
+                        .iter()
+                        .find(|g| g.faction == Faction::Blue && g.level < 4)
+                    {
+                        let pr = b.hit_radius() + 11.0 + (sim.time * 5.0).sin() * 4.0;
+                        stroke_circle_aa(dst, b.x, b.y, pr, 2.8, [255, 236, 98, 235]);
+                        self.draw_comic_cloud_tag(dst, b.x, b.y - 54.0, "Upgrade me!");
+                    }
+                }
+                (5, _) => {
+                    if let Some(f) = sim
+                        .generators
+                        .iter()
+                        .find(|g| g.kind == GeneratorKind::Fort && g.faction == Faction::Neutral)
+                    {
+                        let pr = f.hit_radius() + 11.0 + (sim.time * 4.5).sin() * 4.0;
+                        stroke_circle_aa(dst, f.x, f.y, pr, 2.8, [160, 245, 255, 225]);
+                        self.draw_comic_cloud_tag(dst, f.x, f.y - 56.0, "Fort Turret!");
+                    }
+                }
+                (8, _) => {
+                    if let Some(l) = sim
+                        .generators
+                        .iter()
+                        .find(|g| g.kind == GeneratorKind::Lab && g.faction == Faction::Blue)
+                    {
+                        if l.lab_charge.is_none() && l.lab_ready.is_none() {
+                            self.draw_comic_cloud_tag(dst, l.x, l.y - 56.0, "Brew Freeze!");
+                        }
+                    }
+                }
+                (10, _) => {
+                    if let Some(h) = sim
+                        .generators
+                        .iter()
+                        .find(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::House)
+                    {
+                        self.draw_comic_cloud_tag(dst, h.x, h.y - 56.0, "Morph Pod!");
+                    }
+                }
+                _ => {}
             }
         }
     }
