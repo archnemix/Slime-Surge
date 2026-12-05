@@ -269,8 +269,8 @@
 [1m[94m434[0m [92m+ [0m        assert!(s.bonus_orb.as_ref().[92mis_some_and[0m(|o| o.landed));
     [1m[94m|[0m
 
-[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 12 suggestions)
-[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (9 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 6 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (6 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 13 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (10 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 5 suggestions)
 [1m[92m    Checking[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[33mwarning[0m[1m: unused attribute[0m
     [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1009:1
@@ -506,8 +506,8 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
-[1m[33mwarning[0m: `slime-render` (lib test) generated 20 warnings (12 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 3 suggestions)
-[1m[33mwarning[0m: `slime-render` (lib) generated 20 warnings (8 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 3 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib test) generated 20 warnings (14 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 2 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib) generated 20 warnings (6 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 4 suggestions)
 [1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
 [1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
@@ -536,6 +536,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 3 suggestions)
-[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (3 duplicates)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 7.26s
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (2 duplicates) (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 1 suggestion)
+[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 2 suggestions)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 10.03s

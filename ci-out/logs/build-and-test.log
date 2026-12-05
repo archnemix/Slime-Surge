@@ -1,4 +1,4 @@
-=== Slime-Surge Build & Test (Sat Dec  5 18:22:34 UTC 2026) ===
+=== Slime-Surge Build & Test (Sat Dec  5 18:23:33 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
@@ -79,10 +79,10 @@
      [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 8 warnings (run `cargo fix --lib -p slime-render` to apply 2 suggestions)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
+[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[33mwarning[0m: `slime-render` (lib test) generated 8 warnings (8 duplicates)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 3.23s
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 3.47s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/3b1ecfa6a16b702c/out/slime_app-3b1ecfa6a16b702c)
 
 running 0 tests
@@ -110,32 +110,230 @@ test tests::all_75_levels_visibility_graph_connected ... ok
 test tests::sealed_border_walls_isolate_paths_and_keep_buildings_clear ... ok
 test tests::headless_campaign_bot_beats_benchmark_levels ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/842134328329d21a/out/slime_render-842134328329d21a)
 
 running 6 tests
 test blend_tests::transparent_blend_is_a_noop ... ok
 test hud::clock_tests::formats_minutes_and_seconds ... ok
-test hud::clock_tests::saturates_and_survives_bad_input ... FAILED
+test hud::clock_tests::saturates_and_survives_bad_input ... ok
 test blend_tests::opaque_blend_is_exact ... ok
 test blend_tests::out_of_bounds_is_ignored ... ok
 test blend_tests::half_blend_is_the_midpoint ... ok
 
-failures:
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
----- hud::clock_tests::saturates_and_survives_bad_input stdout ----
+[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-wasm/793fa379a34d103a/out/slime_wasm-793fa379a34d103a)
 
-thread 'hud::clock_tests::saturates_and_survives_bad_input' (2745) panicked at crates/slime-render/src/hud.rs:1368:9:
-assertion `left == right` failed
-  left: 4
- right: 5
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+running 0 tests
 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-failures:
-    hud::clock_tests::saturates_and_survives_bad_input
+[1m[92m   Doc-tests[0m slime_core
 
-test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
 
-[1m[91merror[0m: test failed, to rerun pass `-p slime-render --lib`
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Doc-tests[0m slime_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+--- cargo build --release -p slime-app ---
+[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
+[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[33mwarning[0m[1m: unused attribute[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1009:1
+     [1m[94m|[0m
+[1m[94m1009[0m [1m[94m|[0m #[inline(always)]
+     [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: remove this attribute[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: attribute also specified here
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1002:1
+     [1m[94m|[0m
+[1m[94m1002[0m [1m[94m|[0m #[inline]
+     [1m[94m|[0m [1m[92m^^^^^^^^^[0m
+     [1m[94m= [0m[1mwarning[0m: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+     [1m[94m= [0m[1mnote[0m: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: unused variable: `secs`[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:399:17
+    [1m[94m|[0m
+[1m[94m399[0m [1m[94m|[0m             let secs = sim.time as u32;
+    [1m[94m|[0m                 [1m[33m^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_secs`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: function `over_round` is never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1025:15
+     [1m[94m|[0m
+[1m[94m1025[0m [1m[94m|[0m pub(crate) fn over_round(c_dst: u8, c_src: u8, a: u32) -> u8 {
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: struct `FrameText` is never constructed[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1243:19
+     [1m[94m|[0m
+[1m[94m1243[0m [1m[94m|[0m pub(crate) struct FrameText {
+     [1m[94m|[0m                   [1m[33m^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: associated items `new`, `build`, and `set_str` are never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1248:19
+     [1m[94m|[0m
+[1m[94m1247[0m [1m[94m|[0m impl FrameText {
+     [1m[94m|[0m [1m[94m--------------[0m [1m[94massociated items in this implementation[0m
+[1m[94m1248[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+     [1m[94m|[0m                   [1m[33m^^^[0m
+[1m[94m...[0m
+[1m[94m1256[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^^^^^[0m
+[1m[94m...[0m
+[1m[94m1264[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
+     [1m[94m|[0m                   [1m[33m^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: struct `TextPair` is never constructed[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1273:19
+     [1m[94m|[0m
+[1m[94m1273[0m [1m[94m|[0m pub(crate) struct TextPair {
+     [1m[94m|[0m                   [1m[33m^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: associated items `new`, `a`, and `b` are never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1279:19
+     [1m[94m|[0m
+[1m[94m1278[0m [1m[94m|[0m impl TextPair {
+     [1m[94m|[0m [1m[94m-------------[0m [1m[94massociated items in this implementation[0m
+[1m[94m1279[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+     [1m[94m|[0m                   [1m[33m^^^[0m
+[1m[94m...[0m
+[1m[94m1287[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^[0m
+[1m[94m...[0m
+[1m[94m1294[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^[0m
+
+[1m[33mwarning[0m[1m: function `write_rate` is never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1305:15
+     [1m[94m|[0m
+[1m[94m1305[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+
+[1m[33mwarning[0m: `slime-render` (lib) generated 8 warnings (run `cargo fix --lib -p slime-render` to apply 2 suggestions)
+[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 7.92s
+--- render Stage 1 visual screenshots ---
+Wrote ci-out/screenshots/01_level1_tutorial.png (first render 19.17 ms)
+Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 17.08 ms)
+Wrote ci-out/screenshots/03_level45_boss.png (first render 22.97 ms)
+Wrote ci-out/screenshots/04_all_units_matrix.png (first render 6.94 ms)
+Wrote ci-out/screenshots/05_factions_boss.png (first render 4.76 ms)
+Wrote ci-out/screenshots/06_isolated_fort.png (first render 3.25 ms)
+Wrote ci-out/screenshots/07_level_thumbs_grid.png
+Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 13.68 ms)
+Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 16.39 ms)
+Steady-state cached frame benchmark: 2.321 ms / frame
+--- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
+[1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
+[1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
+[1m[33mwarning[0m[1m: unused attribute[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1009:1
+     [1m[94m|[0m
+[1m[94m1009[0m [1m[94m|[0m #[inline(always)]
+     [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: remove this attribute[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: attribute also specified here
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1002:1
+     [1m[94m|[0m
+[1m[94m1002[0m [1m[94m|[0m #[inline]
+     [1m[94m|[0m [1m[92m^^^^^^^^^[0m
+     [1m[94m= [0m[1mwarning[0m: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+     [1m[94m= [0m[1mnote[0m: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: unused variable: `secs`[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:399:17
+    [1m[94m|[0m
+[1m[94m399[0m [1m[94m|[0m             let secs = sim.time as u32;
+    [1m[94m|[0m                 [1m[33m^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_secs`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: function `over_round` is never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1025:15
+     [1m[94m|[0m
+[1m[94m1025[0m [1m[94m|[0m pub(crate) fn over_round(c_dst: u8, c_src: u8, a: u32) -> u8 {
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: struct `FrameText` is never constructed[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1243:19
+     [1m[94m|[0m
+[1m[94m1243[0m [1m[94m|[0m pub(crate) struct FrameText {
+     [1m[94m|[0m                   [1m[33m^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: associated items `new`, `build`, and `set_str` are never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1248:19
+     [1m[94m|[0m
+[1m[94m1247[0m [1m[94m|[0m impl FrameText {
+     [1m[94m|[0m [1m[94m--------------[0m [1m[94massociated items in this implementation[0m
+[1m[94m1248[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+     [1m[94m|[0m                   [1m[33m^^^[0m
+[1m[94m...[0m
+[1m[94m1256[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^^^^^[0m
+[1m[94m...[0m
+[1m[94m1264[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
+     [1m[94m|[0m                   [1m[33m^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: struct `TextPair` is never constructed[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1273:19
+     [1m[94m|[0m
+[1m[94m1273[0m [1m[94m|[0m pub(crate) struct TextPair {
+     [1m[94m|[0m                   [1m[33m^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: associated items `new`, `a`, and `b` are never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1279:19
+     [1m[94m|[0m
+[1m[94m1278[0m [1m[94m|[0m impl TextPair {
+     [1m[94m|[0m [1m[94m-------------[0m [1m[94massociated items in this implementation[0m
+[1m[94m1279[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+     [1m[94m|[0m                   [1m[33m^^^[0m
+[1m[94m...[0m
+[1m[94m1287[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^[0m
+[1m[94m...[0m
+[1m[94m1294[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^[0m
+
+[1m[33mwarning[0m[1m: function `write_rate` is never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1305:15
+     [1m[94m|[0m
+[1m[94m1305[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+
+[1m[33mwarning[0m: `slime-render` (lib) generated 8 warnings (run `cargo fix --lib -p slime-render` to apply 2 suggestions)
+[1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 4.55s
+--- Output Sizes ---
+-rwxr-xr-x 2 runner runner 2.2M Dec  5 18:23 target/release/slime-app
+
+ci-out/screenshots/:
+total 5.9M
+-rw-r--r-- 1 runner runner 662K Dec  5 18:23 01_level1_tutorial.png
+-rw-r--r-- 1 runner runner 719K Dec  5 18:23 02_level14_walls_lab.png
+-rw-r--r-- 1 runner runner 719K Dec  5 18:23 03_level45_boss.png
+-rw-r--r-- 1 runner runner 660K Dec  5 18:23 04_all_units_matrix.png
+-rw-r--r-- 1 runner runner 521K Dec  5 18:23 05_factions_boss.png
+-rw-r--r-- 1 runner runner 555K Dec  5 18:23 06_isolated_fort.png
+-rw-r--r-- 1 runner runner 768K Dec  5 18:23 07_level_thumbs_grid.png
+-rw-r--r-- 1 runner runner 682K Dec  5 18:23 08_lab_prep_cancel.png
+-rw-r--r-- 1 runner runner 698K Dec  5 18:23 09_radial_hover_upgrade.png
+
+ci-out/web/:
+total 1.8M
+-rwxr-xr-x 1 runner runner 1.8M Dec  5 18:23 slime_surge.wasm
+--- gzip size (what the browser actually downloads) ---
+1122402
