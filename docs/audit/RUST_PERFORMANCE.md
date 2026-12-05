@@ -91,14 +91,45 @@ Fixed to the standard rounding form `(x + 255) >> 8`, which is exact at
 bright and saturated. A uniform −1 level on every opaque pixel is invisible in
 isolation but compounds through stacked layers (shadow → body → highlight →
 gloss), which is exactly how the jelly sprites are built. This is a one-line
-class of bug that also explains part of the measured "our frame is darker than
-Jelly Go's" gap in §7.
+class of bug also contributed to what I *thought* was a brightness gap against
+Jelly Go — that gap turned out to be a bad comparison (our chapter 3 vs their
+chapter 1) and is retracted in `VISUAL_COMPARISON.md`. The fix stands on its own
+merits: an opaque draw must reproduce its source byte.
 
 **Add a regression test** (next commit): render a known RGB with `a = 255` and
 assert the destination equals the source exactly. A pixel test is the only thing
 that catches this class.
 
 ---
+
+### P0-3. Measured outcome — and the measurement that failed
+
+```
+tests       17 → 23            (+4 blend, +2 clock)
+wasm raw    1,734,518 → 1,826,822   (+5.3 %)
+wasm gzip   1,101,020 → 1,121,570   (+1.9 %)
+desktop bin 2,284,344 → 2,284,264
+clippy      0 warnings workspace-wide
+frame_ms    3.960 → 3.894 → 3.893 → 3.907   (same code: spread 0.4 %)
+frame_ms    2.321 → 3.314                   (same code: spread 43 %)
+```
+
+Read those last two lines carefully, because they are the most important result
+in this document.
+
+* `-O3` + fat LTO changed **nothing** measurable on the frame benchmark. Three
+  runs of identical code land within 0.4 %, so that conclusion is solid. The
+  benchmark renders a cached frame dominated by tight loops LLVM was already
+  vectorising at `-Os`.
+* I then removed one `format!` from the HUD timer and saw `2.321 ms`, and reported
+  it as a 41 % win. **The very next run of the same binary measured `3.314 ms`.**
+  The hosted runner has a ~40 % spread on this benchmark. My "win" was noise, and
+  it is retracted here and in `OBSERVATIONS.md` §3.9.
+
+**Consequence**: every item below whose gate is a wall-clock number is blocked
+until `iai-callgrind` is wired up. Instruction counts are deterministic across
+machines; the CI timer is not. This is not a nice-to-have — it is the difference
+between having measurements and having anecdotes.
 
 ## 2. P1 — ranked, each with its measurement gate
 
