@@ -81,32 +81,30 @@ fn main() {
             render_ms / FRAMES as f64,
             step_ms / FRAMES as f64,
         );
-    }
 
-    // Attribution: the same scene with the diagnostic HUD enabled. The difference
-    // against `D_matrix` is the cost of the six pills + inspector line + timer --
-    // exactly what gating the HUD removed from the shipping frame. Without this,
-    // the ~11% instruction drop would be unattributed and could be mistaken for a
-    // renderer win.
-    {
-        renderer.hud_mode = slime_render::HudMode::Diagnostic;
-        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::HardCrimson);
-        renderer.render_into(&sim, &mut buf);
-        let mut step_ms = 0.0f64;
-        let t1 = Instant::now();
-        for _ in 0..FRAMES {
-            let ts = Instant::now();
-            sim.step(1.0 / 60.0);
-            step_ms += ts.elapsed().as_secs_f64() * 1000.0;
-            renderer.render_into(&sim, &mut buf);
+        // Attribution for the shipping HUD: the identical sim, same buffer, same
+        // baked theme, 60 more frames with the diagnostic pills enabled. The delta
+        // is what HudMode::Clean removes -- measured, not assumed. Doing this on a
+        // freshly constructed sim (as a separate scene) would fold backdrop baking
+        // into the number and reported 160 ms/frame for one badge pill.
+        if sc.name == "D_matrix" {
+            renderer.hud_mode = slime_render::HudMode::Diagnostic;
+            let mut dstep = 0.0f64;
+            let td = Instant::now();
+            for _ in 0..FRAMES {
+                let ts = Instant::now();
+                sim.step(1.0 / 60.0);
+                dstep += ts.elapsed().as_secs_f64() * 1000.0;
+                renderer.render_into(&sim, &mut buf);
+            }
+            let dtotal = td.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "scene=D_matrix_diagnostic bake_ms=0.000 frame_ms={:.4} sim_ms={:.4}",
+                dtotal - dstep,
+                dstep / FRAMES as f64,
+            );
+            renderer.hud_mode = slime_render::HudMode::Clean;
         }
-        let total = t1.elapsed().as_secs_f64() * 1000.0;
-        println!(
-            "scene=E_matrix_diagnostic bake_ms=0.000 frame_ms={:.4} sim_ms={:.4}",
-            total - step_ms,
-            step_ms / FRAMES as f64,
-        );
-        renderer.hud_mode = slime_render::HudMode::Clean;
     }
 
     // A checksum over the final frame of every scene. Two builds that produce
