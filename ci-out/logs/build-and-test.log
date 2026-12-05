@@ -1,13 +1,69 @@
-=== Slime-Surge Build & Test (Sat Dec  5 17:08:02 UTC 2026) ===
+=== Slime-Surge Build & Test (Sat Dec  5 17:44:14 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 219 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
+[1m[92m Downloading[0m crates ...
+[1m[92m  Downloaded[0m bytemuck v1.25.2
+[1m[92m  Downloaded[0m cfg-if v1.0.5
+[1m[92m  Downloaded[0m arrayref v0.3.9
+[1m[92m  Downloaded[0m core_maths v0.1.1
+[1m[92m  Downloaded[0m adler2 v2.0.1
+[1m[92m  Downloaded[0m bitflags v2.13.2
+[1m[92m  Downloaded[0m arrayvec v0.7.9
+[1m[92m  Downloaded[0m allocator-api2 v0.2.22
+[1m[92m  Downloaded[0m equivalent v1.0.3
+[1m[92m  Downloaded[0m tiny-skia-path v0.12.0
+[1m[92m  Downloaded[0m foldhash v0.1.5
+[1m[92m  Downloaded[0m strict-num v0.1.1
+[1m[92m  Downloaded[0m zune-core v0.4.12
+[1m[92m  Downloaded[0m simd-adler32 v0.3.10
+[1m[92m  Downloaded[0m fdeflate v0.3.7
+[1m[92m  Downloaded[0m miniz_oxide v0.8.9
+[1m[92m  Downloaded[0m log v0.4.35
+[1m[92m  Downloaded[0m zune-jpeg v0.4.21
+[1m[92m  Downloaded[0m crc32fast v1.5.6
+[1m[92m  Downloaded[0m flate2 v1.1.11
+[1m[92m  Downloaded[0m miniz_oxide v0.9.1
+[1m[92m  Downloaded[0m png v0.18.1
+[1m[92m  Downloaded[0m hashbrown v0.15.5
+[1m[92m  Downloaded[0m fontdue v0.9.5
+[1m[92m  Downloaded[0m libm v0.2.16
+[1m[92m  Downloaded[0m ttf-parser v0.25.1
+[1m[92m  Downloaded[0m zlib-rs v0.6.9
+[1m[92m  Downloaded[0m tiny-skia v0.12.0
+[1m[92m   Compiling[0m simd-adler32 v0.3.10
+[1m[92m   Compiling[0m libm v0.2.16
+[1m[92m   Compiling[0m crc32fast v1.5.6
+[1m[92m   Compiling[0m adler2 v2.0.1
+[1m[92m   Compiling[0m cfg-if v1.0.5
+[1m[92m   Compiling[0m bytemuck v1.25.2
+[1m[92m   Compiling[0m miniz_oxide v0.9.1
+[1m[92m   Compiling[0m fdeflate v0.3.7
+[1m[92m   Compiling[0m flate2 v1.1.11
+[1m[92m   Compiling[0m miniz_oxide v0.8.9
+[1m[92m   Compiling[0m arrayref v0.3.9
+[1m[92m   Compiling[0m allocator-api2 v0.2.22
+[1m[92m   Compiling[0m bitflags v2.13.2
+[1m[92m   Compiling[0m foldhash v0.1.5
+[1m[92m   Compiling[0m equivalent v1.0.3
+[1m[92m   Compiling[0m core_maths v0.1.1
+[1m[92m   Compiling[0m strict-num v0.1.1
+[1m[92m   Compiling[0m ttf-parser v0.25.1
+[1m[92m   Compiling[0m hashbrown v0.15.5
+[1m[92m   Compiling[0m tiny-skia-path v0.12.0
+[1m[92m   Compiling[0m png v0.18.1
+[1m[92m   Compiling[0m log v0.4.35
+[1m[92m   Compiling[0m arrayvec v0.7.9
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
+[1m[92m   Compiling[0m zune-core v0.4.12
+[1m[92m   Compiling[0m zune-jpeg v0.4.21
+[1m[92m   Compiling[0m tiny-skia v0.12.0
+[1m[92m   Compiling[0m fontdue v0.9.5
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 3.10s
+[1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 6.48s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/8e299ec13097065b/out/slime_app-8e299ec13097065b)
 
 running 0 tests
@@ -29,13 +85,13 @@ test tests::neutral_fort_attacks_all_colors_and_colored_fort_spares_own ... ok
 test tests::packets_never_tunnel_or_merge_through_slime_walls ... ok
 test tests::packets_route_cleanly_around_multi_wall_mazes ... ok
 test tests::production_and_overcap_decay ... ok
-test tests::all_75_levels_visibility_graph_connected ... ok
-test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
 test tests::all_75_campaign_levels_load_cleanly ... ok
+test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
+test tests::all_75_levels_visibility_graph_connected ... ok
 test tests::sealed_border_walls_isolate_paths_and_keep_buildings_clear ... ok
 test tests::headless_campaign_bot_beats_benchmark_levels ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/842134328329d21a/out/slime_render-842134328329d21a)
 
@@ -62,41 +118,95 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 --- cargo build --release -p slime-app ---
+[1m[92m   Compiling[0m simd-adler32 v0.3.10
+[1m[92m   Compiling[0m libm v0.2.16
+[1m[92m   Compiling[0m crc32fast v1.5.6
+[1m[92m   Compiling[0m adler2 v2.0.1
+[1m[92m   Compiling[0m cfg-if v1.0.5
+[1m[92m   Compiling[0m miniz_oxide v0.9.1
+[1m[92m   Compiling[0m fdeflate v0.3.7
+[1m[92m   Compiling[0m miniz_oxide v0.8.9
+[1m[92m   Compiling[0m flate2 v1.1.11
+[1m[92m   Compiling[0m core_maths v0.1.1
+[1m[92m   Compiling[0m arrayref v0.3.9
+[1m[92m   Compiling[0m allocator-api2 v0.2.22
+[1m[92m   Compiling[0m equivalent v1.0.3
+[1m[92m   Compiling[0m foldhash v0.1.5
+[1m[92m   Compiling[0m bytemuck v1.25.2
+[1m[92m   Compiling[0m bitflags v2.13.2
+[1m[92m   Compiling[0m strict-num v0.1.1
+[1m[92m   Compiling[0m hashbrown v0.15.5
+[1m[92m   Compiling[0m tiny-skia-path v0.12.0
+[1m[92m   Compiling[0m png v0.18.1
+[1m[92m   Compiling[0m ttf-parser v0.25.1
+[1m[92m   Compiling[0m arrayvec v0.7.9
+[1m[92m   Compiling[0m zune-core v0.4.12
+[1m[92m   Compiling[0m log v0.4.35
+[1m[92m   Compiling[0m zune-jpeg v0.4.21
+[1m[92m   Compiling[0m tiny-skia v0.12.0
+[1m[92m   Compiling[0m fontdue v0.9.5
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 9.74s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 12.59s
 --- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_level1_tutorial.png (first render 31.62 ms)
-Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 27.77 ms)
-Wrote ci-out/screenshots/03_level45_boss.png (first render 38.29 ms)
-Wrote ci-out/screenshots/04_all_units_matrix.png (first render 12.60 ms)
-Wrote ci-out/screenshots/05_factions_boss.png (first render 8.89 ms)
-Wrote ci-out/screenshots/06_isolated_fort.png (first render 6.57 ms)
+Wrote ci-out/screenshots/01_level1_tutorial.png (first render 33.53 ms)
+Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 29.28 ms)
+Wrote ci-out/screenshots/03_level45_boss.png (first render 42.13 ms)
+Wrote ci-out/screenshots/04_all_units_matrix.png (first render 13.11 ms)
+Wrote ci-out/screenshots/05_factions_boss.png (first render 9.33 ms)
+Wrote ci-out/screenshots/06_isolated_fort.png (first render 6.84 ms)
 Wrote ci-out/screenshots/07_level_thumbs_grid.png
-Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 21.81 ms)
-Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 26.55 ms)
-Steady-state cached frame benchmark: 3.793 ms / frame
+Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 23.27 ms)
+Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 29.16 ms)
+Steady-state cached frame benchmark: 3.960 ms / frame
 --- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
+[1m[92m   Compiling[0m simd-adler32 v0.3.10
+[1m[92m   Compiling[0m adler2 v2.0.1
+[1m[92m   Compiling[0m crc32fast v1.5.6
+[1m[92m   Compiling[0m libm v0.2.16
+[1m[92m   Compiling[0m cfg-if v1.0.5
+[1m[92m   Compiling[0m miniz_oxide v0.9.1
+[1m[92m   Compiling[0m fdeflate v0.3.7
+[1m[92m   Compiling[0m miniz_oxide v0.8.9
+[1m[92m   Compiling[0m flate2 v1.1.11
+[1m[92m   Compiling[0m core_maths v0.1.1
+[1m[92m   Compiling[0m bitflags v2.13.2
+[1m[92m   Compiling[0m allocator-api2 v0.2.22
+[1m[92m   Compiling[0m equivalent v1.0.3
+[1m[92m   Compiling[0m foldhash v0.1.5
+[1m[92m   Compiling[0m arrayref v0.3.9
+[1m[92m   Compiling[0m bytemuck v1.25.2
+[1m[92m   Compiling[0m strict-num v0.1.1
+[1m[92m   Compiling[0m png v0.18.1
+[1m[92m   Compiling[0m ttf-parser v0.25.1
+[1m[92m   Compiling[0m hashbrown v0.15.5
+[1m[92m   Compiling[0m tiny-skia-path v0.12.0
+[1m[92m   Compiling[0m log v0.4.35
+[1m[92m   Compiling[0m arrayvec v0.7.9
+[1m[92m   Compiling[0m zune-core v0.4.12
+[1m[92m   Compiling[0m tiny-skia v0.12.0
+[1m[92m   Compiling[0m zune-jpeg v0.4.21
+[1m[92m   Compiling[0m fontdue v0.9.5
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.71s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 9.28s
 --- Output Sizes ---
--rwxr-xr-x 2 runner runner 2.1M Dec  5 17:08 target/release/slime-app
+-rwxr-xr-x 2 runner runner 2.1M Dec  5 17:44 target/release/slime-app
 
 ci-out/screenshots/:
 total 5.9M
--rw-r--r-- 1 runner runner 661K Dec  5 17:08 01_level1_tutorial.png
--rw-r--r-- 1 runner runner 719K Dec  5 17:08 02_level14_walls_lab.png
--rw-r--r-- 1 runner runner 718K Dec  5 17:08 03_level45_boss.png
--rw-r--r-- 1 runner runner 660K Dec  5 17:08 04_all_units_matrix.png
--rw-r--r-- 1 runner runner 521K Dec  5 17:08 05_factions_boss.png
--rw-r--r-- 1 runner runner 555K Dec  5 17:08 06_isolated_fort.png
--rw-r--r-- 1 runner runner 768K Dec  5 17:08 07_level_thumbs_grid.png
--rw-r--r-- 1 runner runner 682K Dec  5 17:08 08_lab_prep_cancel.png
--rw-r--r-- 1 runner runner 698K Dec  5 17:08 09_radial_hover_upgrade.png
+-rw-r--r-- 1 runner runner 661K Dec  5 17:44 01_level1_tutorial.png
+-rw-r--r-- 1 runner runner 719K Dec  5 17:44 02_level14_walls_lab.png
+-rw-r--r-- 1 runner runner 718K Dec  5 17:44 03_level45_boss.png
+-rw-r--r-- 1 runner runner 660K Dec  5 17:44 04_all_units_matrix.png
+-rw-r--r-- 1 runner runner 521K Dec  5 17:44 05_factions_boss.png
+-rw-r--r-- 1 runner runner 555K Dec  5 17:44 06_isolated_fort.png
+-rw-r--r-- 1 runner runner 768K Dec  5 17:44 07_level_thumbs_grid.png
+-rw-r--r-- 1 runner runner 682K Dec  5 17:44 08_lab_prep_cancel.png
+-rw-r--r-- 1 runner runner 698K Dec  5 17:44 09_radial_hover_upgrade.png
 
 ci-out/web/:
 total 1.7M
--rwxr-xr-x 1 runner runner 1.7M Dec  5 17:08 slime_surge.wasm
+-rwxr-xr-x 1 runner runner 1.7M Dec  5 17:44 slime_surge.wasm
