@@ -19,11 +19,16 @@ jobs:
             ./target/profiling/slime-bench 2>probe-out/phases.txt | tee probe-out/wall.txt
       - name: publish results to the branch
         run: |
+          set -x
+          ls -la probe-out/
           git config user.name "probe-bot"
           git config user.email "probe@users.noreply.github.com"
-          git add probe-out/
-          git commit -m "probe: phase timings [skip ci]" || echo "no changes"
+          git add -f probe-out/
+          git status --short
+          git commit -m "probe: phase timings [skip ci]" || echo "NOTHING TO COMMIT"
+          git log --oneline -2
           for i in 1 2 3; do
             git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
-            sleep 2
+            echo "push attempt $i failed"
+            sleep 3
           done
