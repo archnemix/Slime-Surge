@@ -22,8 +22,8 @@
 | --- | --- | --- |
 | Resolution | 800×600 (4:3) | 1024×640 (16:10) |
 | Chapter shown | 1 — green cave, big organic silhouettes | 3 — plum/aqua |
-| Whole-frame mean luminance | **97.8 / 255** | **66.8 / 255** |
-| Whole-frame std. dev. (contrast) | **55.5** | **37.3** |
+| Whole-frame mean luminance | **97.8 / 255** | **110.2 / 255** (`01`, same chapter) |
+| Whole-frame std. dev. (contrast) | **55.5** | **42.7** |
 | Background | painted, layered, heavily vignetted | painted JPEG + procedural silhouettes |
 | Jelly sprites | hand-painted, glossy, **eyes**, hats | procedural shell + gloss + eyes |
 | Islands | ribbed *conical* pods, painted | rounded pedestals |
@@ -33,15 +33,23 @@
 
 ## 2. Measured gaps (all in the "fix" direction)
 
-1. **Brightness: we are 32% darker** (66.8 vs 97.8 mean). Part of this was the
-   off-by-one blend bug fixed in this commit (`RUST_PERFORMANCE.md` P0-2); part
-   is the choice of Chapter-3 plum art for the demo scene. Jelly Go's frames are
-   *saturated and bright*, with a strong warm light source at top centre.
-2. **Contrast: we are 33% flatter** (37.3 vs 55.5 sd). Jelly Go has deep darks
-   (the cave arms are near-black) and a near-white light bloom. We have neither
-   strongly. **This is the single biggest "doesn't feel like Jelly Go" factor**
-   and it is cheap to fix: deepen the vignette, add a real radial bloom, and
-   raise the background's mid-tone.
+> **Correction, same day.** An earlier draft of this section claimed we were
+> "32% darker" by comparing our *Chapter 3* frame against Jelly Go's *Chapter 1*.
+> That is not a like-for-like comparison and the claim is withdrawn. Measured
+> chapter-1-to-chapter-1 we are **brighter** than the original. The contrast
+> finding survives because it holds on every frame we have.
+
+1. ~~Brightness: we are 32% darker~~ — **withdrawn**. Like-for-like (`01`, green
+   chapter vs Jelly Go's green chapter) we measure **110.2 vs 97.8**, i.e. we are
+   *brighter*. Our Chapter 3 frame is darker (67.4) but that is a palette choice
+   for a plum cave, not a defect. The off-by-one blend bug fixed in this commit
+   raised every frame by ~0.6–0.7 of a level (`OBSERVATIONS.md` §3.5), which is
+   real but small.
+2. **Contrast: we are 23% flatter** (42.7 vs 55.5 sd on like-for-like; 37.5 vs
+   55.5 if you insist on our Chapter 3 frame). Jelly Go has near-black cave arms
+   and a near-white light bloom; we have neither strongly. **This is the single
+   biggest "doesn't feel like Jelly Go" factor** and it is cheap to fix: deepen
+   the vignette, add a real radial bloom, and widen the tonal range.
 3. **Layout: Jelly Go's HUD is 2 elements; ours is 9.** The top pill strip
    (`Red Spawner L0 · +0.4/s · 10/10 · x1.0`, the DEMO/LESSON chip, the `00:00`
    bracket) is *debug UI that leaked into the product*. Jelly Go shows only the
@@ -86,7 +94,7 @@
 | V-4 | Hard specular + dark rim on jellies | art/code | M | high |
 | V-5 | Foreground cave-arm layer in front of islands | art/code | M | medium |
 | V-6 | Warm key light at top centre (matches JG's light source) | code | S | medium |
-| V-7 | Chapter palette re-map: chapter 1 must read *bright green* | data | S | medium |
+| V-7 | `HardViolet` currently gets amber/brown art (`#8D7255`); give it violet-family art | data | S | medium |
 
 Note V-1 is the rare change that improves fidelity **and** removes code. It
 should be done before any new art, because it changes what the screen looks like

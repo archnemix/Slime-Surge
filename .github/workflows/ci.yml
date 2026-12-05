@@ -110,8 +110,9 @@ jobs:
               t = open(log, errors='replace').read()
               m = re.search(r'Steady-state cached frame benchmark: ([\d.]+) ms', t)
               print('frame_ms=' + (m.group(1) if m else 'n/a'))
-              m = re.search(r'test result: ok\. (\d+) passed', t)
-              print('tests_passed=' + (m.group(1) if m else 'n/a'))
+              # sum every suite (workspace runs one per target; the first is 0)
+              counts = [int(x) for x in re.findall(r'test result: ok\. (\d+) passed', t)]
+              print('tests_passed=' + (str(sum(counts)) if counts else 'n/a'))
           app = 'target/release/slime-app'
           print(f'desktop_bin_bytes={os.path.getsize(app) if os.path.exists(app) else 0}')
           PY

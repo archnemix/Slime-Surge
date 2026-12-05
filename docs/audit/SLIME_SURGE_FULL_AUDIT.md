@@ -15,7 +15,7 @@
 | 6 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | 175 |
 | 7 | [`GAME_FEATURES.md`](./GAME_FEATURES.md) | 161 |
 | 8 | [`JELLY_GO_REFERENCE.md`](./JELLY_GO_REFERENCE.md) | 95 |
-| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 274 |
+| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 319 |
 | 10 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 298 |
 | 11 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | 72 |
 | 12 | [`README.md`](./README.md) | 48 |
@@ -25,7 +25,7 @@
 | 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 360 |
 | 17 | [`SOURCES.md`](./SOURCES.md) | 62 |
 | 18 | [`TESTING.md`](./TESTING.md) | 108 |
-| 19 | [`VISUAL_COMPARISON.md`](./VISUAL_COMPARISON.md) | 93 |
+| 19 | [`VISUAL_COMPARISON.md`](./VISUAL_COMPARISON.md) | 101 |
 | 20 | [`VISUAL_SPEC.md`](./VISUAL_SPEC.md) | 211 |
 
 ---
@@ -1494,6 +1494,51 @@ cannot settle those.
 1. Add the blend regression test (`render` a=255 must equal source).
 2. Push *with* `.ci/trigger` bumped so the new CI is exercised immediately.
 3. Phase 2A (fixed-step referee) before any further art work.
+
+### 3.8 Entry 3 addendum — what CI actually proved (run on `3402e80`)
+
+The first genuinely-triggered run since 17:07Z is green, and it settles several
+things that were previously inference:
+
+| Metric | Before (`f7e011d`, at `777629c` run) | After (`3402e80`) | Note |
+| --- | --- | --- | --- |
+| Tests | 17 | **21** (17 + 4 blend tests) | new tests pass on first run |
+| Steady-state frame | 3.960 ms | **3.894 ms** | −1.7%, noise-level: `-O3` did not move this benchmark |
+| wasm raw | 1,734,518 | **1,826,019** (+5.3%) | `-O3` inlining costs size |
+| wasm gzip | 1,101,020 | **1,121,933** (+1.9%) | the number that matters for the viewer |
+| desktop binary | — | **2,284,344** | first time measured |
+| clippy | not run | **0 warnings** | the whole workspace is clean |
+
+Two honest conclusions:
+
+1. **The `-O3` change did not measurably speed up the existing benchmark.** That
+   benchmark renders a *cached* frame at level 45 and is dominated by the
+   per-pixel loops; if those loops were already autovectorised at `-Os`, there is
+   little left to win there. This is exactly why `RUST_PERFORMANCE.md` insists the
+   next step is **profiling, not more flags** — and why P1-1/P1-2 (memcpy bake,
+   dirty rects) target *work avoided*, not *instructions per pixel*.
+2. **`-O3` cost ~92 KB raw / ~21 KB gzip.** That is a real trade for a product
+   whose only size gate is the viewer. If the trade ever needs to go the other
+   way, the lever is the font (693 KB uncompressed), not `opt-level`.
+
+Visual effect of the blend fix, measured against the previous screenshots:
+
+```
+01_level1_tutorial   264,350 px changed   mean 109.574 -> 110.222  (+0.65)
+03_level45_boss      276,886 px changed   mean  66.761 ->  67.417  (+0.66)
+05_factions_boss      57,126 px changed   mean  94.048 ->  94.152  (+0.10)
+```
+
+So ~40% of pixels in a jelly-dense frame shifted, each by about +0.65 of an 8-bit
+level — exactly the predicted `c/256` bias. Invisible per pixel, correct in
+aggregate, and now locked by tests.
+
+**Correction to §3.6 above:** the "32% darker than Jelly Go" claim compared our
+*Chapter 3* frame with Jelly Go's *Chapter 1* frame. Like-for-like
+(`01_level1_tutorial` vs the reference) we are **brighter**: 110.2 vs 97.8. The
+contrast gap (42.7 vs 55.5) is the finding that survives. `VISUAL_COMPARISON.md`
+has been corrected; this is the second time in one session that a
+cross-chapter comparison produced a false conclusion.
 
 <a id="OPTIMIZATION.md"></a>
 
@@ -3137,8 +3182,8 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 | --- | --- | --- |
 | Resolution | 800×600 (4:3) | 1024×640 (16:10) |
 | Chapter shown | 1 — green cave, big organic silhouettes | 3 — plum/aqua |
-| Whole-frame mean luminance | **97.8 / 255** | **66.8 / 255** |
-| Whole-frame std. dev. (contrast) | **55.5** | **37.3** |
+| Whole-frame mean luminance | **97.8 / 255** | **110.2 / 255** (`01`, same chapter) |
+| Whole-frame std. dev. (contrast) | **55.5** | **42.7** |
 | Background | painted, layered, heavily vignetted | painted JPEG + procedural silhouettes |
 | Jelly sprites | hand-painted, glossy, **eyes**, hats | procedural shell + gloss + eyes |
 | Islands | ribbed *conical* pods, painted | rounded pedestals |
@@ -3148,15 +3193,23 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 
 ## 2. Measured gaps (all in the "fix" direction)
 
-1. **Brightness: we are 32% darker** (66.8 vs 97.8 mean). Part of this was the
-   off-by-one blend bug fixed in this commit (`RUST_PERFORMANCE.md` P0-2); part
-   is the choice of Chapter-3 plum art for the demo scene. Jelly Go's frames are
-   *saturated and bright*, with a strong warm light source at top centre.
-2. **Contrast: we are 33% flatter** (37.3 vs 55.5 sd). Jelly Go has deep darks
-   (the cave arms are near-black) and a near-white light bloom. We have neither
-   strongly. **This is the single biggest "doesn't feel like Jelly Go" factor**
-   and it is cheap to fix: deepen the vignette, add a real radial bloom, and
-   raise the background's mid-tone.
+> **Correction, same day.** An earlier draft of this section claimed we were
+> "32% darker" by comparing our *Chapter 3* frame against Jelly Go's *Chapter 1*.
+> That is not a like-for-like comparison and the claim is withdrawn. Measured
+> chapter-1-to-chapter-1 we are **brighter** than the original. The contrast
+> finding survives because it holds on every frame we have.
+
+1. ~~Brightness: we are 32% darker~~ — **withdrawn**. Like-for-like (`01`, green
+   chapter vs Jelly Go's green chapter) we measure **110.2 vs 97.8**, i.e. we are
+   *brighter*. Our Chapter 3 frame is darker (67.4) but that is a palette choice
+   for a plum cave, not a defect. The off-by-one blend bug fixed in this commit
+   raised every frame by ~0.6–0.7 of a level (`OBSERVATIONS.md` §3.5), which is
+   real but small.
+2. **Contrast: we are 23% flatter** (42.7 vs 55.5 sd on like-for-like; 37.5 vs
+   55.5 if you insist on our Chapter 3 frame). Jelly Go has near-black cave arms
+   and a near-white light bloom; we have neither strongly. **This is the single
+   biggest "doesn't feel like Jelly Go" factor** and it is cheap to fix: deepen
+   the vignette, add a real radial bloom, and widen the tonal range.
 3. **Layout: Jelly Go's HUD is 2 elements; ours is 9.** The top pill strip
    (`Red Spawner L0 · +0.4/s · 10/10 · x1.0`, the DEMO/LESSON chip, the `00:00`
    bracket) is *debug UI that leaked into the product*. Jelly Go shows only the
@@ -3201,7 +3254,7 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 | V-4 | Hard specular + dark rim on jellies | art/code | M | high |
 | V-5 | Foreground cave-arm layer in front of islands | art/code | M | medium |
 | V-6 | Warm key light at top centre (matches JG's light source) | code | S | medium |
-| V-7 | Chapter palette re-map: chapter 1 must read *bright green* | data | S | medium |
+| V-7 | `HardViolet` currently gets amber/brown art (`#8D7255`); give it violet-family art | data | S | medium |
 
 Note V-1 is the rare change that improves fidelity **and** removes code. It
 should be done before any new art, because it changes what the screen looks like

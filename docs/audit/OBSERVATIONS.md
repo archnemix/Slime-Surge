@@ -272,3 +272,48 @@ cannot settle those.
 1. Add the blend regression test (`render` a=255 must equal source).
 2. Push *with* `.ci/trigger` bumped so the new CI is exercised immediately.
 3. Phase 2A (fixed-step referee) before any further art work.
+
+### 3.8 Entry 3 addendum — what CI actually proved (run on `3402e80`)
+
+The first genuinely-triggered run since 17:07Z is green, and it settles several
+things that were previously inference:
+
+| Metric | Before (`f7e011d`, at `777629c` run) | After (`3402e80`) | Note |
+| --- | --- | --- | --- |
+| Tests | 17 | **21** (17 + 4 blend tests) | new tests pass on first run |
+| Steady-state frame | 3.960 ms | **3.894 ms** | −1.7%, noise-level: `-O3` did not move this benchmark |
+| wasm raw | 1,734,518 | **1,826,019** (+5.3%) | `-O3` inlining costs size |
+| wasm gzip | 1,101,020 | **1,121,933** (+1.9%) | the number that matters for the viewer |
+| desktop binary | — | **2,284,344** | first time measured |
+| clippy | not run | **0 warnings** | the whole workspace is clean |
+
+Two honest conclusions:
+
+1. **The `-O3` change did not measurably speed up the existing benchmark.** That
+   benchmark renders a *cached* frame at level 45 and is dominated by the
+   per-pixel loops; if those loops were already autovectorised at `-Os`, there is
+   little left to win there. This is exactly why `RUST_PERFORMANCE.md` insists the
+   next step is **profiling, not more flags** — and why P1-1/P1-2 (memcpy bake,
+   dirty rects) target *work avoided*, not *instructions per pixel*.
+2. **`-O3` cost ~92 KB raw / ~21 KB gzip.** That is a real trade for a product
+   whose only size gate is the viewer. If the trade ever needs to go the other
+   way, the lever is the font (693 KB uncompressed), not `opt-level`.
+
+Visual effect of the blend fix, measured against the previous screenshots:
+
+```
+01_level1_tutorial   264,350 px changed   mean 109.574 -> 110.222  (+0.65)
+03_level45_boss      276,886 px changed   mean  66.761 ->  67.417  (+0.66)
+05_factions_boss      57,126 px changed   mean  94.048 ->  94.152  (+0.10)
+```
+
+So ~40% of pixels in a jelly-dense frame shifted, each by about +0.65 of an 8-bit
+level — exactly the predicted `c/256` bias. Invisible per pixel, correct in
+aggregate, and now locked by tests.
+
+**Correction to §3.6 above:** the "32% darker than Jelly Go" claim compared our
+*Chapter 3* frame with Jelly Go's *Chapter 1* frame. Like-for-like
+(`01_level1_tutorial` vs the reference) we are **brighter**: 110.2 vs 97.8. The
+contrast gap (42.7 vs 55.5) is the finding that survives. `VISUAL_COMPARISON.md`
+has been corrected; this is the second time in one session that a
+cross-chapter comparison produced a false conclusion.
