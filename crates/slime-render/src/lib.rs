@@ -17,9 +17,10 @@ use assets::{
     SPR_POD_MASK, SPR_POD_SHELL, SPR_SPAWNER_MASKS, SPR_SPAWNER_SHELLS, W_USIZE,
 };
 use canvas2d::{
-    draw_line_aa, fill_circle_aa, fill_ellipse_glow, fill_ellipse_shadow, fill_rounded_rect_aa,
-    generate_jelly_backdrop, make_bolt_stamp, make_bubble_stamp, make_slime_stamp, stroke_circle_aa,
-    stroke_circle_dashed_aa, stroke_rounded_rect_aa,
+    draw_line_aa, draw_spiral_pedestal_column, fill_circle_aa, fill_ellipse_glow,
+    fill_ellipse_shadow, fill_rounded_rect_aa, generate_jelly_backdrop, make_bolt_stamp,
+    make_bubble_stamp, make_slime_stamp, stroke_circle_aa, stroke_circle_dashed_aa,
+    stroke_rounded_rect_aa,
 };
 use creatures::{
     bake_slime_barrier, blit_pedestal_tinted, composite_jelly_creature,
@@ -242,13 +243,23 @@ impl Renderer {
             let ph = (self.pedestal.h as f32 * s * spec.ped_scale * 0.78).round() as i32;
             let ped_x = cx - pw / 2;
             let ped_y = cy + ((spec.ped_dy as f32) * s).round() as i32;
+            let col_h = (22.0 * s).clamp(12.0, 42.0);
+            let col_top_y = ped_y as f32 + (ph as f32) * 0.44;
             fill_ellipse_shadow(
                 &mut self.bg_baked,
                 g.x,
-                (ped_y as f32) + (ph as f32) * 0.72,
-                (pw as f32) * 0.56,
+                col_top_y + col_h + 2.0,
+                (pw as f32) * 0.46,
                 (ph as f32) * 0.34,
-                72,
+                78,
+            );
+            draw_spiral_pedestal_column(
+                &mut self.bg_baked,
+                g.x,
+                col_top_y,
+                (pw as f32) * 0.34,
+                col_h,
+                sim.theme,
             );
             match g.kind {
                 GeneratorKind::Boss => {
@@ -341,8 +352,19 @@ impl Renderer {
                 let fb = sim.boosts[g.faction as usize];
                 (fb.prod_rem > 0.0, fb.defense_rem > 0.0, fb.speed_rem > 0.0)
             };
-            let is_focused =
-                sim.hovered_id == Some(g.id) || sim.selected_ids.contains(&g.id);
+            let is_hovered = sim.hovered_id == Some(g.id);
+            let is_selected = sim.selected_ids.contains(&g.id);
+            let is_focused = is_hovered || is_selected;
+            let upgrade_ready = !sim.upgrades_locked
+                && g.faction == Faction::Blue
+                && g.can_act()
+                && g.lab_charge.is_none()
+                && g.lab_ready.is_none()
+                && !is_selected
+                && (match g.kind.next_upgrade_cost(g.level) {
+                    Some(c) => g.units >= c,
+                    None => g.kind == GeneratorKind::House && g.units >= 10,
+                });
             self.draw_generator(
                 dst,
                 g,
@@ -353,6 +375,8 @@ impl Renderer {
                 eff_prod,
                 sim.time,
                 is_focused,
+                is_hovered && !is_selected,
+                upgrade_ready,
                 boosts,
                 gaze_target,
             );
@@ -375,6 +399,8 @@ impl Renderer {
         eff_prod: f32,
         time: f32,
         is_focused: bool,
+        hover_only: bool,
+        upgrade_ready: bool,
         boosts: (bool, bool, bool),
         gaze_target: Option<(f32, f32)>,
     ) {
@@ -393,7 +419,30 @@ impl Renderer {
         } else {
             (time * 2.1 + g.phase).sin() * 1.4
         };
-        let focus_swell = if is_focused { 1.032 } else { 1.0 };
+        let focus_swell = if hover_only {
+            1.06
+        } else if is_focused {
+            1.035
+        } else {
+            1.0
+        };
+
+        if g.capture_splash > 0.02 {
+            let sp_fac = g.splash_faction.unwrap_or(g.faction);
+            let sc = sp_fac.palette().1;
+            let prog = 1.0 - g.capture_splash.clamp(0.0, 1.0);
+            let sr = g.hit_radius() * (0.95 + prog * 0.65);
+            let sa = (g.capture_splash.clamp(0.0, 1.0) * 165.0) as u8;
+            stroke_circle_aa(dst, g.x, g.y, sr, 4.0, [sc[0], sc[1], sc[2], sa]);
+            fill_circle_aa(dst, g.x, g.y, sr * 0.86, [sc[0], sc[1], sc[2], sa / 4]);
+        }
+
+        if hover_only {
+            let hc = g.faction.palette().1;
+            let hr = g.hit_radius() + 5.0 + (time * 6.0).sin() * 1.5;
+            fill_circle_aa(dst, g.x, g.y, hr, [hc[0], hc[1], hc[2], 38]);
+            stroke_circle_aa(dst, g.x, g.y, hr, 2.2, [255, 255, 255, 200]);
+        }
 
         let scale_x =
             scale * sq_x * ((swell - 1.0) * 0.45 + 1.0) * (1.0 + breath) * focus_swell;
@@ -694,6 +743,31 @@ impl Renderer {
                 let px = start_x + (k as f32) * spacing;
                 fill_circle_aa(dst, px, pip_y, 3.0, [16, 24, 34, 235]);
                 fill_circle_aa(dst, px, pip_y, 2.0, [255, 218, 66, 255]);
+            }
+        }
+
+        // Authentic Jelly Go idle Upgrade/Morph Ready badge perched on bottom-left rim
+        if upgrade_ready && !is_single_zoom {
+            let is_morph = g.kind == GeneratorKind::House;
+            let bob = (time * 5.2 + g.phase).sin() * 2.2;
+            let bx = g.x - 21.0 * scale_x;
+            let by = draw_y + 13.0 * scale_y + bob;
+            let (bg, rim) = if is_morph {
+                ([24, 146, 210, 245], [160, 244, 255, 255])
+            } else {
+                ([156, 48, 224, 248], [248, 205, 255, 255])
+            };
+            fill_circle_aa(dst, bx, by + 1.0, 9.2, [14, 20, 32, 165]);
+            fill_circle_aa(dst, bx, by, 8.2, bg);
+            stroke_circle_aa(dst, bx, by, 8.2, 1.8, rim);
+            if is_morph {
+                fill_circle_aa(dst, bx - 2.6, by, 1.7, [255, 255, 255, 250]);
+                fill_circle_aa(dst, bx + 2.6, by, 1.7, [255, 255, 255, 250]);
+                fill_circle_aa(dst, bx, by - 2.6, 1.7, [255, 255, 255, 250]);
+            } else {
+                draw_line_aa(dst, bx, by - 4.2, bx, by + 4.0, 2.3, [255, 255, 255, 255]);
+                draw_line_aa(dst, bx, by - 4.5, bx - 3.8, by - 0.5, 2.2, [255, 255, 255, 255]);
+                draw_line_aa(dst, bx, by - 4.5, bx + 3.8, by - 0.5, 2.2, [255, 255, 255, 255]);
             }
         }
 

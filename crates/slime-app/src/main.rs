@@ -174,6 +174,31 @@ fn run_showcase(out_dir: PathBuf) {
         render_png(&mut renderer, &sim, &out_dir.join("08_lab_prep_cancel.png"));
     }
 
+    // 9. Hovering Radial Upgrade Button + Idle Purple Upgrade-Ready Arrows (Stage 14)
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(14);
+        for _ in 0..120 {
+            sim.step(0.05);
+        }
+        if let Some(bid) = sim.generators.iter().position(|g| g.faction == Faction::Blue) {
+            let (bx, by) = (sim.generators[bid].x, sim.generators[bid].y);
+            sim.pointer_down(bx, by);
+            sim.pointer_up(bx, by);
+            for _ in 0..12 {
+                sim.step(0.05);
+            }
+            if let Some(upg_btn) = sim
+                .radial_buttons_for(bid)
+                .into_iter()
+                .find(|b| b.action == RadialAction::Upgrade)
+            {
+                sim.pointer_move(upg_btn.x, upg_btn.y);
+            }
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("09_radial_hover_upgrade.png"));
+    }
+
     // Cached-frame steady-state benchmark
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);

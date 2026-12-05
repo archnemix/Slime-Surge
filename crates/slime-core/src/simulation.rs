@@ -41,6 +41,7 @@ pub struct SimState {
     pub selected_id: Option<usize>,
     pub selected_ids: Vec<usize>,
     pub hovered_id: Option<usize>,
+    pub hovered_radial: Option<usize>,
     pub pointer_x: f32,
     pub pointer_y: f32,
     pub dragging_from: Option<usize>,
@@ -105,6 +106,7 @@ impl SimState {
             selected_id: None,
             selected_ids: Vec::new(),
             hovered_id: None,
+            hovered_radial: None,
             pointer_x: LOGICAL_W * 0.5,
             pointer_y: LOGICAL_H * 0.5,
             dragging_from: None,
@@ -155,6 +157,9 @@ impl SimState {
         } else if self.selected_id.is_none() {
             self.radial_anim = 0.0;
         }
+        if self.selected_ids.len() != 1 {
+            self.hovered_radial = None;
+        }
     }
 
     fn reset_common(&mut self) {
@@ -184,6 +189,8 @@ impl SimState {
         self.tutorial = None;
         self.selected_id = None;
         self.selected_ids.clear();
+        self.hovered_id = None;
+        self.hovered_radial = None;
         self.dragging_from = None;
         self.marquee_start = None;
         self.radial_anim = 0.0;
@@ -2006,11 +2013,105 @@ impl SimState {
         })
     }
 
+    pub fn cursor_mode(&self) -> u32 {
+        if self.mode != StageMode::InteractiveArena || self.outcome != MatchOutcome::Playing {
+            return 0;
+        }
+        if self.pending_weapon.is_some() {
+            return 2; // crosshair
+        }
+        if self.dragging_from.is_some() || self.marquee_start.is_some() {
+            return 3; // grabbing
+        }
+        if self.hovered_radial.is_some() {
+            return 1; // pointer
+        }
+        if let Some(hid) = self.hovered_id {
+            let g = &self.generators[hid];
+            if (g.faction.is_playable() && g.can_act())
+                || (!self.selected_ids.is_empty() && !self.selected_ids.contains(&hid))
+            {
+                return 1;
+            }
+        }
+        0
+    }
+
+    pub fn preview_radial_delta(&self, id: usize, action: RadialAction) -> Option<(&'static str, String)> {
+        let g = self.generators.get(id)?;
+        let cur = self.effective_stats(g);
+        match action {
+            RadialAction::Upgrade => {
+                let cost = g.kind.next_upgrade_cost(g.level)?;
+                let nxt = g.kind.stats(g.level + 1);
+                let mut prod_nxt = nxt.prod;
+                let mut def_nxt = nxt.def;
+                if g.faction != Faction::Neutral {
+                    let b = self.boosts[g.faction as usize];
+                    if b.prod_rem > 0.0 && prod_nxt > 0.0 {
+                        prod_nxt += 1.0;
+                    }
+                    if b.defense_rem > 0.0 {
+                        def_nxt += 1.5;
+                    }
+                }
+                let txt = format!(
+                    "Prod +{:.1}->+{:.1}/s  ·  Cap {}->{}  ·  Def x{:.1}->x{:.1}",
+                    cur.prod, prod_nxt, cur.cap, nxt.cap, cur.def, def_nxt
+                );
+                let head = if g.units >= cost { "UPGRADE READY" } else { "NEED MORE JELLIES" };
+                Some((head, txt))
+            }
+            RadialAction::BuildBarracks => Some((
+                "MORPH -> SPAWNER (-5)",
+                "Prod +0.4/s  ·  Cap 10  ·  Fast jelly growth".to_string(),
+            )),
+            RadialAction::BuildFort => Some((
+                "MORPH -> FORT (-10)",
+                "Def x2.0  ·  Shoots enemy waves in range".to_string(),
+            )),
+            RadialAction::BuildLab => Some((
+                "MORPH -> LAB (-10)",
+                "Brews Freeze / Infect / Capture superweapons".to_string(),
+            )),
+            RadialAction::ChargeWeapon(w) => {
+                let desc = match w {
+                    LabWeapon::Freeze => format!("Turns target Neutral & halts firing ({} cost)", w.cost()),
+                    LabWeapon::Infect => format!("Corrodes target units over time ({} cost)", w.cost()),
+                    LabWeapon::Capture => format!("Instantly converts target building! ({} cost)", w.cost()),
+                };
+                let head = if g.lab_ready == Some(w) {
+                    "CLICK TO AIM & FIRE"
+                } else if g.units >= w.cost() {
+                    "CLICK TO BREW"
+                } else {
+                    "NEED MORE JELLIES"
+                };
+                Some((head, desc))
+            }
+            RadialAction::CancelWeapon => Some((
+                "CANCEL CHEMICAL",
+                "Aborts preparation & unlocks sending jellies".to_string(),
+            )),
+        }
+    }
+
     pub fn pointer_move(&mut self, canvas_x: f32, canvas_y: f32) {
         let lx = canvas_x - STAGE_OFFSET_X;
         let ly = canvas_y - STAGE_OFFSET_Y;
         self.pointer_x = lx;
         self.pointer_y = ly;
+        self.hovered_radial = None;
+        if self.mode == StageMode::InteractiveArena && self.selected_ids.len() == 1 && self.pending_weapon.is_none() {
+            let sel = self.selected_ids[0];
+            for (idx, btn) in self.radial_buttons_for(sel).into_iter().enumerate() {
+                let d2 = (lx - btn.x).powi(2) + (ly - btn.y).powi(2);
+                if d2 <= (btn.radius + 5.0).powi(2) {
+                    self.hovered_radial = Some(idx);
+                    break;
+                }
+            }
+        }
         self.hovered_id = self.stage_hit_generator(lx, ly);
     }
 

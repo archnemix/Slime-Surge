@@ -204,6 +204,36 @@ pub(crate) fn draw_creature_eyes(
             draw_single_eye(dst, g.x + sep, ey, r, gx, gy, blink, g.frozen, g.infected, 1);
         }
     }
+
+    // Subtle expressive miniature mouth matching faction temperament & live unit status
+    let my = match g.kind {
+        GeneratorKind::House => draw_y - 4.8 * sy,
+        GeneratorKind::Barracks => draw_y - (4.2 + g.level as f32 * 0.4) * sy,
+        GeneratorKind::Fort => draw_y - (5.6 + g.level as f32 * 0.7) * sy,
+        GeneratorKind::Lab => draw_y - (8.8 + g.level as f32 * 1.1) * sy,
+        GeneratorKind::Boss => draw_y - 10.5 * sy,
+    };
+    let mouth_col = [16, 26, 36, 210];
+    let mw = if g.kind == GeneratorKind::Boss { 6.2 * sx } else { 3.2 * sx };
+    if g.frozen {
+        stroke_circle_aa(dst, g.x, my, (2.2 * sx).max(1.5), 1.4, [180, 244, 255, 220]);
+    } else if g.infected {
+        draw_line_aa(dst, g.x - mw, my + 1.0, g.x - mw * 0.3, my - 1.2, 1.5, [118, 228, 42, 225]);
+        draw_line_aa(dst, g.x - mw * 0.3, my - 1.2, g.x + mw * 0.3, my + 1.2, 1.5, [118, 228, 42, 225]);
+        draw_line_aa(dst, g.x + mw * 0.3, my + 1.2, g.x + mw, my - 1.0, 1.5, [118, 228, 42, 225]);
+    } else if g.faction == Faction::Blue {
+        if is_focused {
+            fill_circle_aa(dst, g.x, my, (2.3 * sx).max(1.6), mouth_col);
+            fill_circle_aa(dst, g.x, my + 0.6, (1.2 * sx).max(0.9), [245, 130, 148, 220]);
+        } else {
+            draw_line_aa(dst, g.x - mw * 0.75, my - 0.6, g.x, my + 1.1, 1.5, mouth_col);
+            draw_line_aa(dst, g.x, my + 1.1, g.x + mw * 0.75, my - 0.6, 1.5, mouth_col);
+        }
+    } else if matches!(g.faction, Faction::Red | Faction::Black) || g.kind == GeneratorKind::Boss {
+        draw_line_aa(dst, g.x - mw, my + 0.8, g.x + mw * 0.8, my - 0.9, 1.8, mouth_col);
+    } else if g.faction == Faction::Neutral {
+        draw_line_aa(dst, g.x - mw * 0.65, my, g.x + mw * 0.65, my, 1.4, [24, 34, 44, 175]);
+    }
 }
 
 pub(crate) fn draw_boss_pirate_crest(
@@ -391,28 +421,31 @@ pub(crate) fn draw_hat(dst: &mut [u8], cx: f32, top_y: f32, s: f32, hat_id: u8) 
     }
 }
 
-/// Sculpted dark charcoal-obsidian SlimeWall barriers with soft cast shadow and crisp rim bevel
+/// Sculpted organic dark-tar obsidian SlimeWall tendrils with bulbous joints, drips & glossy rim
 pub(crate) fn bake_slime_barrier(dst: &mut [u8], w: &SlimeWall) {
     let dx = w.x2 - w.x1;
     let dy = w.y2 - w.y1;
     let len = (dx * dx + dy * dy).sqrt().max(1.0);
-    let pad = (w.thickness + 10.0) as i32;
+    let pad = (w.thickness + 18.0) as i32;
     let min_x = (w.x1.min(w.x2) as i32 - pad).max(0);
     let max_x = (w.x1.max(w.x2) as i32 + pad).min(W_USIZE as i32 - 1);
     let min_y = (w.y1.min(w.y2) as i32 - pad).max(0);
     let max_y = (w.y1.max(w.y2) as i32 + pad).min(H_USIZE as i32 - 1);
 
+    // Deterministic organic slime drips hanging off horizontal/slanted spans
+    let drip_count = ((len / 52.0).floor() as usize).clamp(1, 5);
+
     for py in min_y..=max_y {
         for px in min_x..=max_x {
-            let fx = px as f32 - 1.5;
-            let fy = py as f32 - 4.5;
+            let fx = px as f32 - 2.0;
+            let fy = py as f32 - 5.0;
             let t = (((fx - w.x1) * dx + (fy - w.y1) * dy) / (len * len)).clamp(0.0, 1.0);
             let cx = w.x1 + dx * t;
             let cy = w.y1 + dy * t;
             let dist = ((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy)).sqrt();
-            let srad = w.thickness + 3.5;
+            let srad = w.thickness + 4.5;
             if dist < srad {
-                let sa = ((1.0 - dist / srad).powf(1.6) * 95.0) as u8;
+                let sa = ((1.0 - dist / srad).powf(1.5) * 102.0) as u8;
                 blend_px(dst, px, py, 6, 10, 16, sa);
             }
         }
@@ -425,23 +458,28 @@ pub(crate) fn bake_slime_barrier(dst: &mut [u8], w: &SlimeWall) {
             let t = (((fx - w.x1) * dx + (fy - w.y1) * dy) / (len * len)).clamp(0.0, 1.0);
             let cx = w.x1 + dx * t;
             let cy = w.y1 + dy * t;
-            let rad = w.thickness;
+
+            // Bulbous organic joint swell at ends & gentle slime wave along length
+            let end_swell = (1.0 - (t.min(1.0 - t) * 7.5).min(1.0)) * 2.8;
+            let wave = (t * std::f32::consts::PI * (len / 28.0).max(2.0)).sin() * 1.1;
+            let rad = w.thickness + end_swell + wave;
+
             let dist = ((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy)).sqrt();
-            if dist > rad + 1.4 {
+            if dist > rad + 1.6 {
                 continue;
             }
-            let edge_a = ((rad + 1.1 - dist) / 1.4).clamp(0.0, 1.0);
+            let edge_a = ((rad + 1.2 - dist) / 1.5).clamp(0.0, 1.0);
             let u = dist / rad.max(1.0);
-            let hl = ((fx - cx) * -0.45 + (fy - cy) * -0.75) / rad.max(1.0);
+            let hl = ((fx - cx) * -0.45 + (fy - cy) * -0.82) / rad.max(1.0);
             let (r, g, b) = if u > 0.78 {
-                (14.0, 18.0, 26.0)
-            } else if hl > 0.34 && u < 0.70 {
-                (82.0, 96.0, 114.0)
+                (12.0, 17.0, 25.0)
+            } else if hl > 0.36 && u < 0.68 {
+                (108.0, 128.0, 154.0)
             } else {
                 (
-                    30.0 + (1.0 - u) * 18.0,
-                    38.0 + (1.0 - u) * 20.0,
-                    50.0 + (1.0 - u) * 24.0,
+                    24.0 + (1.0 - u) * 20.0,
+                    32.0 + (1.0 - u) * 24.0,
+                    44.0 + (1.0 - u) * 30.0,
                 )
             };
             let di = (py as usize * W_USIZE + px as usize) * 4;
@@ -449,6 +487,19 @@ pub(crate) fn bake_slime_barrier(dst: &mut [u8], w: &SlimeWall) {
             dst[di] = (r * edge_a + dst[di] as f32 * ia) as u8;
             dst[di + 1] = (g * edge_a + dst[di + 1] as f32 * ia) as u8;
             dst[di + 2] = (b * edge_a + dst[di + 2] as f32 * ia) as u8;
+        }
+    }
+
+    // Hanging dark-slime droplets beneath horizontal/slanted barriers
+    if dx.abs() > dy.abs() * 0.45 {
+        for k in 0..drip_count {
+            let t = (k as f32 + 0.5) / (drip_count as f32);
+            let bx = w.x1 + dx * t;
+            let by = w.y1 + dy * t + w.thickness * 0.62;
+            let dl = 5.5 + ((k * 7) % 4) as f32 * 1.8;
+            draw_line_aa(dst, bx, by, bx, by + dl, 3.6, [24, 32, 44, 238]);
+            fill_circle_aa(dst, bx, by + dl + 1.0, 2.7, [24, 32, 44, 245]);
+            fill_circle_aa(dst, bx - 0.6, by + dl + 0.2, 0.9, [108, 128, 154, 155]);
         }
     }
 }

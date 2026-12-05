@@ -335,20 +335,29 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
     ];
   }
 
+  function syncCanvasCursor() {
+    if (!api.wasm_cursor_mode) return;
+    const m = api.wasm_cursor_mode();
+    canvas.style.cursor = m === 2 ? "crosshair" : m === 3 ? "grabbing" : m === 1 ? "pointer" : "default";
+  }
+
   canvas.addEventListener("pointermove", (ev) => {
     const [x, y] = toCanvasCoords(ev);
     api.wasm_pointer_move(x, y);
+    syncCanvasCursor();
   });
   canvas.addEventListener("pointerdown", (ev) => {
     audio.ensureContext();
     const [x, y] = toCanvasCoords(ev);
     api.wasm_set_shift(ev.shiftKey ? 1 : 0);
     api.wasm_pointer_down(x, y);
+    syncCanvasCursor();
   });
   canvas.addEventListener("pointerup", (ev) => {
     const [x, y] = toCanvasCoords(ev);
     api.wasm_set_shift(ev.shiftKey ? 1 : 0);
     api.wasm_pointer_up(x, y);
+    syncCanvasCursor();
   });
 
   window.addEventListener("keydown", (ev) => {

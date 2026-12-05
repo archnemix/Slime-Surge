@@ -35,7 +35,11 @@ export function renderLevelGrid({ save, api, currentView, audio, onLaunchLevel, 
     if (unlockBtn) unlockBtn.style.display = "none";
   } else {
     if (chNote && PLAYABLE_CHAPTERS[chIdx]) chNote.textContent = PLAYABLE_CHAPTERS[chIdx].biome;
-    if (unlockBtn) unlockBtn.style.display = "";
+    if (unlockBtn) {
+      unlockBtn.style.display = "";
+      unlockBtn.classList.toggle("on", Boolean(save.unlockAll));
+      unlockBtn.textContent = save.unlockAll ? "All 69 Unlocked" : "Unlock All 69";
+    }
   }
 
   const grid = document.getElementById("level-grid");
@@ -70,6 +74,11 @@ export function renderLevelGrid({ save, api, currentView, audio, onLaunchLevel, 
         item.kind === "level" && earned > 0 ? ` <span class="star-on">${"★".repeat(earned)}</span>` : "";
       foot.innerHTML = `<span class="demo-title">${item.title}${starsMini}</span><span class="demo-sub">${item.desc}</span>`;
       card.appendChild(foot);
+
+      const hact = document.createElement("div");
+      hact.className = "lvl-hover-act";
+      hact.textContent = item.kind === "level" ? "LAUNCH DEMO" : "OPEN SANDBOX";
+      card.appendChild(hact);
 
       card.addEventListener("click", () => {
         audio.ensureContext();
@@ -125,6 +134,17 @@ export function renderLevelGrid({ save, api, currentView, audio, onLaunchLevel, 
       }
     }
     card.appendChild(starsRow);
+
+    const hact = document.createElement("div");
+    hact.className = "lvl-hover-act";
+    if (!isUnlocked) {
+      hact.textContent = "BEAT PREVIOUS MAP";
+    } else if (save.scores[n] > 0) {
+      hact.textContent = `REPLAY · BEST ${save.scores[n]}`;
+    } else {
+      hact.textContent = "PLAY BATTLE";
+    }
+    card.appendChild(hact);
 
     card.addEventListener("click", () => {
       audio.ensureContext();

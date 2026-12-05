@@ -162,19 +162,19 @@ pub(crate) fn apply_level_organic_shapes(
             let mut sil = 0.0f32;
             let mut rim = 0.0f32;
 
-            if v < td + 0.015 {
-                sil = sil.max(smooth01((td + 0.012 - v) / 0.025) * 0.62);
-                rim = rim.max((1.0 - ((v - td).abs() / 0.012)).clamp(0.0, 1.0) * 0.25);
+            if v < td + 0.032 {
+                sil = sil.max(smooth01((td + 0.026 - v) / 0.052) * 0.56);
+                rim = rim.max((1.0 - ((v - td).abs() / 0.018)).clamp(0.0, 1.0) * 0.24);
             }
-            if v > br - 0.015 {
-                sil = sil.max(smooth01((v - (br - 0.012)) / 0.025) * 0.66);
-                rim = rim.max((1.0 - ((v - br).abs() / 0.012)).clamp(0.0, 1.0) * 0.28);
+            if v > br - 0.032 {
+                sil = sil.max(smooth01((v - (br - 0.026)) / 0.052) * 0.60);
+                rim = rim.max((1.0 - ((v - br).abs() / 0.018)).clamp(0.0, 1.0) * 0.26);
             }
             if side_in_base > 0.0 {
                 let d_side = uu.min(1.0 - uu);
-                if d_side < side_in_base + 0.015 {
-                    sil = sil.max(smooth01((side_in_base + 0.012 - d_side) / 0.028) * 0.58);
-                    rim = rim.max((1.0 - ((d_side - side_in_base).abs() / 0.012)).clamp(0.0, 1.0) * 0.22);
+                if d_side < side_in_base + 0.032 {
+                    sil = sil.max(smooth01((side_in_base + 0.026 - d_side) / 0.054) * 0.52);
+                    rim = rim.max((1.0 - ((d_side - side_in_base).abs() / 0.018)).clamp(0.0, 1.0) * 0.20);
                 }
             }
 
@@ -359,6 +359,93 @@ pub(crate) fn draw_jelly_dot_line_aa(
         );
         fill_circle_aa(dst, px, py, 2.1, rgba);
         d += spacing;
+    }
+}
+
+/// Crisp dark-outlined directional arrowhead pointing from `(from_x, from_y)` toward `(tip_x, tip_y)`
+pub(crate) fn draw_arrow_head_aa(
+    dst: &mut [u8],
+    from_x: f32,
+    from_y: f32,
+    tip_x: f32,
+    tip_y: f32,
+    size: f32,
+    rgba: [u8; 4],
+) {
+    let dx = tip_x - from_x;
+    let dy = tip_y - from_y;
+    let len = (dx * dx + dy * dy).sqrt();
+    if len < 4.0 {
+        return;
+    }
+    let ux = dx / len;
+    let uy = dy / len;
+    let px = -uy;
+    let py = ux;
+    let lx = tip_x - ux * size + px * (size * 0.62);
+    let ly = tip_y - uy * size + py * (size * 0.62);
+    let rx = tip_x - ux * size - px * (size * 0.62);
+    let ry = tip_y - uy * size - py * (size * 0.62);
+    // Dark outline
+    draw_line_aa(dst, lx, ly, tip_x, tip_y, 5.2, [12, 22, 34, (rgba[3] as u32 * 200 / 255) as u8]);
+    draw_line_aa(dst, rx, ry, tip_x, tip_y, 5.2, [12, 22, 34, (rgba[3] as u32 * 200 / 255) as u8]);
+    // Crisp bright fill
+    draw_line_aa(dst, lx, ly, tip_x, tip_y, 2.8, rgba);
+    draw_line_aa(dst, rx, ry, tip_x, tip_y, 2.8, rgba);
+    fill_circle_aa(dst, tip_x, tip_y, 2.0, rgba);
+}
+
+/// Renders an authentic Jelly Go 3D tapering spiral reef pillar underneath each floating stone pedestal
+pub(crate) fn draw_spiral_pedestal_column(
+    dst: &mut [u8],
+    cx: f32,
+    top_y: f32,
+    top_rx: f32,
+    col_h: f32,
+    theme: VatTheme,
+) {
+    if col_h < 4.0 || top_rx < 6.0 {
+        return;
+    }
+    let (base, stripe): ([f32; 3], [f32; 3]) = match theme {
+        VatTheme::EasyEmerald => ([42.0, 96.0, 62.0], [92.0, 178.0, 114.0]),
+        VatTheme::EasyAqua => ([34.0, 88.0, 128.0], [88.0, 176.0, 226.0]),
+        VatTheme::MidDeepSea => ([92.0, 44.0, 98.0], [174.0, 94.0, 178.0]),
+        VatTheme::HardViolet => ([102.0, 64.0, 34.0], [186.0, 126.0, 72.0]),
+        VatTheme::HardCrimson => ([66.0, 42.0, 94.0], [134.0, 96.0, 186.0]),
+    };
+    let y0 = top_y.floor() as i32;
+    let y1 = (top_y + col_h).ceil() as i32;
+    for py in y0..=y1 {
+        if py < 0 || py >= H_USIZE as i32 {
+            continue;
+        }
+        let v = ((py as f32 - top_y) / col_h).clamp(0.0, 1.0);
+        let half_w = top_rx * (1.0 - v * 0.42);
+        let x0 = (cx - half_w - 1.5).floor() as i32;
+        let x1 = (cx + half_w + 1.5).ceil() as i32;
+        let v_fade = 1.0 - (v * v * 0.45);
+        for px in x0..=x1 {
+            if px < 0 || px >= W_USIZE as i32 {
+                continue;
+            }
+            let dx = px as f32 - cx;
+            let u = dx / half_w.max(1.0);
+            let au = u.abs();
+            if au > 1.06 {
+                continue;
+            }
+            let edge_a = ((1.06 - au) * 11.0).clamp(0.0, 1.0) * v_fade;
+            // Curved 3D spiral ribbon + cylindrical left-top shading
+            let cyl_shade = (0.72 - u * 0.34).clamp(0.32, 1.12);
+            let spiral = (((u * 2.1 + v * 3.4) * std::f32::consts::PI).sin() * 0.5 + 0.5).powf(2.0);
+            let m = spiral * 0.55;
+            let rim_dark = if au > 0.86 { 0.64 } else { 1.0 };
+            let r = ((base[0] * (1.0 - m) + stripe[0] * m) * cyl_shade * rim_dark).min(255.0) as u8;
+            let g = ((base[1] * (1.0 - m) + stripe[1] * m) * cyl_shade * rim_dark).min(255.0) as u8;
+            let b = ((base[2] * (1.0 - m) + stripe[2] * m) * cyl_shade * rim_dark).min(255.0) as u8;
+            blend_px(dst, px, py, r, g, b, (edge_a * 218.0) as u8);
+        }
     }
 }
 

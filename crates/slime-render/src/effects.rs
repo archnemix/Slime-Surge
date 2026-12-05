@@ -5,8 +5,9 @@ use slime_core::{BonusKind, Faction, GeneratorKind, SimState, StageMode, FORT_RA
 use crate::assets::W_USIZE;
 use crate::canvas2d::{
     blend_px, blit_sprite_alpha, blit_sprite_raw, blit_sprite_scaled_alpha, blit_sprite_scaled_raw,
-    draw_jelly_dot_line_aa, draw_line_aa, fill_circle_aa, fill_rect_blend, fill_rounded_rect_aa,
-    stroke_circle_aa, stroke_circle_dashed_aa, stroke_rect_aa, stroke_rounded_rect_aa,
+    draw_arrow_head_aa, draw_jelly_dot_line_aa, draw_line_aa, fill_circle_aa, fill_rect_blend,
+    fill_rounded_rect_aa, stroke_circle_aa, stroke_circle_dashed_aa, stroke_rect_aa,
+    stroke_rounded_rect_aa,
 };
 use crate::Renderer;
 
@@ -113,16 +114,31 @@ impl Renderer {
             }
         }
 
+        let show_aim = sim.mode == StageMode::InteractiveArena
+            && sim.pending_weapon.is_none()
+            && sim.hovered_radial.is_none()
+            && (sim.dragging_from.is_some()
+                || sim
+                    .hovered_id
+                    .is_some_and(|hid| !sim.selected_ids.contains(&hid)));
+
         for &sel in &sim.selected_ids {
             if let Some(g) = sim.generators.get(sel) {
                 let r = (g.hit_radius() + 6.0) + (sim.time * 4.2).sin() * 2.2;
                 stroke_circle_aa(dst, g.x, g.y, r, 3.0, [255, 255, 255, 240]);
                 stroke_circle_aa(dst, g.x, g.y, r + 2.5, 2.0, [52, 178, 255, 230]);
 
-                if sim.mode == StageMode::InteractiveArena && sim.pending_weapon.is_none() {
+                if show_aim {
                     if let Some(hid) = sim.hovered_id.filter(|&hid| hid != sel) {
+                        let dst_g = &sim.generators[hid];
+                        let aim_col = match dst_g.faction {
+                            Faction::Blue => [105, 232, 255, 242],
+                            Faction::Neutral => [255, 224, 118, 242],
+                            _ => [255, 132, 132, 242],
+                        };
                         let pts = sim.compute_packet_path(sel, hid);
                         let mut prev = (g.x, g.y);
+                        let mut prev_seg = (g.x, g.y);
                         for pt in pts {
                             draw_jelly_dot_line_aa(
                                 dst,
@@ -130,31 +146,42 @@ impl Renderer {
                                 prev.1,
                                 pt.0,
                                 pt.1,
-                                [255, 255, 255, 235],
+                                aim_col,
                                 14.0,
-                                sim.time * 32.0,
+                                sim.time * 34.0,
                             );
+                            prev_seg = prev;
                             prev = pt;
                         }
                         let last = prev;
-                        stroke_circle_aa(
-                            dst,
-                            last.0,
-                            last.1,
-                            24.0 + (sim.time * 5.0).sin() * 2.0,
-                            2.2,
-                            [255, 255, 255, 210],
-                        );
-                    } else {
+                        let target_r = dst_g.hit_radius() + 6.0 + (sim.time * 5.5).sin() * 2.0;
+                        let dx = last.0 - prev_seg.0;
+                        let dy = last.1 - prev_seg.1;
+                        let dlen = (dx * dx + dy * dy).sqrt().max(1.0);
+                        let tip_x = last.0 - (dx / dlen) * (target_r + 2.0);
+                        let tip_y = last.1 - (dy / dlen) * (target_r + 2.0);
+                        draw_arrow_head_aa(dst, prev_seg.0, prev_seg.1, tip_x, tip_y, 12.0, aim_col);
+                        stroke_circle_aa(dst, last.0, last.1, target_r, 2.6, aim_col);
+                    } else if sim.dragging_from.is_some() {
+                        let aim_col = [235, 248, 255, 215];
                         draw_jelly_dot_line_aa(
                             dst,
                             g.x,
                             g.y,
                             sim.pointer_x,
                             sim.pointer_y,
-                            [255, 255, 255, 165],
+                            aim_col,
                             14.0,
-                            sim.time * 24.0,
+                            sim.time * 28.0,
+                        );
+                        draw_arrow_head_aa(
+                            dst,
+                            g.x,
+                            g.y,
+                            sim.pointer_x,
+                            sim.pointer_y,
+                            11.0,
+                            aim_col,
                         );
                     }
                 }
@@ -172,6 +199,15 @@ impl Renderer {
                     [c[0], c[1], c[2], 245],
                     12.0,
                     sim.time * 36.0,
+                );
+                draw_arrow_head_aa(
+                    dst,
+                    g.x,
+                    g.y,
+                    sim.pointer_x,
+                    sim.pointer_y,
+                    11.0,
+                    [c[0], c[1], c[2], 250],
                 );
                 stroke_circle_aa(
                     dst,
@@ -390,19 +426,27 @@ impl Renderer {
                 let fc = p.faction.palette().1;
                 fill_circle_aa(
                     dst,
-                    p.x + tx * (rad * 0.58),
-                    p.y + ty * (rad * 0.58),
-                    rad * 0.52,
-                    [fc[0], fc[1], fc[2], 75],
+                    p.x + tx * (rad * 0.55),
+                    p.y + ty * (rad * 0.55),
+                    rad * 0.58,
+                    [fc[0], fc[1], fc[2], 95],
                 );
                 fill_circle_aa(
                     dst,
-                    p.x + tx * (rad * 0.95),
-                    p.y + ty * (rad * 0.95),
-                    rad * 0.30,
-                    [fc[0], fc[1], fc[2], 45],
+                    p.x + tx * (rad * 0.98),
+                    p.y + ty * (rad * 0.98),
+                    rad * 0.36,
+                    [fc[0], fc[1], fc[2], 58],
+                );
+                fill_circle_aa(
+                    dst,
+                    p.x + tx * (rad * 1.42),
+                    p.y + ty * (rad * 1.42),
+                    rad * 0.20,
+                    [fc[0], fc[1], fc[2], 32],
                 );
             }
+            fill_circle_aa(dst, p.x, p.y + 4.5, rad * 0.85, [10, 18, 28, 55]);
 
             let target_d = rad * 2.0;
             let sw = (target_d * sq).round() as i32;

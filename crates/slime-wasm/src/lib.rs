@@ -324,6 +324,11 @@ pub extern "C" fn wasm_is_demo_level(level: u32) -> u32 {
 }
 
 #[no_mangle]
+pub extern "C" fn wasm_cursor_mode() -> u32 {
+    with_runtime(|rt| rt.sim.cursor_mode())
+}
+
+#[no_mangle]
 pub extern "C" fn wasm_maxed_labs() -> u32 {
     with_runtime(|rt| {
         rt.sim

@@ -66,10 +66,12 @@ impl Renderer {
         let scale = sim.radial_anim.clamp(0.05, 1.0);
         stroke_circle_aa(dst, g.x, g.y, 56.0 * scale, 1.8, [255, 255, 255, 175]);
 
-        for btn in btns {
+        for (idx, btn) in btns.iter().enumerate() {
+            let is_btn_hovered = sim.hovered_radial == Some(idx);
+            let hover_mul = if is_btn_hovered { 1.15 } else { 1.0 };
             let bx = g.x + (btn.x - g.x) * scale;
             let by = g.y + (btn.y - g.y) * scale;
-            let r = (btn.radius + 3.5) * scale;
+            let r = (btn.radius + 3.5) * scale * hover_mul;
             let (bg, rim) = match btn.action {
                 RadialAction::Upgrade => {
                     if btn.enabled {
@@ -135,15 +137,19 @@ impl Renderer {
                 }
             };
             fill_circle_aa(dst, bx, by + 1.5, r + 1.5, [12, 20, 30, 140]);
+            if is_btn_hovered {
+                fill_circle_aa(dst, bx, by, r + 5.0, [255, 248, 175, 58]);
+                stroke_circle_aa(dst, bx, by, r + 4.0, 1.8, [255, 255, 255, 225]);
+            }
             fill_circle_aa(dst, bx, by, r, bg);
             fill_circle_aa(
                 dst,
                 bx,
                 by - r * 0.34,
                 r * 0.56,
-                [255, 255, 255, if btn.enabled { 56 } else { 20 }],
+                [255, 255, 255, if is_btn_hovered { 85 } else if btn.enabled { 56 } else { 20 }],
             );
-            stroke_circle_aa(dst, bx, by, r, 2.5, rim);
+            stroke_circle_aa(dst, bx, by, r, if is_btn_hovered { 3.0 } else { 2.5 }, if is_btn_hovered { [255, 255, 255, 255] } else { rim });
 
             let fg = if btn.enabled {
                 [255, 255, 255, 255]
@@ -247,6 +253,55 @@ impl Renderer {
                         by + 15.0,
                         10,
                         [160, 252, 198, fg[3]],
+                        false,
+                    );
+                }
+            }
+        }
+
+        // Live Stat-Delta / Action Preview Card when hovering a radial menu button (_-FN.as / _-DA)
+        if let Some(h_idx) = sim.hovered_radial {
+            if let Some(hbtn) = btns.get(h_idx) {
+                if let Some((head, detail)) = sim.preview_radial_delta(sel_id, hbtn.action) {
+                    let w1 = self.measure_text(head, 11);
+                    let w2 = self.measure_text(&detail, 10);
+                    let pw = (w1.max(w2) + 24.0).round().max(170.0) as i32;
+                    let ph = 36;
+                    let prefer_below = g.y < 145.0;
+                    let py0 = if prefer_below {
+                        (g.y as i32 + 86).min(538)
+                    } else {
+                        (g.y as i32 - 122).max(40)
+                    };
+                    let px0 = (g.x as i32 - pw / 2).clamp(12, W_USIZE as i32 - pw - 12);
+                    let border_col = match hbtn.action {
+                        RadialAction::Upgrade => [255, 214, 72, 240],
+                        RadialAction::CancelWeapon => [255, 110, 124, 240],
+                        RadialAction::ChargeWeapon(w) => {
+                            let c = w.fume_rgb();
+                            [c[0], c[1], c[2], 240]
+                        }
+                        _ => [118, 224, 255, 240],
+                    };
+                    fill_rounded_rect_aa(dst, px0, py0 + 2, pw, ph, 10, [6, 12, 20, 120]);
+                    fill_rounded_rect_aa(dst, px0, py0, pw, ph, 10, [14, 24, 38, 236]);
+                    stroke_rounded_rect_aa(dst, px0, py0, pw, ph, 10, border_col);
+                    self.draw_text_centered(
+                        dst,
+                        head,
+                        px0 as f32 + pw as f32 * 0.5,
+                        py0 as f32 + 14.0,
+                        11,
+                        border_col,
+                        false,
+                    );
+                    self.draw_text_centered(
+                        dst,
+                        &detail,
+                        px0 as f32 + pw as f32 * 0.5,
+                        py0 as f32 + 28.0,
+                        10,
+                        [224, 244, 255, 250],
                         false,
                     );
                 }
@@ -470,6 +525,110 @@ impl Renderer {
         }
 
         if sim.mode == StageMode::InteractiveArena {
+            if sim.paused {
+                fill_rounded_rect_aa(dst, 456, 40, 112, 24, 11, [16, 26, 42, 228]);
+                stroke_rounded_rect_aa(dst, 456, 40, 112, 24, 11, [255, 214, 96, 235]);
+                self.draw_text_centered(dst, "PAUSED", 512.0, 56.5, 12, [255, 232, 138, 255], false);
+            }
+
+            // Contextual floating mini card next to hovered building (action math when aiming, or _-FN stats!)
+            if sim.hovered_radial.is_none() {
+                if let Some(hid) = sim.hovered_id {
+                    let show_hover_card = !(sim.selected_ids.len() == 1 && sim.selected_id == Some(hid));
+                    if show_hover_card {
+                        if let Some(hg) = sim.generators.get(hid) {
+                            let st = sim.effective_stats(hg);
+                            let aiming = !sim.selected_ids.is_empty() && !sim.selected_ids.contains(&hid) && sim.pending_weapon.is_none();
+                            let (line1, line2, border_col, txt_col) = if aiming {
+                                let send_total: i32 = sim
+                                    .selected_ids
+                                    .iter()
+                                    .filter_map(|&sid| sim.generators.get(sid))
+                                    .map(|sg| (sg.units / 2).max(1))
+                                    .sum();
+                                if hg.faction == Faction::Blue {
+                                    (
+                                        format!("REINFORCE +{}", send_total),
+                                        format!("{} -> {}/{}", hg.units, hg.units + send_total, st.cap),
+                                        [105, 232, 255, 245],
+                                        [185, 246, 255, 255],
+                                    )
+                                } else {
+                                    let eff_def = (hg.units as f32 * st.def).round() as i32;
+                                    let win = send_total > eff_def;
+                                    let tag = if win { "CAPTURE WIN!" } else { "HEAVY DEF!" };
+                                    (
+                                        format!("SEND {} -> vs {} ({})", send_total, hg.units, tag),
+                                        format!("Def x{:.1}  ·  Eff {}", st.def, eff_def),
+                                        if win { [112, 246, 168, 245] } else { [255, 164, 108, 245] },
+                                        if win { [170, 255, 200, 255] } else { [255, 212, 170, 255] },
+                                    )
+                                }
+                            } else {
+                                let is_boosted = hg.faction != Faction::Neutral && {
+                                    let b = sim.boosts[hg.faction as usize];
+                                    b.prod_rem > 0.0 || b.defense_rem > 0.0 || b.speed_rem > 0.0
+                                };
+                                let status_s = if hg.frozen {
+                                    "FROZEN"
+                                } else if hg.infected {
+                                    "INFECTED"
+                                } else if is_boosted {
+                                    "BOOSTED"
+                                } else {
+                                    hg.faction.name()
+                                };
+                                let l1 = format!("{} {} L{}", status_s, hg.kind.label(), hg.level);
+                                let l2 = format!("+{}/s  ·  {}/{}  ·  x{:.1}", fmt_rate(st.prod), hg.units, st.cap, st.def);
+                                let fc = if hg.frozen {
+                                    [148, 232, 255, 245]
+                                } else if hg.infected {
+                                    [148, 246, 78, 245]
+                                } else if is_boosted {
+                                    [112, 252, 162, 245]
+                                } else {
+                                    let c = hg.faction.palette().1;
+                                    [c[0], c[1], c[2], 235]
+                                };
+                                (l1, l2, fc, [242, 250, 255, 255])
+                            };
+                            let w1 = self.measure_text(&line1, 11);
+                            let w2 = self.measure_text(&line2, 10);
+                            let pw = (w1.max(w2) + 22.0).round().max(128.0) as i32;
+                            let ph = 34;
+                            let prefer_below = hg.y < 110.0;
+                            let py0 = if prefer_below {
+                                (hg.y + hg.hit_radius() + 18.0) as i32
+                            } else {
+                                (hg.y - hg.hit_radius() - 46.0).max(40.0) as i32
+                            };
+                            let px0 = (hg.x as i32 - pw / 2).clamp(10, W_USIZE as i32 - pw - 10);
+                            fill_rounded_rect_aa(dst, px0, py0 + 2, pw, ph, 9, [6, 12, 20, 110]);
+                            fill_rounded_rect_aa(dst, px0, py0, pw, ph, 9, [14, 24, 38, 232]);
+                            stroke_rounded_rect_aa(dst, px0, py0, pw, ph, 9, border_col);
+                            self.draw_text_centered(
+                                dst,
+                                &line1,
+                                px0 as f32 + pw as f32 * 0.5,
+                                py0 as f32 + 13.5,
+                                11,
+                                border_col,
+                                false,
+                            );
+                            self.draw_text_centered(
+                                dst,
+                                &line2,
+                                px0 as f32 + pw as f32 * 0.5,
+                                py0 as f32 + 27.0,
+                                10,
+                                txt_col,
+                                false,
+                            );
+                        }
+                    }
+                }
+            }
+
             if let Some(tut) = &sim.tutorial {
                 if let Some(msg) = tut.message() {
                     fill_rounded_rect_aa(dst, 192, 554, 640, 36, 14, [16, 102, 192, 232]);
