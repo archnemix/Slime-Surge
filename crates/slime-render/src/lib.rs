@@ -243,21 +243,21 @@ impl Renderer {
             let ph = (self.pedestal.h as f32 * s * spec.ped_scale * 0.78).round() as i32;
             let ped_x = cx - pw / 2;
             let ped_y = cy + ((spec.ped_dy as f32) * s).round() as i32;
-            let col_h = (22.0 * s).clamp(12.0, 42.0);
-            let col_top_y = ped_y as f32 + (ph as f32) * 0.44;
+            let col_h = (25.0 * s).clamp(14.0, 44.0);
+            let col_top_y = ped_y as f32 + (ph as f32) * 0.66;
             fill_ellipse_shadow(
                 &mut self.bg_baked,
                 g.x,
-                col_top_y + col_h + 2.0,
-                (pw as f32) * 0.46,
-                (ph as f32) * 0.34,
-                78,
+                col_top_y + col_h + 1.0,
+                (pw as f32) * 0.42,
+                (ph as f32) * 0.32,
+                80,
             );
             draw_spiral_pedestal_column(
                 &mut self.bg_baked,
                 g.x,
                 col_top_y,
-                (pw as f32) * 0.34,
+                (pw as f32) * 0.32,
                 col_h,
                 sim.theme,
             );

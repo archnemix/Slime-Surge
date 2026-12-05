@@ -71,16 +71,16 @@ pub(crate) fn apply_level_organic_shapes(
         let w2 = (uu * TAU * 3.1 + phase_b).cos();
         let w3 = (uu * TAU * 5.2 - phase_a * 0.6).sin();
         top_drip[x] = match archetype {
-            0 => 0.14 + 0.065 * w1 + 0.042 * w2.abs() + 0.018 * w3,
-            1 => 0.08 + 0.055 * (uu - 0.5).abs() * 2.0 + 0.03 * w2,
+            0 => 0.13 + 0.055 * w1 + 0.028 * (uu * TAU * 3.0 + phase_b).cos() + 0.015 * w3,
+            1 => 0.09 + 0.048 * (uu * TAU + phase_a).cos() + 0.025 * w2,
             2 => 0.06 + 0.03 * w1 + 0.02 * w3,
             3 => 0.05 + 0.035 * (uu * TAU * 2.0 + phase_a).cos(),
-            4 => 0.11 + 0.09 * smooth01(1.0 - uu) + 0.03 * w2,
-            _ => 0.12 + 0.055 * w1.abs() + 0.03 * w3,
+            4 => 0.11 + 0.08 * smooth01(1.0 - uu) + 0.03 * w2,
+            _ => 0.11 + 0.048 * (uu * TAU * 2.0 + phase_a).sin() + 0.025 * w3,
         };
         bot_reef[x] = match archetype {
-            0 => 0.89 - 0.045 * w2 - 0.025 * w1.abs(),
-            1 => 0.90 - 0.06 * smooth01((uu - 0.5).abs() * 2.0) - 0.02 * w3,
+            0 => 0.89 - 0.045 * w2 - 0.022 * w1,
+            1 => 0.90 - 0.055 * smooth01(((uu - 0.5) * 2.0).powi(2)) - 0.02 * w3,
             2 => {
                 // Rising coral spires at deterministic positions along bottom
                 let spire_a = (-((uu - (0.18 + (seed * 0.07).fract() * 0.12)) / 0.055).powi(2)).exp();
@@ -89,8 +89,8 @@ pub(crate) fn apply_level_organic_shapes(
                 0.93 - spire_a * 0.44 - spire_b * 0.34 - spire_c * 0.48 - 0.02 * w1
             }
             3 => 0.92 - 0.035 * w1 - 0.02 * w2,
-            4 => 0.88 - 0.11 * smooth01(uu) - 0.025 * w2,
-            _ => 0.87 - 0.05 * w1.abs() - 0.03 * w3,
+            4 => 0.88 - 0.10 * smooth01(uu) - 0.025 * w2,
+            _ => 0.88 - 0.045 * (uu * TAU * 2.0 + phase_b).cos() - 0.025 * w3,
         };
     }
 
@@ -110,9 +110,9 @@ pub(crate) fn apply_level_organic_shapes(
     for y in 0..h {
         let v = y as f32 / hf;
         let side_in_base = match archetype {
-            1 => 0.12 + 0.09 * ((v - 0.45).abs() * 2.0).powf(1.3) + 0.025 * (v * 9.0 + phase_a).sin(),
-            4 => 0.07 + 0.07 * (1.0 - v) + 0.02 * (v * 8.0 + phase_b).cos(),
-            5 => 0.09 + 0.06 * (v * 7.5 + phase_a).sin().abs(),
+            1 => 0.07 + 0.065 * smooth01(((v - 0.48) * 2.0).powi(2)) + 0.02 * (v * 7.0 + phase_a).sin(),
+            4 => 0.06 + 0.06 * smooth01(1.0 - v) + 0.02 * (v * 8.0 + phase_b).cos(),
+            5 => 0.08 + 0.045 * (v * 6.5 + phase_a).sin(),
             _ => 0.0,
         };
         let row = y * w * 4;

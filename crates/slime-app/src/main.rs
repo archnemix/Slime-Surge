@@ -174,14 +174,22 @@ fn run_showcase(out_dir: PathBuf) {
         render_png(&mut renderer, &sim, &out_dir.join("08_lab_prep_cancel.png"));
     }
 
-    // 9. Hovering Radial Upgrade Button + Idle Purple Upgrade-Ready Arrows (Stage 14)
+    // 9. Hovering Radial Upgrade Button + Idle Purple Upgrade-Ready Arrows (Stage 17/14)
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         sim.load_campaign_level(14);
-        for _ in 0..120 {
+        for _ in 0..170 {
             sim.step(0.05);
         }
+        // Boost a second pod/node or let Blue Spawner reach >= 20 units so Upgrade (-20) lights up GOLD!
         if let Some(bid) = sim.generators.iter().position(|g| g.faction == Faction::Blue) {
+            sim.generators[bid].units = sim.generators[bid].units.max(24);
+            if let Some(pod_id) = sim.generators.iter().position(|g| g.id != bid && g.kind == GeneratorKind::House) {
+                sim.generators[pod_id].faction = Faction::Blue;
+                sim.generators[pod_id].kind = GeneratorKind::Barracks;
+                sim.generators[pod_id].level = 0;
+                sim.generators[pod_id].units = 9;
+            }
             let (bx, by) = (sim.generators[bid].x, sim.generators[bid].y);
             sim.pointer_down(bx, by);
             sim.pointer_up(bx, by);
