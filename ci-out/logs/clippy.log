@@ -506,11 +506,11 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
-[1m[33mwarning[0m: `slime-render` (lib) generated 20 warnings (5 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 2 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib test) generated 20 warnings (17 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 3 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib) generated 20 warnings (3 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 3 suggestions)
 [1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[33mwarning[0m: `slime-render` (lib test) generated 20 warnings (15 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 4 suggestions)
-[1m[92m    Checking[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
+[1m[92m    Checking[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
    [1m[94m--> [0mcrates/slime-app/src/main.rs:132:23
     [1m[94m|[0m
@@ -537,6 +537,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 2 suggestions)
-[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (2 duplicates) (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 1 suggestion)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 7.04s
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (3 duplicates)
+[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 3 suggestions)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 6.20s
