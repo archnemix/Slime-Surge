@@ -82,6 +82,19 @@ fn main() {
 
         // Steady state: advance the sim and repaint, as the game loop does.
         let mut step_ms = 0.0f64;
+        let counts = |sim: &SimState| {
+            format!(
+                "gens={} packets={} bolts={} splashes={} beams={} bubbles={} tags={}",
+                sim.generators.len(),
+                sim.packets.len(),
+                sim.bolts.len(),
+                sim.splashes.len(),
+                sim.lab_beams.len(),
+                sim.weapon_bubbles.len(),
+                sim.tags.len()
+            )
+        };
+        println!("counts {} start {}", sc.name, counts(&sim));
         let t1 = Instant::now();
         let base_frames = if only_attrib() { 1 } else { frames() };
         for _ in 0..base_frames {
@@ -101,6 +114,8 @@ fn main() {
             step_ms / FRAMES as f64,
         );
 
+        println!("counts {} after_clean {}", sc.name, counts(&sim));
+
         // Attribution for the shipping HUD. IMPORTANT: the first version of this
         // measured a *second* 60-frame run and got 160-239 ms/frame, i.e. a 60x
         // regression -- which had to be wrong, because the diagnostic path in this
@@ -110,6 +125,7 @@ fn main() {
         // allocator warming up, not in the HUD.
         if sc.name == "D_matrix" && (only_attrib() || std::env::var("SLIME_BENCH_ATTRIB").is_ok()) {
             let mut cstep = 0.0f64;
+            println!("counts {} before_second {}", sc.name, counts(&sim));
             let tc = Instant::now();
             for _ in 0..frames() {
                 let ts = Instant::now();
@@ -118,6 +134,7 @@ fn main() {
                 renderer.render_into(&sim, &mut buf);
             }
             let ctotal = tc.elapsed().as_secs_f64() * 1000.0;
+            println!("counts {} after_second {}", sc.name, counts(&sim));
             println!(
                 "scene=D_matrix_second_clean bake_ms=0.000 frame_ms={:.4} sim_ms={:.4}",
                 ctotal - cstep,
