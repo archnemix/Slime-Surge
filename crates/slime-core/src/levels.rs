@@ -1,5 +1,20 @@
 // Auto-generated campaign level definitions extracted from Jelly Go (levels 1..=75).
-// Coordinates transformed cleanly from 800x600 stage into 1024x640 arena.
+//
+// COORDINATE MAPPING — corrected 2026-12-05. The original stage is 800x600; the
+// arena is 1024x640. This is NOT a uniform "clean" rescale. Validated against an
+// independent display-list extraction of the original's level 1 and 2 layouts,
+// the mapping is affine and anisotropic:
+//
+//     x' = 1.150076 * x + 51.95493
+//     y' =  0.899584 * y + 46.08818
+//
+// (max error 0.035 px over 5 building correspondences). Note the vertical axis is
+// SQUEEZED, not stretched. Anyone regenerating levels from original data must use
+// this map, not 1024/800 and 640/600. See docs/audit/JELLY_GO_SOURCE_COMPARISON.md.
+//
+// DO NOT retune `prod`/`cap` casually: in the original these are paired so that
+// capacity/production == 25 s at every barracks level, which sets the game's
+// decision heartbeat. We inherited the pairing; changing one array breaks it.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelKind { Pod, Spawner, Fort, Lab, Boss }

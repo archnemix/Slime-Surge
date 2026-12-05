@@ -112,6 +112,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
 | D11 | `ci-out/` in git | 7.6 MB of generated screenshots + wasm committed **on every CI run**. It's the current sync mechanism, but it bloats history fast (every run adds ~5.5 MB of PNGs). |
 | D12 | `slime-core/src/types.rs` | `Faction::from_u32`/`GeneratorKind::from_u32` use `% N` on untrusted JS input; `wasm_set_hat` clamps to `% 17` but hats are an array of 17 including "No Hat" — off-by-one smell (index 16 = "Champion Star", fine, but `hat_id` type is u8 and 17 % 17 == 0 silently resets). |
 | D13 | `slime-render/src/{canvas2d,creatures,hud}.rs` | **FIXED 2026-12-05.** All integer src-over blends used `(c*a + d*(255-a)) >> 8`, which divides by 256. A fully opaque draw therefore landed at `c - c/256` (255→254, 128→127): **every opaque pixel was one level too dark**, compounding through stacked sprite layers. Now uses the rounding form `(x + 255) >> 8`, exact at both a=0 and a=255. Regression test still to be added. |
+| D14 | `slime-core/src/simulation.rs:786` | **Scoring deviation from the original.** Jelly Go weights `upgrades_cost` at **0.5**; we add it at **1.0**, so upgrade-heavy play scores higher than the original's exact three-star thresholds intend. Every other scoring term (survived, killed, fort kills ×0.5, neutrals ×10, time multiplier, 0.7 two-star line) matches. One-line fix; decision pending because inflating score makes levels easier. |
 
 ### 7. Immersion hypothesis (why Jelly Go *feels* better right now)
 

@@ -93,3 +93,24 @@ protected and must never be shipped:
    identical to play, different to look at.
 5. Keep this file and the observation log — a documented clean-room process is the best defence if
    anyone asks.
+
+---
+
+## §5 — Source-level evidence (added 2026-12-05)
+
+This file's earlier content was built from store pages and community posts. It has
+been superseded for all **numbers** by [`JELLY_GO_SOURCE_COMPARISON.md`](./JELLY_GO_SOURCE_COMPARISON.md),
+which compares our source against the original's extracted `levels.xml` and a
+second, independent display-list extraction. Summary of what is now *verified*
+rather than assumed:
+
+* All 75 par times and three-star thresholds match the original exactly.
+* All 90 building stat fields (cost/production/speed/defense/capacity/fire rate) match.
+* Level geometry follows an affine map validated to 0.035 px.
+* Three mechanics genuinely differ: stream dispatch, held send orders, and 6 of
+  the 8 animation states.
+
+The original SWF itself is **still not in our possession** — it is 8.58 MB, lives
+on 4399/Kongregate, and those hosts are unreachable from CI and from the sandbox.
+The chain by which its data reached us is documented in the comparison doc §0,
+including the fact that the reverse-engineering author never managed to run it.

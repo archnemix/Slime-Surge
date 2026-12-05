@@ -174,6 +174,22 @@ veins; per-buff distinct particles.
 *Verify:* ledger rows filled; render p95 ≤ 5 ms native; instruction counts (iai-callgrind) down,
 not just wall-clock.
 
+#### [ ] 2F · Fidelity fixes found by source comparison (new, 2026-12-05)
+*Sources: `JELLY_GO_SOURCE_COMPARISON.md` §2–§3. These are differences against the
+original's extracted config, not opinions.*
+* **F-1 dispatch stream** — `send_queue` per source, emit 1 unit per **35 Hz** fixed tick
+  (original `§_-8K§ = 1` at 35 FPS). Depends on 2A: the rate must not scale with frame rate.
+* **F-2 held order** — sending targets a building and keeps flowing while it stays enemy,
+  until the source empties or the target flips. Changes input model, not rendering.
+* **F-3 visible in-flight units** — packets render their unit count and are individually
+  interceptable; this is the original's main source of strategic tension.
+* **F-4 D14 scoring** — `upgrades_cost` must weigh **0.5**, not 1.0 (one line). Decide
+  whether to match the original or keep the easier tune.
+* **F-5 six missing jelly states** — sleep / shoot / rejoice / help / over (of 8 total).
+  The reverse-engineering report calls this the line between "alive" and "dead".
+*Verify:* a scripted replay reproduces the original's 1.4 s empty-a-barracks timing at 60 FPS
+render, and screenshots show the 6 new states.
+
 #### [ ] 2E · Toolchain, CI & measurement (was invisible in v1 of this plan)
 * **RP-5** Fix the CI trigger (done: `paths: ['.ci/trigger']` meant "CI only when that one file
   changes", so every post-`0db7358` push ran nothing). CI now runs on every push + PR + dispatch.
