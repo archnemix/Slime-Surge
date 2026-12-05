@@ -344,6 +344,18 @@ impl Renderer {
         // DIAGNOSTIC (F3): every pill, the inspector line, the timer, boost badges.
         if let HudMode::Clean = mode {
             self.draw_share_bar(dst, sim);
+            // The narrator is gameplay, not diagnostics: a lesson hint has to be
+            // visible in the shipping HUD or the tutorial is simply not there.
+            if let Some(tut) = &sim.tutorial {
+                if let Some(msg) = tut.message() {
+                    self.draw_professor_jelly_banner(
+                        dst,
+                        tut.level,
+                        tut.double_click_warn > 0.0,
+                        msg,
+                    );
+                }
+            }
             return;
         }
         let badge = match sim.mode {

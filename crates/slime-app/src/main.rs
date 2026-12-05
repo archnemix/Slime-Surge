@@ -22,6 +22,10 @@ fn render_png(renderer: &mut Renderer, sim: &SimState, path: &PathBuf) {
 fn run_showcase(out_dir: PathBuf) {
     fs::create_dir_all(&out_dir).expect("create out_dir");
     let mut renderer = Renderer::new();
+    // The showcase is the diagnostic viewer: shots 01-09 must keep every pill so a
+    // regression in the inspector/timer is visible in CI. Shot 10 flips to Clean to
+    // review the shipping HUD. (Default Renderer is Clean, so this is explicit.)
+    renderer.hud_mode = HudMode::Diagnostic;
 
     // 1. Level 1 Tutorial encounter (Easy Meadow)
     {
@@ -212,8 +216,8 @@ fn run_showcase(out_dir: PathBuf) {
     // two elements; this keeps us honest about that (issue #1, V-1).
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        sim.load_campaign_level(14);
-        for _ in 0..600 {
+        sim.load_campaign_level(1);
+        for _ in 0..120 {
             sim.step(1.0 / 60.0);
         }
         renderer.hud_mode = HudMode::Clean;
