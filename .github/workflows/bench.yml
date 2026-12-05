@@ -46,17 +46,20 @@ jobs:
       - name: Install valgrind
         run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
 
-      - name: Build benchmark
-        run: cargo build --release -p slime-bench
+      - name: Build benchmark (profiling profile: symbols are required)
+        run: |
+          # `release` strips symbols, which makes callgrind output a list of raw
+          # addresses. The profiling profile keeps line tables.
+          cargo build --profile profiling -p slime-bench
 
       - name: Wall clock (noisy — recorded, never gated)
-        run: mkdir -p ci-out/bench && ./target/release/slime-bench | tee ci-out/bench/wallclock.txt
+        run: mkdir -p ci-out/bench && ./target/profiling/slime-bench | tee ci-out/bench/wallclock.txt
 
       - name: Instruction counts (deterministic gate)
         run: |
           valgrind --tool=callgrind \
             --callgrind-out-file=ci-out/bench/callgrind.out \
-            ./target/release/slime-bench > /dev/null 2>&1
+            ./target/profiling/slime-bench > /dev/null 2>&1
           # Total instructions executed by the whole run.
           TOTAL=$(grep -m1 '^summary:' ci-out/bench/callgrind.out | awk '{print $2}')
           echo "instructions_total=$TOTAL" | tee ci-out/bench/instructions.txt

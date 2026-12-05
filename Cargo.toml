@@ -24,9 +24,14 @@ panic = "abort"
 
 # Profiling build: real optimisations, line tables kept for perf/flamegraph.
 # `cargo build --profile profiling -p slime-app`
+#
+# NOTE: `strip` must be overridden here. `inherits = "release"` inherits
+# `strip = "symbols"`, which silently strips the debug info that `debug = ...`
+# just added — the first callgrind run produced a profile of raw addresses
+# ("???") and was unreadable because of it.
 [profile.profiling]
 inherits = "release"
-debug = "line-tables-only"
+debug = 2
 strip = "none"
 
 # Benchmarks must be optimised or the numbers are meaningless.
