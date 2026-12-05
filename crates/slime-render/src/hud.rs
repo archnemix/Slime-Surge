@@ -8,7 +8,7 @@ use crate::assets::{
     cached_thumb_backdrop, CachedGlyph, H_USIZE, THUMB_CACHE_H, THUMB_CACHE_W, W_USIZE,
 };
 use crate::canvas2d::{
-    apply_level_organic_shapes, blend_px, draw_line_aa, fill_circle_aa, fill_rect_blend,
+    apply_level_organic_shapes, draw_line_aa, fill_circle_aa, fill_rect_blend,
     fill_rounded_rect_aa, stroke_arc_aa, stroke_circle_aa, stroke_rounded_rect_aa,
 };
 use crate::Renderer;

@@ -281,7 +281,7 @@ pub fn resolve_packet_wall_collision(
                 nx = -nx;
                 ny = -ny;
             }
-            let along = ((px - old_x) * tx + (py - old_y) * ty);
+            let along = (px - old_x) * tx + (py - old_y) * ty;
             let slide_x = old_x + tx * along;
             let slide_y = old_y + ty * along;
             let (qx, qy, _) = point_to_segment_closest(slide_x, slide_y, w.x1, w.y1, w.x2, w.y2);

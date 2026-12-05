@@ -1301,7 +1301,7 @@ impl SimState {
         }
     }
 
-    fn step_packets(&mut self, dt: f32) {
+    pub(crate) fn step_packets(&mut self, dt: f32) {
         let mut arrivals: Vec<(usize, Faction, i32)> = Vec::new();
         for p in &mut self.packets {
             p.phase += dt * 9.0;
@@ -1391,7 +1391,7 @@ impl SimState {
         }
     }
 
-    fn merge_packets(&mut self) {
+    pub(crate) fn merge_packets(&mut self) {
         let n = self.packets.len();
         if n < 2 {
             return;

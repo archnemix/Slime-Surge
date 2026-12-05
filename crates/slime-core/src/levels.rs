@@ -7,7 +7,7 @@ pub enum LevelKind { Pod, Spawner, Fort, Lab, Boss }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelFaction { Neutral, Blue, Red, Green, Amber, Obsidian }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LevelAi { Rush, Balanced, Tactical, Defensive, Siege, Expand }
 
 #[derive(Clone, Copy, Debug)]
