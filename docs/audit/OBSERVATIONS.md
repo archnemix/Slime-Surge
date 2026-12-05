@@ -111,3 +111,44 @@ document. Headings demoted one level so the book has a real outline. Split files
 
 → roadmap unchanged.
 ---
+
+## 2026-12-05 · Entry 2 — Correction: WASM is a debug viewer, not a platform we design for
+
+**The owner is right and the docs were sloppy.** The stated intent has been consistent: *build the
+desktop app in Rust; the website exists only so the owner can stream/play the latest build without
+downloading or recompiling.* I had written "one simulation, three renderers" and listed "three
+targets" as equal citizens. That invites the exact failure mode where the harness contaminates the
+product (WASM size as a top-tier budget, harness-only work as roadmap steps, "parity across three
+targets" gating every phase).
+
+**Facts checked (so the correction is grounded, not rhetorical):**
+* Rust is already the language of everything that matters: `slime-core` (rules), `slime-render`
+  (pixels), `slime-app` (binary). `crates/slime-wasm` is **369 lines of export shims**;
+  the browser shell is **76 KB of HTML/CSS/JS** that does menus/saves/audio only.
+* `slime-app` **already declares** `winit` + `softbuffer` as optional deps under a `desktop` feature
+  — but `main.rs` **has no window code at all** and never enables that feature. So the desktop app is
+  *latent*, not missing: the intended stack was chosen and then never wired up. That is now step D-1.
+* No `Cargo.lock` is committed, so optional deps are not even resolved in CI today.
+
+**What changed in the plan (all in this commit):**
+1. `DECISIONS.md` §2 rewritten: *one renderer, three presenters; browser/WASM is a debug viewer that
+   never dictates architecture, dependencies or budgets.* Desktop wins every tie.
+2. `PROJECT_OVERVIEW.md`: definition no longer says "runs as WASM" as a co-equal target; WASM is
+   described as a testing viewer.
+3. `DESKTOP_ARCHITECTURE.md`: WASM row labelled *debug viewer, not a product target*; added that the
+   WASM crate is a thin disposable adapter allowed to lag a phase or break for a day.
+4. `ROADMAP_V2.md`: added an enforced **platform rule**; marked harness-only items `[H]` (A-4, D-9,
+   G-1); A-4 may not delay any desktop step; Phase-4 exit no longer mentions the harness as a gate;
+   dependency graph split into "main line (desktop)" and "side line (viewer)".
+5. `OPTIMIZATION.md`: P1-3 (web present path) marked `[H]`; P3 (multithread raster, GPU presenter,
+   dirty-rect present, 120 Hz) marked **desktop-only where optimisation actually pays**; ledger gained
+   a Scope column.
+
+**Deliberate non-change:** we keep the WASM build. Not because it is a target, but because it is the
+owner's zero-setup playtest loop and a useful *correctness probe* (if native and harness disagree,
+one of them is wrong). A debug viewer is cheap; deleting it would remove the only way to test from
+this sandbox.
+
+**→ roadmap edited:** see items above; Phase 4 (desktop shell) is now unambiguously the first thing
+that gets built after the foundation, and nothing on the harness side can block it.
+---

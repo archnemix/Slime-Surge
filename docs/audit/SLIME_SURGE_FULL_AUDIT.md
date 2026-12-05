@@ -11,17 +11,17 @@
 | 2 | [`AUDIO_AND_UX.md`](./AUDIO_AND_UX.md) | 116 |
 | 3 | [`BACKLOG.md`](./BACKLOG.md) | 150 |
 | 4 | [`BASELINE.md`](./BASELINE.md) | 161 |
-| 5 | [`DECISIONS.md`](./DECISIONS.md) | 64 |
-| 6 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | 173 |
+| 5 | [`DECISIONS.md`](./DECISIONS.md) | 67 |
+| 6 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | 175 |
 | 7 | [`GAME_FEATURES.md`](./GAME_FEATURES.md) | 161 |
 | 8 | [`JELLY_GO_REFERENCE.md`](./JELLY_GO_REFERENCE.md) | 95 |
-| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 113 |
-| 10 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 287 |
+| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 154 |
+| 10 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 298 |
 | 11 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | 72 |
 | 12 | [`README.md`](./README.md) | 46 |
 | 13 | [`RISKS.md`](./RISKS.md) | 32 |
 | 14 | [`ROADMAP.md`](./ROADMAP.md) | 265 |
-| 15 | [`ROADMAP_V2.md`](./ROADMAP_V2.md) | 292 |
+| 15 | [`ROADMAP_V2.md`](./ROADMAP_V2.md) | 300 |
 | 16 | [`SOURCES.md`](./SOURCES.md) | 62 |
 | 17 | [`TESTING.md`](./TESTING.md) | 108 |
 | 18 | [`VISUAL_SPEC.md`](./VISUAL_SPEC.md) | 211 |
@@ -723,10 +723,13 @@ always-fresh mirror* of the same binary — not the product.
 1. **Desktop is the reference platform.** Every feature must first be true on `slime-app` running
    natively (Windows/macOS/Linux, no browser engine). If a feature only works in the web harness,
    it is unfinished.
-2. **One simulation, three renderers, zero forks.** `slime-core` is platform-agnostic and
-   deterministic (fixed-step). `slime-render` stays the *reference* rasteriser so that native,
-   WASM and CI screenshots are **pixel-identical** for the same state. A future GPU renderer must
-   be diffed against it (golden-image test), not written from scratch.
+2. **One simulation, three *presenters*, one renderer — and WASM is not a platform we design for.**
+   `slime-core` is platform-agnostic and deterministic (fixed-step). `slime-render` produces pixels.
+   The desktop app, the headless CI renderer and the browser harness are all *presenters* of that
+   same buffer; none of them re-implements drawing. Browser/WASM exists **only** so the owner can
+   play the latest build without a local toolchain — it is a debug viewer, not a product target.
+   It must never dictate architecture, dependencies, PR priorities or performance budgets. When a
+   choice is "easier on WASM" vs "right for the desktop app", the desktop app wins.
 3. **The web build is a CI-generated streaming harness.** Its job is: the user opens the preview,
    plays the latest `main`, with no local toolchain. It must therefore be:
    * built *only* by CI (never committed by hand),
@@ -782,7 +785,7 @@ always-fresh mirror* of the same binary — not the product.
 | Windows x64 (primary desktop) | `winit` + `softbuffer` (CPU blit) | ≤ 6 MB | ≤ 250 ms cold, ≤ 80 ms warm |
 | macOS arm64 + x64 | `winit` + `metal` or `softbuffer` | ≤ 7 MB | ≤ 300 ms |
 | Linux x64 | `winit` + `softbuffer` (X11/Wayland) | ≤ 5 MB | ≤ 250 ms |
-| Web harness | `wasm-bindgen`-free C ABI + canvas | ≤ 700 KB wasm | ≤ 1.5 s first paint |
+| Web harness *(debug viewer, not a product target)* | `wasm-bindgen`-free C ABI + canvas | ≤ 700 KB wasm | ≤ 1.5 s first paint |
 | Headless CI | `tiny-skia` PNG + hash | n/a | must match native pixels |
 
 Rule: **one renderer, many presenters.** `slime-render` produces a 1024×640 RGBA buffer. A presenter
@@ -852,7 +855,9 @@ tools/               NEW: asset pipeline (font subset, bg downscale), replay ver
 ```
 
 `slime-platform` is the only crate allowed to depend on OS APIs; `slime-core` stays pure and
-`slime-render` stays pure, which is what makes the three-target parity feasible.
+`slime-render` stays pure, which is what makes native/headless parity feasible. The WASM crate is a
+**thin, disposable debug adapter** over the same pure crates: it must stay small, may lag a phase
+behind, and may be broken for a day without blocking a release.
 
 ### 3. Native app loop (specification)
 
@@ -1326,6 +1331,47 @@ document. Headings demoted one level so the book has a real outline. Split files
 → roadmap unchanged.
 ---
 
+## 2026-12-05 · Entry 2 — Correction: WASM is a debug viewer, not a platform we design for
+
+**The owner is right and the docs were sloppy.** The stated intent has been consistent: *build the
+desktop app in Rust; the website exists only so the owner can stream/play the latest build without
+downloading or recompiling.* I had written "one simulation, three renderers" and listed "three
+targets" as equal citizens. That invites the exact failure mode where the harness contaminates the
+product (WASM size as a top-tier budget, harness-only work as roadmap steps, "parity across three
+targets" gating every phase).
+
+**Facts checked (so the correction is grounded, not rhetorical):**
+* Rust is already the language of everything that matters: `slime-core` (rules), `slime-render`
+  (pixels), `slime-app` (binary). `crates/slime-wasm` is **369 lines of export shims**;
+  the browser shell is **76 KB of HTML/CSS/JS** that does menus/saves/audio only.
+* `slime-app` **already declares** `winit` + `softbuffer` as optional deps under a `desktop` feature
+  — but `main.rs` **has no window code at all** and never enables that feature. So the desktop app is
+  *latent*, not missing: the intended stack was chosen and then never wired up. That is now step D-1.
+* No `Cargo.lock` is committed, so optional deps are not even resolved in CI today.
+
+**What changed in the plan (all in this commit):**
+1. `DECISIONS.md` §2 rewritten: *one renderer, three presenters; browser/WASM is a debug viewer that
+   never dictates architecture, dependencies or budgets.* Desktop wins every tie.
+2. `PROJECT_OVERVIEW.md`: definition no longer says "runs as WASM" as a co-equal target; WASM is
+   described as a testing viewer.
+3. `DESKTOP_ARCHITECTURE.md`: WASM row labelled *debug viewer, not a product target*; added that the
+   WASM crate is a thin disposable adapter allowed to lag a phase or break for a day.
+4. `ROADMAP_V2.md`: added an enforced **platform rule**; marked harness-only items `[H]` (A-4, D-9,
+   G-1); A-4 may not delay any desktop step; Phase-4 exit no longer mentions the harness as a gate;
+   dependency graph split into "main line (desktop)" and "side line (viewer)".
+5. `OPTIMIZATION.md`: P1-3 (web present path) marked `[H]`; P3 (multithread raster, GPU presenter,
+   dirty-rect present, 120 Hz) marked **desktop-only where optimisation actually pays**; ledger gained
+   a Scope column.
+
+**Deliberate non-change:** we keep the WASM build. Not because it is a target, but because it is the
+owner's zero-setup playtest loop and a useful *correctness probe* (if native and harness disagree,
+one of them is wrong). A debug viewer is cheap; deleting it would remove the only way to test from
+this sandbox.
+
+**→ roadmap edited:** see items above; Phase 4 (desktop shell) is now unambiguously the first thing
+that gets built after the foundation, and nothing on the harness side can block it.
+---
+
 <a id="OPTIMIZATION.md"></a>
 
 # 📄 OPTIMIZATION.md
@@ -1434,7 +1480,11 @@ so 1 pass instead of 9.
 *Risk:* atlas must include all glyphs → coverage test (same as P1-1).
 *Verify:* F3 "text draws/frame" counter; render bench on L45.
 
-#### P1-3 · Web present path: kill the 2.6 MB/frame round-trip
+#### P1-3 [H] · Web present path: kill the 2.6 MB/frame round-trip *(harness-only)*
+
+> **This item is `[H]`**: it makes the streaming debug viewer smoother. It is worth doing because the
+> owner uses it constantly, but it must never delay a `[D]` desktop step. If the harness is ever
+> retired, this item disappears with it.
 *Symptom:* every frame JS does `new Uint8ClampedArray(memory.buffer, ptr, W*H*4)` (allocates a view
 object per frame) + `putImageData` of the full frame. That's ~2.6 MB of CPU copy + full texture
 upload. On integrated GPUs this alone can cost 4–8 ms.
@@ -1553,6 +1603,10 @@ steps (`max_steps=8`) to avoid spiral-of-death on tab-restore.
 
 ### P3 — Advanced / desktop-only (after P0–P2 are measured good)
 
+> **These are the items that matter for the product.** The desktop binary is where optimisation pays
+> off: multithreaded raster, GPU presentation, dirty-rect present, 120 Hz interpolation. The web
+> harness only needs to be *fast enough to feel the game* (≤ 1 frame of lag), not perfect.
+
 #### P3-1 · Multithreaded render (desktop)
 Software raster is embarrassingly parallel by horizontal bands. `rayon` split of the framebuffer into
 N bands (dynamic: bubbles, then creatures, then HUD) can use 4–8 cores. Complexity: effects that read
@@ -1606,15 +1660,18 @@ hit-stop). Default High on desktop, Med on low-end (auto-detect via measured p95
 
 ### The optimisation ledger (fill as items land)
 
-| ID | Change | Measured before | Measured after | Δ | Date |
-| --- | --- | --- | --- | --- | --- |
-| P0-1 | fixed-step clock | 2× speed drifts with fps | | | |
-| P0-2 | scene dirty flag | hash 15–40 entries/frame | | | |
-| P1-1 | bundle diet | 1.65 MB wasm | | | |
-| P1-2 | glyph atlas | 9 text passes/number | | | |
-| P1-3 | web present | 2.6 MB copy/frame | | | |
-| P1-4 | packet grid | O(n²) merge | | | |
-| P1-5 | zero alloc | alloc/frame | | | |
+| ID | Change | Scope | Measured before | Measured after | Δ | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| P0-1 | fixed-step clock | desktop + core | 2× speed drifts with fps | | | |
+| P0-2 | scene dirty flag | desktop + core | hash 15–40 entries/frame | | | |
+| P1-1 | bundle diet | harness hint (also desktop) | 1.65 MB wasm raw / 1.05 MB gzip | | | |
+| P1-2 | glyph atlas | desktop + harness | 9 text passes/number | | | |
+| P1-3 [H] | web present | harness only | 2.6 MB copy/frame | | | |
+| P1-4 | packet grid | desktop + core | O(n²) merge | | | |
+| P1-5 | zero alloc | desktop + core | alloc/frame | | | |
+| P3-1 | multithreaded raster | desktop only | 3.79 ms/frame | | | |
+| P3-2 | GPU presenter | desktop only | CPU scaling cost | | | |
+| P3-3 | dirty-rect present | desktop only | full-frame copy | | | |
 
 Rule: a row with an empty "after" is **not done**.
 
@@ -1631,9 +1688,9 @@ of Jelly Go (AvoxGames, 2013): you own jelly buildings on a board, each produces
 send half or all of them to neutral/enemy buildings, combat is arithmetic, forts shoot waves, labs
 brew superweapons, one power orb drops per match, and 75 hand-tuned levels plus an AI with six
 personalities give it legs. What makes it *ours* is that the engine is a 13k-line Rust workspace
-that runs bit-identically as a native app, as WASM in the browser **test harness**, and as a
-headless CI renderer — which makes it fast, testable, and extensible in ways a 2013 Flash game could
-never be.
+that runs bit-identically as a **native desktop app**, as a headless CI renderer, and (for testing
+only) as WASM in a browser harness. The desktop app is the product; the browser build is a streamed
+debug viewer that exists so the latest build can be played without downloading or recompiling.
 
 ### 2. The three layers (every roadmap item belongs to exactly one)
 
@@ -2070,6 +2127,10 @@ regresses.
 * Each step: mark `[x]`, append an entry to `OBSERVATIONS.md` with *numbers*, and if reality changed
   the plan, edit this file **in the same commit**.
 * Step IDs are stable (`A-1`, `B-3`, …) so commits, observations and bug reports can reference them.
+* **Platform rule (enforced):** the desktop app is the only product target. The browser/WASM build is
+  a *debug viewer* the owner streams to test builds — it never blocks a phase, never dictates a
+  dependency, and is always allowed to lag by a phase. Anything marked `[H]` is harness-only
+  convenience work: do it when it is cheap, skip it when it competes with `[D]` items.
 
 **Phases at a glance**
 
@@ -2116,15 +2177,16 @@ Docs: this folder. Exit met.
 `--bench-sim`; `--bench-load`; document in CONTRIBUTING.md.
 *Verify:* from clean clone, each target works on a machine with Rust; sandbox paths documented.
 
-#### [ ] A-4 · CI hygiene: artifacts, not git
+#### [ ] A-4 [H] · CI hygiene: artifacts, not git
 *Files:* `.github/workflows/ci.yml`, `.gitignore`.
 *Steps:*
-1. Stop committing `ci-out/` (keep one "latest harness wasm" at a stable path only if the preview
-   host requires it — otherwise publish as artifact/release).
+1. Stop committing `ci-out/` **after** the harness has a proper host (Pages release asset). Until
+   then: keep the current commit-back loop, it is the only thing that lets the owner stream builds.
 2. Upload `ci-out/` as workflow artifacts; add a `harness` release job on tags.
 3. Add size/perf guards (P0-6) as separate steps so failures are named.
 4. Add `build-info.json` (commit, date, wasm sha) used by the harness badge (ADR-0001 §3).
-*Verify:* repo size stops growing per run; preview still serves.
+*Verify:* repo size stops growing; preview still serves.
+*Constraint:* this step may **not** delay any `[D]` desktop step. It is `[H]`.
 
 #### [ ] A-5 · CONTRIBUTING + code map
 *Files:* `CONTRIBUTING.md`.
@@ -2245,12 +2307,13 @@ mode respects all of it.
 #### [ ] D-6 · Fullscreen/DPI/aspect/scale settings (D-7)
 #### [ ] D-7 · Gamepad (gilrs) + keybind remap (D-8, U08/U10)
 #### [ ] D-8 · Packaging scripts + CI artifacts (D-9)
-#### [ ] D-9 · Harness upgrades: build stamp, auto-reload pill, save export/import, F3 (D-10/ADR-0001)
+#### [ ] D-9 [H] · Harness upgrades: build stamp, auto-reload pill, save export/import, F3 (D-10/ADR-0001)
 #### [ ] D-10 · `--replay --verify` across all targets in CI (D-11)
 #### [ ] D-11 · Retire `ci-out/` commits; publish harness (D-12)
 
-**Exit:** downloadable build for Win/mac/Linux opens a window, plays a full level, saves and replays;
-harness shows the same build stamp and identical behaviour.
+**Exit:** downloadable build for Win/mac/Linux **opens a real window**, plays a full level with the
+native input/audio/save stack, and replays verify on native + CI. The harness (if it still builds)
+shows the same build stamp; if the harness lags, that is acceptable and does not block the phase.
 
 ---
 
@@ -2280,7 +2343,7 @@ harness shows the same build stamp and identical behaviour.
 
 ## PHASE 7 — Modes & content (more game)
 
-#### [ ] G-1 · Replays UI (list, play, scrub, share file) (E01)
+#### [ ] G-1 [H] · Replays UI (list, play, scrub, share file) (E01)
 #### [ ] G-2 · Skirmish generator + presets + seed sharing (E02)
 #### [ ] G-3 · Daily challenge (E03)
 #### [ ] G-4 · Modifiers system behind `Ruleset::Enhanced` (E11)
@@ -2339,9 +2402,11 @@ classic/adaptive untouched, replays deterministic at action level.
 ## Dependency graph (why this order)
 
 ```
-0 ─▶ 1 ─▶ 2 ─┬─▶ 3 ─▶ 4 ─▶ 5 ─┬─▶ 6 ─▶ 8
-             │                └─▶ 7 ─▶ 9
-             └───────────────▶ 7 (needs determinism for replays/skirmish)
+main line (desktop product):
+0 ─▶ 1 ─▶ 2 ─▶ 3 ─▶ 4 ─▶ 5 ─┬─▶ 6 ─▶ 8
+                             └─▶ 7 ─▶ 9
+side line (streamed debug viewer, never blocking):
+     [H] A-4 · [H] D-9 · [H] G-1   ← cheap harness conveniences only
 ```
 * 1 before 2C (badges need the atlas) — but 2A (clock/referee) can start in parallel; it touches
   `slime-core` only.

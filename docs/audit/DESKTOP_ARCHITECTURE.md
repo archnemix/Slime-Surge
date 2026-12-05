@@ -12,7 +12,7 @@
 | Windows x64 (primary desktop) | `winit` + `softbuffer` (CPU blit) | ≤ 6 MB | ≤ 250 ms cold, ≤ 80 ms warm |
 | macOS arm64 + x64 | `winit` + `metal` or `softbuffer` | ≤ 7 MB | ≤ 300 ms |
 | Linux x64 | `winit` + `softbuffer` (X11/Wayland) | ≤ 5 MB | ≤ 250 ms |
-| Web harness | `wasm-bindgen`-free C ABI + canvas | ≤ 700 KB wasm | ≤ 1.5 s first paint |
+| Web harness *(debug viewer, not a product target)* | `wasm-bindgen`-free C ABI + canvas | ≤ 700 KB wasm | ≤ 1.5 s first paint |
 | Headless CI | `tiny-skia` PNG + hash | n/a | must match native pixels |
 
 Rule: **one renderer, many presenters.** `slime-render` produces a 1024×640 RGBA buffer. A presenter
@@ -82,7 +82,9 @@ tools/               NEW: asset pipeline (font subset, bg downscale), replay ver
 ```
 
 `slime-platform` is the only crate allowed to depend on OS APIs; `slime-core` stays pure and
-`slime-render` stays pure, which is what makes the three-target parity feasible.
+`slime-render` stays pure, which is what makes native/headless parity feasible. The WASM crate is a
+**thin, disposable debug adapter** over the same pure crates: it must stay small, may lag a phase
+behind, and may be broken for a day without blocking a release.
 
 ### 3. Native app loop (specification)
 

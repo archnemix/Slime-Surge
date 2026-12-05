@@ -11,6 +11,10 @@ regresses.
 * Each step: mark `[x]`, append an entry to `OBSERVATIONS.md` with *numbers*, and if reality changed
   the plan, edit this file **in the same commit**.
 * Step IDs are stable (`A-1`, `B-3`, …) so commits, observations and bug reports can reference them.
+* **Platform rule (enforced):** the desktop app is the only product target. The browser/WASM build is
+  a *debug viewer* the owner streams to test builds — it never blocks a phase, never dictates a
+  dependency, and is always allowed to lag by a phase. Anything marked `[H]` is harness-only
+  convenience work: do it when it is cheap, skip it when it competes with `[D]` items.
 
 **Phases at a glance**
 
@@ -57,15 +61,16 @@ Docs: this folder. Exit met.
 `--bench-sim`; `--bench-load`; document in CONTRIBUTING.md.
 *Verify:* from clean clone, each target works on a machine with Rust; sandbox paths documented.
 
-#### [ ] A-4 · CI hygiene: artifacts, not git
+#### [ ] A-4 [H] · CI hygiene: artifacts, not git
 *Files:* `.github/workflows/ci.yml`, `.gitignore`.
 *Steps:*
-1. Stop committing `ci-out/` (keep one "latest harness wasm" at a stable path only if the preview
-   host requires it — otherwise publish as artifact/release).
+1. Stop committing `ci-out/` **after** the harness has a proper host (Pages release asset). Until
+   then: keep the current commit-back loop, it is the only thing that lets the owner stream builds.
 2. Upload `ci-out/` as workflow artifacts; add a `harness` release job on tags.
 3. Add size/perf guards (P0-6) as separate steps so failures are named.
 4. Add `build-info.json` (commit, date, wasm sha) used by the harness badge (ADR-0001 §3).
-*Verify:* repo size stops growing per run; preview still serves.
+*Verify:* repo size stops growing; preview still serves.
+*Constraint:* this step may **not** delay any `[D]` desktop step. It is `[H]`.
 
 #### [ ] A-5 · CONTRIBUTING + code map
 *Files:* `CONTRIBUTING.md`.
@@ -186,12 +191,13 @@ mode respects all of it.
 #### [ ] D-6 · Fullscreen/DPI/aspect/scale settings (D-7)
 #### [ ] D-7 · Gamepad (gilrs) + keybind remap (D-8, U08/U10)
 #### [ ] D-8 · Packaging scripts + CI artifacts (D-9)
-#### [ ] D-9 · Harness upgrades: build stamp, auto-reload pill, save export/import, F3 (D-10/ADR-0001)
+#### [ ] D-9 [H] · Harness upgrades: build stamp, auto-reload pill, save export/import, F3 (D-10/ADR-0001)
 #### [ ] D-10 · `--replay --verify` across all targets in CI (D-11)
 #### [ ] D-11 · Retire `ci-out/` commits; publish harness (D-12)
 
-**Exit:** downloadable build for Win/mac/Linux opens a window, plays a full level, saves and replays;
-harness shows the same build stamp and identical behaviour.
+**Exit:** downloadable build for Win/mac/Linux **opens a real window**, plays a full level with the
+native input/audio/save stack, and replays verify on native + CI. The harness (if it still builds)
+shows the same build stamp; if the harness lags, that is acceptable and does not block the phase.
 
 ---
 
@@ -221,7 +227,7 @@ harness shows the same build stamp and identical behaviour.
 
 ## PHASE 7 — Modes & content (more game)
 
-#### [ ] G-1 · Replays UI (list, play, scrub, share file) (E01)
+#### [ ] G-1 [H] · Replays UI (list, play, scrub, share file) (E01)
 #### [ ] G-2 · Skirmish generator + presets + seed sharing (E02)
 #### [ ] G-3 · Daily challenge (E03)
 #### [ ] G-4 · Modifiers system behind `Ruleset::Enhanced` (E11)
@@ -280,9 +286,11 @@ classic/adaptive untouched, replays deterministic at action level.
 ## Dependency graph (why this order)
 
 ```
-0 ─▶ 1 ─▶ 2 ─┬─▶ 3 ─▶ 4 ─▶ 5 ─┬─▶ 6 ─▶ 8
-             │                └─▶ 7 ─▶ 9
-             └───────────────▶ 7 (needs determinism for replays/skirmish)
+main line (desktop product):
+0 ─▶ 1 ─▶ 2 ─▶ 3 ─▶ 4 ─▶ 5 ─┬─▶ 6 ─▶ 8
+                             └─▶ 7 ─▶ 9
+side line (streamed debug viewer, never blocking):
+     [H] A-4 · [H] D-9 · [H] G-1   ← cheap harness conveniences only
 ```
 * 1 before 2C (badges need the atlas) — but 2A (clock/referee) can start in parallel; it touches
   `slime-core` only.

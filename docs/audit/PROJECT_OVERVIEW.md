@@ -7,9 +7,9 @@ of Jelly Go (AvoxGames, 2013): you own jelly buildings on a board, each produces
 send half or all of them to neutral/enemy buildings, combat is arithmetic, forts shoot waves, labs
 brew superweapons, one power orb drops per match, and 75 hand-tuned levels plus an AI with six
 personalities give it legs. What makes it *ours* is that the engine is a 13k-line Rust workspace
-that runs bit-identically as a native app, as WASM in the browser **test harness**, and as a
-headless CI renderer — which makes it fast, testable, and extensible in ways a 2013 Flash game could
-never be.
+that runs bit-identically as a **native desktop app**, as a headless CI renderer, and (for testing
+only) as WASM in a browser harness. The desktop app is the product; the browser build is a streamed
+debug viewer that exists so the latest build can be played without downloading or recompiling.
 
 ### 2. The three layers (every roadmap item belongs to exactly one)
 

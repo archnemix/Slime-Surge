@@ -22,10 +22,13 @@ always-fresh mirror* of the same binary — not the product.
 1. **Desktop is the reference platform.** Every feature must first be true on `slime-app` running
    natively (Windows/macOS/Linux, no browser engine). If a feature only works in the web harness,
    it is unfinished.
-2. **One simulation, three renderers, zero forks.** `slime-core` is platform-agnostic and
-   deterministic (fixed-step). `slime-render` stays the *reference* rasteriser so that native,
-   WASM and CI screenshots are **pixel-identical** for the same state. A future GPU renderer must
-   be diffed against it (golden-image test), not written from scratch.
+2. **One simulation, three *presenters*, one renderer — and WASM is not a platform we design for.**
+   `slime-core` is platform-agnostic and deterministic (fixed-step). `slime-render` produces pixels.
+   The desktop app, the headless CI renderer and the browser harness are all *presenters* of that
+   same buffer; none of them re-implements drawing. Browser/WASM exists **only** so the owner can
+   play the latest build without a local toolchain — it is a debug viewer, not a product target.
+   It must never dictate architecture, dependencies, PR priorities or performance budgets. When a
+   choice is "easier on WASM" vs "right for the desktop app", the desktop app wins.
 3. **The web build is a CI-generated streaming harness.** Its job is: the user opens the preview,
    plays the latest `main`, with no local toolchain. It must therefore be:
    * built *only* by CI (never committed by hand),

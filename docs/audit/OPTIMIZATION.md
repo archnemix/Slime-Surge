@@ -102,7 +102,11 @@ so 1 pass instead of 9.
 *Risk:* atlas must include all glyphs → coverage test (same as P1-1).
 *Verify:* F3 "text draws/frame" counter; render bench on L45.
 
-#### P1-3 · Web present path: kill the 2.6 MB/frame round-trip
+#### P1-3 [H] · Web present path: kill the 2.6 MB/frame round-trip *(harness-only)*
+
+> **This item is `[H]`**: it makes the streaming debug viewer smoother. It is worth doing because the
+> owner uses it constantly, but it must never delay a `[D]` desktop step. If the harness is ever
+> retired, this item disappears with it.
 *Symptom:* every frame JS does `new Uint8ClampedArray(memory.buffer, ptr, W*H*4)` (allocates a view
 object per frame) + `putImageData` of the full frame. That's ~2.6 MB of CPU copy + full texture
 upload. On integrated GPUs this alone can cost 4–8 ms.
@@ -221,6 +225,10 @@ steps (`max_steps=8`) to avoid spiral-of-death on tab-restore.
 
 ### P3 — Advanced / desktop-only (after P0–P2 are measured good)
 
+> **These are the items that matter for the product.** The desktop binary is where optimisation pays
+> off: multithreaded raster, GPU presentation, dirty-rect present, 120 Hz interpolation. The web
+> harness only needs to be *fast enough to feel the game* (≤ 1 frame of lag), not perfect.
+
 #### P3-1 · Multithreaded render (desktop)
 Software raster is embarrassingly parallel by horizontal bands. `rayon` split of the framebuffer into
 N bands (dynamic: bubbles, then creatures, then HUD) can use 4–8 cores. Complexity: effects that read
@@ -274,14 +282,17 @@ hit-stop). Default High on desktop, Med on low-end (auto-detect via measured p95
 
 ### The optimisation ledger (fill as items land)
 
-| ID | Change | Measured before | Measured after | Δ | Date |
-| --- | --- | --- | --- | --- | --- |
-| P0-1 | fixed-step clock | 2× speed drifts with fps | | | |
-| P0-2 | scene dirty flag | hash 15–40 entries/frame | | | |
-| P1-1 | bundle diet | 1.65 MB wasm | | | |
-| P1-2 | glyph atlas | 9 text passes/number | | | |
-| P1-3 | web present | 2.6 MB copy/frame | | | |
-| P1-4 | packet grid | O(n²) merge | | | |
-| P1-5 | zero alloc | alloc/frame | | | |
+| ID | Change | Scope | Measured before | Measured after | Δ | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| P0-1 | fixed-step clock | desktop + core | 2× speed drifts with fps | | | |
+| P0-2 | scene dirty flag | desktop + core | hash 15–40 entries/frame | | | |
+| P1-1 | bundle diet | harness hint (also desktop) | 1.65 MB wasm raw / 1.05 MB gzip | | | |
+| P1-2 | glyph atlas | desktop + harness | 9 text passes/number | | | |
+| P1-3 [H] | web present | harness only | 2.6 MB copy/frame | | | |
+| P1-4 | packet grid | desktop + core | O(n²) merge | | | |
+| P1-5 | zero alloc | desktop + core | alloc/frame | | | |
+| P3-1 | multithreaded raster | desktop only | 3.79 ms/frame | | | |
+| P3-2 | GPU presenter | desktop only | CPU scaling cost | | | |
+| P3-3 | dirty-rect present | desktop only | full-frame copy | | | |
 
 Rule: a row with an empty "after" is **not done**.
