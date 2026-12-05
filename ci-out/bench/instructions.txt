@@ -1,4 +1,4 @@
-instructions_total=6485145646
+instructions_total=6485215585
 --- top functions by inclusive cost ---
 --------------------------------------------------------------------------------
 Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
@@ -6,9 +6,9 @@ Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
 I1 cache: 
 D1 cache: 
 LL cache: 
-Timerange: Basic block 0 - 752042082
+Timerange: Basic block 0 - 752058461
 Trigger: Program termination
-Profiled target:  ./target/profiling/slime-bench (PID 2934, part 1)
+Profiled target:  ./target/profiling/slime-bench (PID 2889, part 1)
 Events recorded:  Ir
 Events shown:     Ir
 Event sort order: Ir
@@ -20,7 +20,7 @@ Auto-annotation:  off
 --------------------------------------------------------------------------------
 Ir                     
 --------------------------------------------------------------------------------
-6,485,145,646 (100.0%)  PROGRAM TOTALS
+6,485,215,585 (100.0%)  PROGRAM TOTALS
 
 --------------------------------------------------------------------------------
 Ir                      file:function
