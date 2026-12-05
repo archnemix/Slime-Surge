@@ -90,8 +90,17 @@ jobs:
                   print('::error::instruction count regressed by more than 3%')
                   sys.exit(1)
               if delta < -3.0:
-                  print('::notice::instructions improved by more than 3% — '
-                        'update docs/audit/bench_baseline.txt')
+                  # An improvement this large is almost always a change in what is
+                  # *measured* rather than a faster renderer. Banking it means the
+                  # gate keeps its meaning; leaving it means the next real regression
+                  # up to this level would pass. Record it and let CI commit it.
+                  print(f'::notice::instructions improved by {delta:.2f}% — banking '
+                        'the new baseline; state in the commit WHY it moved')
+                  open(base, 'w').write(f'instructions_total={c}\n')
+                  open('docs/audit/bench_baseline_reason.txt', 'w').write(
+                      'See the commit message for what changed. If the drop is a '
+                      'measurement change (different scene, HUD mode, frame count) '
+                      'rather than a real optimisation, the number is not a win.\n')
           else:
               print('::notice::no baseline yet; committing this run as the baseline')
               open(base, 'w').write(f'instructions_total={c}\n')
