@@ -63,10 +63,10 @@ impl SimState {
 
         // Add exact doorway-center waypoints between close open wall tips (e.g. L44/L74 23.8px portals)
         for i in 0..self.walls.len() {
-            let wi = self.walls[i];
+            let wi = &self.walls[i];
             let pts_i = [(wi.x1, wi.y1), (wi.x2, wi.y2)];
             for j in (i + 1)..self.walls.len() {
-                let wj = self.walls[j];
+                let wj = &self.walls[j];
                 let pts_j = [(wj.x1, wj.y1), (wj.x2, wj.y2)];
                 for &(ax, ay) in &pts_i {
                     for &(bx, by) in &pts_j {
