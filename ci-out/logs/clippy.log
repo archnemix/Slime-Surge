@@ -269,9 +269,9 @@
 [1m[94m434[0m [92m+ [0m        assert!(s.bonus_orb.as_ref().[92mis_some_and[0m(|o| o.landed));
     [1m[94m|[0m
 
-[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (2 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 11 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 12 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (9 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 6 suggestions)
 [1m[92m    Checking[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (14 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 7 suggestions)
 [1m[33mwarning[0m[1m: unused attribute[0m
     [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1009:1
      [1m[94m|[0m
@@ -286,6 +286,14 @@
      [1m[94m= [0m[1mwarning[0m: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
      [1m[94m= [0m[1mnote[0m: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
 
+[1m[33mwarning[0m[1m: unused variable: `secs`[0m
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:399:17
+    [1m[94m|[0m
+[1m[94m399[0m [1m[94m|[0m             let secs = sim.time as u32;
+    [1m[94m|[0m                 [1m[33m^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_secs`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
 [1m[33mwarning[0m[1m: function `over_round` is never used[0m
     [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1025:15
      [1m[94m|[0m
@@ -293,6 +301,52 @@
      [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
      [1m[94m|[0m
      [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: struct `FrameText` is never constructed[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1243:19
+     [1m[94m|[0m
+[1m[94m1243[0m [1m[94m|[0m pub(crate) struct FrameText {
+     [1m[94m|[0m                   [1m[33m^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: associated items `new`, `build`, and `set_str` are never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1248:19
+     [1m[94m|[0m
+[1m[94m1247[0m [1m[94m|[0m impl FrameText {
+     [1m[94m|[0m [1m[94m--------------[0m [1m[94massociated items in this implementation[0m
+[1m[94m1248[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+     [1m[94m|[0m                   [1m[33m^^^[0m
+[1m[94m...[0m
+[1m[94m1256[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^^^^^[0m
+[1m[94m...[0m
+[1m[94m1264[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
+     [1m[94m|[0m                   [1m[33m^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: struct `TextPair` is never constructed[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1273:19
+     [1m[94m|[0m
+[1m[94m1273[0m [1m[94m|[0m pub(crate) struct TextPair {
+     [1m[94m|[0m                   [1m[33m^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: associated items `new`, `a`, and `b` are never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1279:19
+     [1m[94m|[0m
+[1m[94m1278[0m [1m[94m|[0m impl TextPair {
+     [1m[94m|[0m [1m[94m-------------[0m [1m[94massociated items in this implementation[0m
+[1m[94m1279[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+     [1m[94m|[0m                   [1m[33m^^^[0m
+[1m[94m...[0m
+[1m[94m1287[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^[0m
+[1m[94m...[0m
+[1m[94m1294[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+     [1m[94m|[0m                   [1m[33m^[0m
+
+[1m[33mwarning[0m[1m: function `write_rate` is never used[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1305:15
+     [1m[94m|[0m
+[1m[94m1305[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: this function has too many arguments (9/7)[0m
   [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:14:1
@@ -411,49 +465,49 @@
     [1m[94m|[0m
 
 [1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
-   [1m[94m--> [0mcrates/slime-render/src/hud.rs:777:5
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:779:5
     [1m[94m|[0m
-[1m[94m777[0m [1m[94m|[0m [1m[33m/[0m     pub(crate) fn draw_text_centered(
-[1m[94m778[0m [1m[94m|[0m [1m[33m|[0m         &self,
-[1m[94m779[0m [1m[94m|[0m [1m[33m|[0m         dst: &mut [u8],
-[1m[94m780[0m [1m[94m|[0m [1m[33m|[0m         text: &str,
+[1m[94m779[0m [1m[94m|[0m [1m[33m/[0m     pub(crate) fn draw_text_centered(
+[1m[94m780[0m [1m[94m|[0m [1m[33m|[0m         &self,
+[1m[94m781[0m [1m[94m|[0m [1m[33m|[0m         dst: &mut [u8],
+[1m[94m782[0m [1m[94m|[0m [1m[33m|[0m         text: &str,
 [1m[94m...[0m   [1m[33m|[0m
-[1m[94m785[0m [1m[94m|[0m [1m[33m|[0m         shadow: bool,
-[1m[94m786[0m [1m[94m|[0m [1m[33m|[0m     ) {
+[1m[94m787[0m [1m[94m|[0m [1m[33m|[0m         shadow: bool,
+[1m[94m788[0m [1m[94m|[0m [1m[33m|[0m     ) {
     [1m[94m|[0m [1m[33m|_____^[0m
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
 [1m[33mwarning[0m[1m: this function has too many arguments (9/7)[0m
-   [1m[94m--> [0mcrates/slime-render/src/hud.rs:853:1
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:855:1
     [1m[94m|[0m
-[1m[94m853[0m [1m[94m|[0m [1m[33m/[0m fn thumb_fill_ellipse(
-[1m[94m854[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
-[1m[94m855[0m [1m[94m|[0m [1m[33m|[0m     wu: usize,
-[1m[94m856[0m [1m[94m|[0m [1m[33m|[0m     hu: usize,
+[1m[94m855[0m [1m[94m|[0m [1m[33m/[0m fn thumb_fill_ellipse(
+[1m[94m856[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m857[0m [1m[94m|[0m [1m[33m|[0m     wu: usize,
+[1m[94m858[0m [1m[94m|[0m [1m[33m|[0m     hu: usize,
 [1m[94m...[0m   [1m[33m|[0m
-[1m[94m862[0m [1m[94m|[0m [1m[33m|[0m     max_a: u8,
-[1m[94m863[0m [1m[94m|[0m [1m[33m|[0m ) {
+[1m[94m864[0m [1m[94m|[0m [1m[33m|[0m     max_a: u8,
+[1m[94m865[0m [1m[94m|[0m [1m[33m|[0m ) {
     [1m[94m|[0m [1m[33m|_^[0m
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
 [1m[33mwarning[0m[1m: this function has too many arguments (8/7)[0m
-   [1m[94m--> [0mcrates/slime-render/src/hud.rs:881:1
+   [1m[94m--> [0mcrates/slime-render/src/hud.rs:883:1
     [1m[94m|[0m
-[1m[94m881[0m [1m[94m|[0m [1m[33m/[0m fn thumb_spiral_column(
-[1m[94m882[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
-[1m[94m883[0m [1m[94m|[0m [1m[33m|[0m     wu: usize,
-[1m[94m884[0m [1m[94m|[0m [1m[33m|[0m     hu: usize,
+[1m[94m883[0m [1m[94m|[0m [1m[33m/[0m fn thumb_spiral_column(
+[1m[94m884[0m [1m[94m|[0m [1m[33m|[0m     dst: &mut [u8],
+[1m[94m885[0m [1m[94m|[0m [1m[33m|[0m     wu: usize,
+[1m[94m886[0m [1m[94m|[0m [1m[33m|[0m     hu: usize,
 [1m[94m...[0m   [1m[33m|[0m
-[1m[94m889[0m [1m[94m|[0m [1m[33m|[0m     theme: VatTheme,
-[1m[94m890[0m [1m[94m|[0m [1m[33m|[0m ) {
+[1m[94m891[0m [1m[94m|[0m [1m[33m|[0m     theme: VatTheme,
+[1m[94m892[0m [1m[94m|[0m [1m[33m|[0m ) {
     [1m[94m|[0m [1m[33m|_^[0m
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
-[1m[33mwarning[0m: `slime-render` (lib test) generated 14 warnings (10 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 1 suggestion)
-[1m[33mwarning[0m: `slime-render` (lib) generated 14 warnings (4 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 4 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib test) generated 20 warnings (12 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 3 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib) generated 20 warnings (8 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 3 suggestions)
 [1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
 [1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
@@ -482,6 +536,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (3 duplicates)
 [1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 3 suggestions)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 2.54s
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (3 duplicates)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 7.26s
