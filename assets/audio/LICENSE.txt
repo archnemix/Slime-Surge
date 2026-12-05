@@ -1,0 +1,21 @@
+All sound effects and background music in assets/audio/ are CC0-1.0 (Public Domain Dedication) sourced from OpenGameArt CC0 packs preserved in zuujis-cc0 repositories:
+
+- zuujis-cc0/opengameart-sound-effect-9 (CC0-1.0):
+  - slime_1.ogg, slime_2.ogg, slime_3.ogg (10-slimewater-monsterwater / slime_-_starninjas)
+  - slime_step.ogg (slime-ultimate-the-best)
+  - click_1.wav, click_2.wav (bubble-sound-effects / trimmed & normalized)
+  - capture.wav (water-splash-and-sand-footsteps / trimmed)
+- zuujis-cc0/opengameart-sound-effect-6 (CC0-1.0):
+  - splat_1.wav, splat_2.wav, pop.wav (various-sound-effects-0 / trimmed)
+  - victory.mp3 (victory-6)
+- zuujis-cc0/opengameart-sound-effect-4 (CC0-1.0):
+  - defeat.ogg (game-over-trumpet-sfx)
+- zuujis-cc0/opengameart-sound-effect (CC0-1.0):
+  - slime_squish.wav (150-combat-sound-effects / slime_000)
+  - bolt.wav (Laser Pistol 1 / trimmed)
+  - weapon_ice.wav (Ice Spell Impact 1 / trimmed)
+  - weapon_bio.wav (Plant Spell Impact 1 / trimmed)
+  - upgrade.wav (Retro Charge Magic 11 / trimmed)
+  - bonus.wav (Water Spell Impact 1 / trimmed)
+- zuujis-cc0/opengameart-music (CC0-1.0):
+  - bgm_reef.ogg (10-track-modern-chiptune-demo / Running-Happy-Demo)

@@ -1,0 +1,6 @@
+/target/
+**/target/
+/Unselected files/
+/assets/concepts/
+*.swp
+.DS_Store
