@@ -465,6 +465,14 @@ from 6.49 B to 11.14 B, i.e. it moved the gate that protects every other measure
 That instrumentation was reverted. **This finding is therefore open, and it is not
 being reported as a fix.**
 
-**Next step, if resumed.** Copy the benchmark loop into a unit test in `slime-render`
-and time `render_into` twice on the same `SimState` with an assertion on the ratio.
-A 60x step is easy to bisect; a wall-clock number in a log is not.
+**Update: the renderer is exonerated.** That unit test now exists —
+`font_tests::repeat_renders_do_not_degrade` renders the same matrix scene twice, 30
+frames each, and asserts the second run is under 4x the first. It **passes** in CI
+(the render library's test target runs 15 tests in ~1.0 s). So `render_into` does not
+degrade across repeated calls; the blow-up is specific to the bench *process* (either
+the bench's own loop/environment or something the profiler run inherits).
+
+**Next step, if resumed.** Move the second measurement inside the test harness rather
+than the bench binary, and if the bench still shows the jump, bisect the difference
+between the two drivers (buffer reuse, allocator state, `tee`/stdout interaction,
+valgrind env). Do not add more instrumentation to the bench: it moves the gate.
