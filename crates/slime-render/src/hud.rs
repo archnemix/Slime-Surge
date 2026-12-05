@@ -13,6 +13,26 @@ use crate::canvas2d::{
 };
 use crate::Renderer;
 
+/// Every glyph size the HUD can ask for.
+///
+/// A size that is *missing* here does not fall back to another size: `draw_text_*`
+/// skips characters it has no cached glyph for, so the text silently does not
+/// appear. That is exactly what happened to the narrator bubble's 9 px header,
+/// which is why the list is a single `const` shared by the prewarm loop and the
+/// font test rather than two hand-maintained copies.
+pub(crate) const PREWARM_SIZES: &[u16] = &[9, 10, 11, 12, 13, 15, 17, 19, 22, 30];
+
+/// Every glyph character the HUD can ask for: printable ASCII plus the three
+/// symbols the UI actually uses (`·` U+00B7, `★` U+2605, `↑` U+2191).
+pub(crate) const PREWARM_CHARS: &[char] = &[
+    ' ', '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/', '0', '1',
+    '2', '3', '4', '5', '6', '7', '8', '9', ':', ';', '<', '=', '>', '?', '@', 'A', 'B', 'C',
+    'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U',
+    'V', 'W', 'X', 'Y', 'Z', '[', '\\', ']', '^', '_', '`', 'a', 'b', 'c', 'd', 'e', 'f', 'g',
+    'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y',
+    'z', '{', '|', '}', '~', '\u{00B7}', '\u{2605}', '\u{2191}',
+];
+
 /// How much diagnostic HUD to draw.
 ///
 /// Jelly Go's in-game HUD is **two things**: the faction share bar and the numbers
@@ -45,14 +65,8 @@ pub(crate) fn fmt_rate(v: f32) -> String {
 
 impl Renderer {
     pub(crate) fn prewarm_glyphs(&mut self) {
-        let sizes = [10u16, 11, 12, 13, 15, 17, 19, 22, 30];
-        for sz in sizes {
-            for b in 32u8..=126 {
-                let ch = b as char;
-                let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
-                self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
-            }
-            for ch in ['\u{00B7}', '\u{2605}', '\u{2191}'] {
+        for &sz in PREWARM_SIZES {
+            for &ch in PREWARM_CHARS {
                 let (metrics, bitmap) = self.font.rasterize(ch, sz as f32);
                 self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
             }
@@ -637,25 +651,74 @@ impl Renderer {
     /// than the original's blue. Every axis the issue names -- position, proportion,
     /// colour, wording pattern -- is changed, while the information is identical.
     fn draw_professor_jelly_banner(&self, dst: &mut [u8], level: u8, is_warn: bool, msg: &str) {
-        // Size the card to the text, clamped: a hint should read like a bubble, not
-        // a band. 300 px is the floor so 2-word hints do not look like a tooltip.
-        let tw = self.measure_text(msg, 12);
-        let cw = (tw + 36.0).round().clamp(300.0, 430.0) as i32;
-        let ch = 46i32;
+        // Wrap first, then size the card to the wrapped text.
+        //
+        // The longest hint is 71 chars, which is 505 px at 12 px -- wider than any
+        // bubble should be, and it would run straight out of a clamped card. A
+        // single wrapping pass at the widest word boundary that fits is enough: no
+        // hint needs three lines.
+        const TEXT_MAX: f32 = 396.0;
+        let (line1, line2) = wrap_two(msg, |t| self.measure_text(t, 12), TEXT_MAX);
+        let tw = self
+            .measure_text(line1, 12)
+            .max(if line2.is_empty() { 0.0 } else { self.measure_text(line2, 12) });
+        let cw = (tw + 34.0).round().clamp(300.0, 430.0) as i32;
+        // One line: 54 px. Two lines: 70 px. Nothing more.
+        let ch = if line2.is_empty() { 54 } else { 70 };
         // Anchored above the share bar, pushed toward the left-of-centre so it does
         // not sit where the original's band sits (bottom centre).
         let cx0 = 96i32;
-        let cy0 = 540i32;
+        let cy0 = 532i32;
         let tail_h = 11i32;
 
         // Soft drop shadow, then the card. Charcoal paper, not the original's blue.
         fill_rounded_rect_aa(dst, cx0, cy0 + 4, cw, ch, 14, [6, 10, 16, 120]);
         fill_rounded_rect_aa(dst, cx0, cy0, cw, ch, 14, [38, 44, 56, 246]);
-        // Warm interior wash + a thin gold rule under the header, so the card reads
-        // as a "notebook page" rather than a HUD plate.
         fill_rounded_rect_aa(dst, cx0 + 5, cy0 + 5, cw - 10, ch - 10, 11, [52, 58, 70, 250]);
-        fill_rect_blend(dst, cx0 + 5, cy0 + 30, cw - 10, 1, [214, 176, 92, 120]);
+        // Gold rule *between* the speaker line and the message, not across either.
+        fill_rect_blend(dst, cx0 + 13, cy0 + 24, cw - 26, 1, [214, 176, 92, 110]);
         stroke_rounded_rect_aa(dst, cx0, cy0, cw, ch, 14, [214, 176, 92, 235]);
+
+        // Speaker line, small and left-aligned: "DR. BLOOP" / "DR. BLOOP · TIP".
+        // 10 px, not 9: PREWARM_SIZES is the set the renderer can actually draw, and
+        // `every_literal_text_size_is_prewarmed` enforces it.
+        let (who, who_col) = if is_warn {
+            ("DR. BLOOP · TIP", [255, 186, 92, 255])
+        } else {
+            ("DR. BLOOP", [232, 196, 118, 255])
+        };
+        self.draw_text_left(dst, who, cx0 as f32 + 13.0, cy0 as f32 + 18.0, 10, who_col);
+        // Lesson number as a small right-aligned stamp -- no pill, no badge plate.
+        if !is_warn {
+            let stamp = format!("LESSON {level}");
+            let sw = self.measure_text(&stamp, 10);
+            self.draw_text_left(
+                dst,
+                &stamp,
+                (cx0 + cw) as f32 - sw - 13.0,
+                cy0 as f32 + 18.0,
+                10,
+                [148, 158, 176, 255],
+            );
+        }
+        self.draw_text_left(
+            dst,
+            line1,
+            cx0 as f32 + 13.0,
+            cy0 as f32 + 44.0,
+            12,
+            [246, 244, 238, 255],
+        );
+        if !line2.is_empty() {
+            self.draw_text_left(
+                dst,
+                line2,
+                cx0 as f32 + 13.0,
+                cy0 as f32 + 60.0,
+                12,
+                [246, 244, 238, 255],
+            );
+        }
 
         // Tail: a tapered triangle from the card's lower-left toward the portrait.
         let tx = cx0 as f32 + 34.0;
@@ -674,40 +737,11 @@ impl Renderer {
         blend_px(dst, tx as i32 - 3, ty as i32 + tail_h, 214, 176, 92, 200);
         blend_px(dst, tx as i32 + 3, ty as i32 + tail_h, 214, 176, 92, 200);
 
-        // Speaker line, tiny and left-aligned: "DR. BLOOP" / "DR. BLOOP · TIP".
-        let (who, who_col) = if is_warn {
-            ("DR. BLOOP · TIP", [255, 186, 92, 255])
-        } else {
-            ("DR. BLOOP", [232, 196, 118, 255])
-        };
-        self.draw_text_left(dst, who, cx0 as f32 + 13.0, cy0 as f32 + 16.0, 9, who_col);
-        // Lesson number as a small right-aligned stamp -- no pill, no badge plate.
-        if !is_warn {
-            let stamp = format!("LESSON {level}");
-            let sw = self.measure_text(&stamp, 9);
-            self.draw_text_left(
-                dst,
-                &stamp,
-                (cx0 + cw) as f32 - sw - 13.0,
-                cy0 as f32 + 16.0,
-                9,
-                [148, 158, 176, 255],
-            );
-        }
-        self.draw_text_left(
-            dst,
-            msg,
-            cx0 as f32 + 13.0,
-            cy0 as f32 + 38.0,
-            12,
-            [246, 244, 238, 255],
-        );
-
         // The narrator, small and outside the card, below the tail. Same character
         // design as before (beret, spectacles, walrus moustache) -- it is our own
         // mascot, only the arrangement around it changed.
         let px = cx0 as f32 + 26.0;
-        let py = (cy0 + ch + tail_h + 18) as f32;
+        let py = (cy0 + ch + tail_h + 16) as f32;
         fill_circle_aa(dst, px + 1.0, py + 2.0, 15.0, [8, 14, 24, 120]);
         fill_circle_aa(dst, px, py, 14.0, [20, 16, 34, 255]);
         fill_circle_aa(dst, px, py, 12.6, [122, 62, 220, 255]);
@@ -1429,7 +1463,7 @@ pub(crate) fn clock_str(buf: &mut [u8; 8], t: f32) -> &str {
 
 #[cfg(test)]
 mod clock_tests {
-    use super::clock_str;
+    use super::{clock_str, wrap_two};
 
     fn fmt(t: f32) -> String {
         let mut b = [0u8; 8];
@@ -1458,4 +1492,54 @@ mod clock_tests {
         assert_eq!(fmt(500.0 * 60.0), "99:59");
         assert_eq!(fmt(1e9), "99:59");
     }
+
+    #[test]
+    fn wrap_two_splits_long_hints_and_keeps_short_ones() {
+        // A stand-in for the real metric: 7 px per character. It only has to be
+        // monotonic for the wrap decision, and it keeps the test independent of the
+        // subsetted font.
+        let measure = |s: &str| s.chars().count() as f32 * 7.0;
+
+        // Short: one line, no split.
+        let (a, b) = wrap_two("Click your Slime!", &measure, 396.0);
+        assert_eq!(a, "Click your Slime!");
+        assert!(b.is_empty());
+
+        // The longest hint in the game is 71 chars == 497 px, over a 396 px budget.
+        let longest = "Hover or select multiple jellies and upgrade when they reach full cap!";
+        let (a, b) = wrap_two(longest, &measure, 396.0);
+        assert!(!b.is_empty(), "a 497 px hint must wrap");
+        assert!(measure(&a) <= 396.0, "line 1 must fit: {a:?}");
+        assert_eq!(format!("{a} {b}"), longest, "wrapping must not lose words");
+
+        // Exactly at the boundary: fits, so no split.
+        let exact = "x".repeat(56); // 392 px
+        let (a, b) = wrap_two(&exact, &measure, 396.0);
+        assert!(b.is_empty());
+        assert_eq!(a, exact);
+    }
+}
+
+/// Greedy two-line wrap at word boundaries.
+///
+/// Returns `(line1, line2)`; `line2` is empty when everything fits on one line.
+/// A single word longer than `max_w` is returned as-is rather than split -- no UI
+/// string has one, and splitting mid-word would be worse than overflowing.
+fn wrap_two(msg: &str, measure: impl Fn(&str) -> f32, max_w: f32) -> (String, String) {
+    if measure(msg) <= max_w {
+        return (msg.to_string(), String::new());
+    }
+    let words: Vec<&str> = msg.split(' ').collect();
+    let mut best = 0usize;
+    for i in 1..words.len() {
+        let head = words[..i].join(" ");
+        if measure(&head) > max_w {
+            break;
+        }
+        best = i;
+    }
+    if best == 0 {
+        return (msg.to_string(), String::new());
+    }
+    (words[..best].join(" "), words[best..].join(" "))
 }

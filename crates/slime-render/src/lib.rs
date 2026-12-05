@@ -966,15 +966,7 @@ mod font_tests {
     //! other test would catch. This walks the parsed font's cmap directly.
 
     use crate::assets::FONT_TTF;
-
-    /// The exact set `Renderer::prewarm_glyphs` rasterises. Kept in sync by
-    /// construction: if prewarm grows, this list must grow, and the test is the
-    /// reminder.
-    fn prewarm_chars() -> Vec<char> {
-        let mut v: Vec<char> = (32u8..=126).map(|b| b as char).collect();
-        v.extend(['\u{00B7}', '\u{2605}', '\u{2191}']);
-        v
-    }
+    use crate::hud::{PREWARM_CHARS, PREWARM_SIZES};
 
     /// Minimal TrueType cmap parser: finds the `cmap` table and reports which
     /// BMP codepoints map to a non-zero glyph. Deliberately tiny and dependency
@@ -1037,8 +1029,10 @@ mod font_tests {
 
     #[test]
     fn font_glyph_coverage() {
-        let chars = prewarm_chars();
-        let missing: Vec<char> = chars
+        // These are THE constants the renderer prewarms -- not a copy. An earlier
+        // version of this test kept its own list, which drifted from the renderer
+        // and made the test vacuous.
+        let missing: Vec<char> = PREWARM_CHARS
             .iter()
             .copied()
             .filter(|&c| !cmap_covers(FONT_TTF, c as u32))
@@ -1049,6 +1043,88 @@ mod font_tests {
              Re-run `bash tools/subset_font.sh` with a wider --unicodes range.",
             missing.len(),
             missing
+        );
+    }
+
+    /// Every literal size passed to a `draw_text_*` call must be prewarmed.
+    ///
+    /// This is the test that was missing when the 9 px narrator header rendered as
+    /// nothing. A size absent from `PREWARM_SIZES` is not a fallback -- `draw_text_*`
+    /// skips every character it has no cached glyph for, so the text is silently
+    /// invisible. This scans the crate's own source -- at compile time via
+    /// `include_str!` -- for literal size arguments, handling multi-line calls and
+    /// nested parens, so `draw_text_left(.., 24, ..)` anywhere fails here rather
+    /// than shipping blank.
+    #[test]
+    fn every_literal_text_size_is_prewarmed() {
+        const SRC: &[(&str, &str)] = &[
+            ("hud.rs", include_str!("hud.rs")),
+            ("lib.rs", include_str!("lib.rs")),
+            ("creatures.rs", include_str!("creatures.rs")),
+            ("effects.rs", include_str!("effects.rs")),
+        ];
+
+        /// Split `s` on commas that are not inside (), [] or {}.
+        fn split_args(s: &str) -> Vec<&str> {
+            let mut out = Vec::new();
+            let (mut depth, mut start) = (0i32, 0usize);
+            for (i, c) in s.char_indices() {
+                match c {
+                    '(' | '[' | '{' => depth += 1,
+                    ')' | ']' | '}' => depth -= 1,
+                    ',' if depth == 0 => {
+                        out.push(&s[start..i]);
+                        start = i + 1;
+                    }
+                    _ => {}
+                }
+            }
+            out.push(&s[start..]);
+            out
+        }
+
+        let mut offenders: Vec<String> = Vec::new();
+        for (name, src) in SRC {
+            for fname in ["draw_text_left", "draw_text_centered", "draw_text_outlined"] {
+                let mut from = 0usize;
+                while let Some(rel) = src[from..].find(&format!("{fname}(")) {
+                    let open = from + rel + fname.len();
+                    // Walk to the matching close paren.
+                    let mut depth = 0i32;
+                    let mut close = None;
+                    for (i, c) in src[open..].char_indices() {
+                        match c {
+                            '(' => depth += 1,
+                            ')' => {
+                                depth -= 1;
+                                if depth == 0 {
+                                    close = Some(open + i);
+                                    break;
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    let Some(close) = close else { break };
+                    let args = &src[open + 1..close];
+                    // Args: dst, text, x, y, SIZE, rgba, ...  -> index 4
+                    if let Some(sz) = split_args(args).get(4) {
+                        if let Ok(v) = sz.trim().parse::<u16>() {
+                            if !PREWARM_SIZES.contains(&v) {
+                                offenders.push(format!("{name}: {v} in `{fname}(...)`"));
+                            }
+                        }
+                    }
+                    from = close;
+                }
+            }
+        }
+        offenders.sort();
+        offenders.dedup();
+        assert!(
+            offenders.is_empty(),
+            "text is drawn at sizes that are never prewarmed, so it renders as \
+             nothing:\n{offenders:#?}\nAdd them to `hud::PREWARM_SIZES`."
         );
     }
 
