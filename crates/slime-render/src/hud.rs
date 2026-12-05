@@ -1317,8 +1317,10 @@ pub(crate) fn write_rate(out: &mut String, v: f32) {
 /// Minutes saturate at 99 so the output always fits in 5 bytes.
 #[inline]
 pub(crate) fn clock_str(buf: &mut [u8; 8], t: f32) -> &str {
-    let total = if t.is_finite() && t > 0.0 { t as u32 } else { 0 };
-    let m = ((total / 60) % 100) as usize;
+    // Clamp rather than wrap: a clock that reads 500 minutes must show the
+    // ceiling, not restart at 0:00 (which is what % 100 did). 5999 s = 99:59.
+    let total = if t.is_finite() && t > 0.0 { t as u32 } else { 0 }.min(99 * 60 + 59);
+    let m = (total / 60) as usize;
     let s = (total % 60) as usize;
     let mut n = 0;
     if m >= 10 {
@@ -1363,8 +1365,9 @@ mod clock_tests {
         assert_eq!(fmt(-5.0), "0:00");
         assert_eq!(fmt(f32::NAN), "0:00");
         assert_eq!(fmt(f32::INFINITY), "0:00");
-        // 99-minute ceiling keeps the output inside five bytes
+        // Ceiling: the clock clamps at 99:59 instead of wrapping to 0:00.
         assert_eq!(fmt(99.0 * 60.0 + 59.0), "99:59");
-        assert_eq!(fmt(500.0 * 60.0).len(), 5);
+        assert_eq!(fmt(500.0 * 60.0), "99:59");
+        assert_eq!(fmt(1e9), "99:59");
     }
 }
