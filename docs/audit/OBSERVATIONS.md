@@ -348,6 +348,17 @@ Two things worth keeping:
 **Correction**: my §3.8 note claimed `-O3` was "noise-level". It is now
 *confirmed* noise-level (two identical runs), which is a stronger statement.
 
-**Open question for the next session**: pin down whether `2.321` reproduces. Three
-runs at the same commit, take the median. If it holds, the HUD `format!` sweep is
-the next commit; if it does not, revert this claim immediately.
+**ANSWERED, same session — and the claim is retracted.** The next run of the
+*same binary* (commit `86bb31b`, docs-only change) measured **3.314 ms**. The
+runner has a ~40 % spread on this benchmark:
+
+```
+3.894  3.893  3.907   (same code)  -> spread 0.4 %  (-O3 neutral: CONFIRMED)
+2.321  3.314           (same code)  -> spread 43 %   (unusable as a gate)
+```
+
+So `2.321` was **runner noise, not a 41 % win**. Removing the per-frame timer
+allocation is still a correct change — it removes a real allocation and the new
+`clock_str` is covered by tests — but its performance effect is **unmeasured**.
+Written down twice-wrong then corrected in the same session, which is the only
+reason to keep both versions here.
