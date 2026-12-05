@@ -1,4 +1,4 @@
-instructions_total=8861218154
+instructions_total=8826597246
 --- top functions by inclusive cost ---
 --------------------------------------------------------------------------------
 Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
@@ -6,9 +6,9 @@ Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
 I1 cache: 
 D1 cache: 
 LL cache: 
-Timerange: Basic block 0 - 1028550758
+Timerange: Basic block 0 - 1024509362
 Trigger: Program termination
-Profiled target:  ./target/profiling/slime-bench (PID 2623, part 1)
+Profiled target:  ./target/profiling/slime-bench (PID 2846, part 1)
 Events recorded:  Ir
 Events shown:     Ir
 Event sort order: Ir
@@ -20,23 +20,23 @@ Auto-annotation:  off
 --------------------------------------------------------------------------------
 Ir                     
 --------------------------------------------------------------------------------
-8,861,218,154 (100.0%)  PROGRAM TOTALS
+8,826,597,246 (100.0%)  PROGRAM TOTALS
 
 --------------------------------------------------------------------------------
 Ir                      file:function
 --------------------------------------------------------------------------------
-1,712,662,640 (19.33%)  crates/slime-render/src/creatures.rs:<slime_render::Renderer>::draw_generator
-1,077,695,486 (12.16%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/slice/index.rs:<slime_render::Renderer>::draw_generator
-  822,004,018 ( 9.28%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::draw_generator
-  563,765,233 ( 6.36%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/cmp.rs:<slime_render::Renderer>::draw_generator
-  412,845,811 ( 4.66%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::render_into
-  393,168,568 ( 4.44%)  crates/slime-render/src/hud.rs:<slime_render::Renderer>::draw_text_left [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
-  384,183,525 ( 4.34%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_rounded_rect_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
-  323,668,725 ( 3.65%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/f32.rs:<slime_render::Renderer>::draw_generator
-  277,607,385 ( 3.13%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_circle_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
-  146,061,625 ( 1.65%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/generic/floor.rs:floorf
-  136,372,913 ( 1.54%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::stroke_circle_dashed_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
-  117,335,714 ( 1.32%)  ./math/../sysdeps/ieee754/flt-32/s_sinf.c:sinf [/usr/lib/x86_64-linux-gnu/libm.so.6]
-  101,426,683 ( 1.14%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/bit.rs:floorf
-   98,735,055 ( 1.11%)  ./math/../sysdeps/ieee754/flt-32/s_cosf.c:cosf [/usr/lib/x86_64-linux-gnu/libm.so.6]
-   97,835,975 ( 1.10%)  ./math/../sysdeps/x86/fpu/sincosf_poly.h:sinf
+1,704,071,321 (19.31%)  crates/slime-render/src/creatures.rs:<slime_render::Renderer>::draw_generator
+1,072,269,857 (12.15%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/slice/index.rs:<slime_render::Renderer>::draw_generator
+  818,090,943 ( 9.27%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::draw_generator
+  560,932,900 ( 6.36%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/cmp.rs:<slime_render::Renderer>::draw_generator
+  414,541,707 ( 4.70%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::render_into
+  390,659,195 ( 4.43%)  crates/slime-render/src/hud.rs:<slime_render::Renderer>::draw_text_left [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
+  383,390,038 ( 4.34%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_rounded_rect_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
+  322,066,831 ( 3.65%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/f32.rs:<slime_render::Renderer>::draw_generator
+  276,479,072 ( 3.13%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_circle_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
+  145,340,421 ( 1.65%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/generic/floor.rs:floorf
+  135,424,838 ( 1.53%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::stroke_circle_dashed_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
+  116,872,621 ( 1.32%)  ./math/../sysdeps/ieee754/flt-32/s_sinf.c:sinf [/usr/lib/x86_64-linux-gnu/libm.so.6]
+  100,924,238 ( 1.14%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/bit.rs:floorf
+   98,522,137 ( 1.12%)  ./math/../sysdeps/ieee754/flt-32/s_cosf.c:cosf [/usr/lib/x86_64-linux-gnu/libm.so.6]
+   97,448,924 ( 1.10%)  ./math/../sysdeps/x86/fpu/sincosf_poly.h:sinf
