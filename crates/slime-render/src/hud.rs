@@ -669,11 +669,13 @@ impl Renderer {
         fill_rounded_rect_aa(dst, bx0 + 4, by0 + 3, bw - 8, 18, 10, [130, 206, 255, 42]);
         stroke_rounded_rect_aa(dst, bx0, by0, bw, bh, 15, [242, 251, 255, 245]);
 
-        // Header badge (`PROF. JELLY · LESSON X` or `TIP`)
+        // Header badge (`DR. BLOOP · LESSON X` or `TIP`).
+        // Clean-room: the original's narrator is its own character; ours is Dr. Bloop
+        // (AUDIO_AND_UX.md §naming). This string was missed when the rename landed.
         let badge = if is_warn {
-            "PROF. JELLY · TIP".to_string()
+            "DR. BLOOP · TIP".to_string()
         } else {
-            format!("PROF. JELLY · LESSON {}", level)
+            format!("DR. BLOOP · LESSON {}", level)
         };
         let pill_w = (self.measure_text(&badge, 10) + 18.0).round() as i32;
         let pill_col = if is_warn { [238, 128, 36, 250] } else { [252, 208, 64, 252] };

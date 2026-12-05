@@ -9,6 +9,7 @@ features the 2013 original never had.
 | File | What it is |
 | --- | --- |
 | **[`ROADMAP_V2.md`](./ROADMAP_V2.md)** | **The plan of record.** Phases 0–9, ~90 concrete steps, dependency graph, exit criteria. |
+| **[`LEVEL_REBUILD_LIST.md`](./LEVEL_REBUILD_LIST.md)** | **The rebuild plan.** What is actually copied (939 placements, 305 walls, 150 par/threshold values), the 7-step ordered rebuild R-1…R-7, and the measured escalation grammar (density ×2.33, cadence L3/L5/L8/L14/L45) that the new levels must reproduce. The mechanics are frozen as the contract. |
 | **[`JELLY_GO_SOURCE_COMPARISON.md`](./JELLY_GO_SOURCE_COMPARISON.md)** | **Source-to-source comparison against the original's extracted data.** All 75 par times/3★ thresholds (10/10 chapter checks, 8/8 spot values), 90/90 building stat fields, affine transform validated to 0.035 px, and the 3 real mechanic differences (stream dispatch, held orders, missing animation states). |
 | **[`VERIFICATION.md`](./VERIFICATION.md)** | **What is actually true:** 4 retracted/wrong claims, claims checked online with sources, exact files read vs. not read (118 files, 53 % of Rust), and every toolchain route tested. Read this before trusting any number elsewhere. |
 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | Append-only logbook. Read the last entries before starting work. Update after every step. |

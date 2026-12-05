@@ -148,3 +148,21 @@ Status tags: `ship` = planned in ROADMAP_V2 · `later` = after v1 · `park` = ke
 Fog of war · hero units · random mid-match events · balance-affecting meta-progression · gameplay
 JS · web as the product · GPU rewrite before measurement · committing build artifacts forever ·
 shipping original-derived assets · online multiplayer before the single-player loop is excellent.
+
+---
+
+## Decision 2026-12-05 — levels out, mechanics in
+
+Owner's call: *"the level design is the main thing I can be flagged for."*
+
+**Keep (mechanics = the thinking):** production/capacity ladder and its 25 s fill
+invariant, fort defence/fire-rate ladder, lab brew 15 s and spell costs 25/30/50,
+boss 10/s & cap 300, packet merge/capture/decay rules, scoring formula, dispatch
+rate, troop speed, all ratios and escalation levers.
+
+**Rebuild (design = the exposure):** 939 building placements, 305 wall segments,
+192 waypoints, 106 AI bindings, and the 150 par/three-star values (which are a
+*function of the layout* and cannot be carried across).
+
+Full plan and the measured escalation grammar in `LEVEL_REBUILD_LIST.md`.
+

@@ -174,6 +174,17 @@ veins; per-buff distinct particles.
 *Verify:* ledger rows filled; render p95 ≤ 5 ms native; instruction counts (iai-callgrind) down,
 not just wall-clock.
 
+#### [ ] 2G · De-risk the copied data (new, 2026-12-05 — see LEVEL_REBUILD_LIST.md)
+*Ordering matters: risk-removal first, generation last (it needs deterministic bot timing).*
+* **R-1 backdrops** — re-author or prove the 5 `bg_ch*` + `hero_menu` images. Cheapest risk removal.
+* **R-2 freeze mechanics** — write the rule contract (25 s fill, brew 15 s, fort ladder, stream
+  dispatch, scoring) as the invariant new levels must satisfy. Do this before any tuning.
+* **R-7a early** — delete `docs/audit/reference/` third-party dumps once the summaries are recorded.
+* *Deferred to after 2A + F-1..F-5:* **R-3 grammar**, **R-4 generate 75**, **R-5 re-derive par/3★
+  with the bot**, **R-6 re-bind AI**, **R-7b delete the exported arrays**.
+*Verify:* `grep -r "level_definitions\|jellygo.swf" docs/` empty; par/3★ in `levels.rs` produced by
+the generator script, not typed.
+
 #### [ ] 2F · Fidelity fixes found by source comparison (new, 2026-12-05)
 *Sources: `JELLY_GO_SOURCE_COMPARISON.md` §2–§3. These are differences against the
 original's extracted config, not opinions.*
