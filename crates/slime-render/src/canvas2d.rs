@@ -160,13 +160,14 @@ fn draw_bg_cave_creatures(
             let eye_sep = wf * 0.088;
             let ey = cy - hf * 0.068;
             let tilt = if is_boss { 0.42 } else { 0.0 };
+            let eye_alpha = if is_boss { 142 } else { 104 };
             draw_bg_monster_eye(
                 dst, w, h, cx - eye_sep, ey, eye_rx, eye_ry,
-                0.22 * -flip, 0.15, cave_col, eye_sclera, eye_pupil, 152, tilt,
+                0.22 * -flip, 0.15, cave_col, eye_sclera, eye_pupil, eye_alpha, tilt,
             );
             draw_bg_monster_eye(
                 dst, w, h, cx + eye_sep, ey, eye_rx, eye_ry,
-                0.22 * -flip, 0.15, cave_col, eye_sclera, eye_pupil, 152, -tilt,
+                0.22 * -flip, 0.15, cave_col, eye_sclera, eye_pupil, eye_alpha, -tilt,
             );
 
             // Open cavern grotto mouth arch + curved jelly lip rim + cute fangs

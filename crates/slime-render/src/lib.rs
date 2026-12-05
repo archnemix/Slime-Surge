@@ -565,7 +565,12 @@ impl Renderer {
                 } else {
                     scale_x
                 };
-                draw_ai_hat(dst, g.x, draw_y + spec.hat_dy * scale_y, hs, ai, g.faction);
+                let hy_off = if g.kind == GeneratorKind::Boss {
+                    10.0 * scale_y
+                } else {
+                    3.5 * scale_y
+                };
+                draw_ai_hat(dst, g.x, draw_y + spec.hat_dy * scale_y + hy_off, hs, ai, g.faction);
             } else if g.kind == GeneratorKind::Boss
                 && matches!(g.faction, Faction::Red | Faction::Black)
             {
@@ -585,7 +590,7 @@ impl Renderer {
             } else {
                 scale_x
             };
-            draw_hat(dst, g.x, draw_y + spec.hat_dy * scale_y, hs, hat_id);
+            draw_hat(dst, g.x, draw_y + spec.hat_dy * scale_y + 3.0 * scale_y, hs, hat_id);
         }
 
         if g.kind == GeneratorKind::Fort && g.crystal_glow > 0.01 {
