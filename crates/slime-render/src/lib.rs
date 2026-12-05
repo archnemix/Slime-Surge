@@ -1144,6 +1144,47 @@ mod font_tests {
         let _rate: fn(f32) -> String = crate::hud::fmt_rate;
     }
 
+    /// `render_into` must not get dramatically slower when called repeatedly on the
+    /// same simulation. See `docs/audit/RUST_PERFORMANCE.md` "Open finding": the
+    /// benchmark reported ~4 ms/frame for the first 60 frames of a matrix scene and
+    /// ~240 ms/frame for the next 60, with identical element counts. That is either a
+    /// renderer pathology or a benchmark artefact, and a 60x step is easy to catch.
+    ///
+    /// This is a ratio, not a duration: it does not fail on slow CI hardware, only on
+    /// a run that gets much slower *as it goes*. The tolerance is deliberately loose
+    /// (4x) because this test must not be flaky; the effect it is looking for is 60x.
+    #[test]
+    fn repeat_renders_do_not_degrade() {
+        use slime_core::{SimState, StageMode, VatTheme};
+
+        let mut r = Renderer::new();
+        let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::HardCrimson);
+        let mut buf = vec![0u8; W_USIZE * H_USIZE * 4];
+
+        // Warm-up (first render bakes the backdrop and costs the most).
+        r.render_into(&sim, &mut buf);
+
+        let run = |r: &mut Renderer, sim: &mut SimState, buf: &mut Vec<u8>| {
+            let t = std::time::Instant::now();
+            for _ in 0..30 {
+                sim.step(1.0 / 60.0);
+                r.render_into(sim, buf);
+            }
+            t.elapsed().as_secs_f64()
+        };
+
+        let first = run(&mut r, &mut sim, &mut buf);
+        let second = run(&mut r, &mut sim, &mut buf);
+        let ratio = second / first.max(1e-6);
+        assert!(
+            ratio < 4.0,
+            "rendering the same scene got {ratio:.1}x slower on the second run \
+             ({first:.4}s then {second:.4}s) with gens={}. If this fires, bisect by \
+             disabling phases in render_into -- see RUST_PERFORMANCE.md.",
+            sim.generators.len()
+        );
+    }
+
     #[test]
     fn font_is_actually_subsetted() {
         // Guards against someone dropping the full font back in, which would
