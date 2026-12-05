@@ -24,4 +24,5 @@ native, and with new modes it never had.
 ## Status
 
 The playable code was originally developed on `arena/c262d4ee-slime-surge` and has been merged into
-this branch. See [`docs/audit/README.md`](docs/audit/README.md) for the current plan of record.
+this branch. See [`docs/audit/ROADMAP_V2.md`](docs/audit/ROADMAP_V2.md) for the plan of record and
+[`docs/audit/OBSERVATIONS.md`](docs/audit/OBSERVATIONS.md) for the logbook.

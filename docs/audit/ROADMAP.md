@@ -1,3 +1,7 @@
+> **⚠ SUPERSEDED (2026-12-05):** this 15-step sketch was the first pass. The plan of record is now
+> **[`ROADMAP_V2.md`](./ROADMAP_V2.md)** — phases 0–9 with ~90 concrete steps. This file is kept for
+> history; do not work from it.
+
 # ROADMAP — Jelly Go parity, desktop-native, optimised, more fun
 
 **How to use this file:** it is a living TODO list. Each step has a *why*, concrete *tasks*, and
