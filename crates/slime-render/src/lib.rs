@@ -1128,6 +1128,22 @@ mod font_tests {
         );
     }
 
+    /// The HUD module's key entry points must still exist.
+    ///
+    /// Not a tautology: an over-broad text splice once deleted ~450 lines of
+    /// unrelated HUD code (`render_level_thumb`, `FrameText`, `TextPair`, the
+    /// thumbnail primitives) while the diff *looked* like a small restyle. A
+    /// compile-only reference like this turns that class of edit into a build
+    /// failure at the exact symbol, instead of a mystery E0432 three functions
+    /// later.
+    #[test]
+    fn hud_entry_points_still_exist() {
+        let _thumb: fn(u8, &mut [u8], u32, u32) = crate::hud::render_level_thumb;
+        let _sizes: usize = PREWARM_SIZES.len();
+        let _chars: usize = PREWARM_CHARS.len();
+        let _rate: fn(f32) -> String = crate::hud::fmt_rate;
+    }
+
     #[test]
     fn font_is_actually_subsetted() {
         // Guards against someone dropping the full font back in, which would
