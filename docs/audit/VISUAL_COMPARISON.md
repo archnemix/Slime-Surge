@@ -95,6 +95,7 @@
 | V-5 | Foreground cave-arm layer in front of islands | art/code | M | medium |
 | V-6 | Warm key light at top centre (matches JG's light source) | code | S | medium |
 | V-7 | `HardViolet` currently gets amber/brown art (`#8D7255`); give it violet-family art | data | S | medium |
+| V-8 | Text collision: `SPD 75` overlaps the jelly count `50` (`08_lab_prep_cancel.png`) | code | S | medium |
 
 Note V-1 is the rare change that improves fidelity **and** removes code. It
 should be done before any new art, because it changes what the screen looks like
