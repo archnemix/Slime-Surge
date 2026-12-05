@@ -1,4 +1,4 @@
-instructions_total=6485166220
+instructions_total=6485486795
 --- top functions by inclusive cost ---
 --------------------------------------------------------------------------------
 Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
@@ -6,9 +6,9 @@ Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
 I1 cache: 
 D1 cache: 
 LL cache: 
-Timerange: Basic block 0 - 752046288
+Timerange: Basic block 0 - 752133393
 Trigger: Program termination
-Profiled target:  ./target/profiling/slime-bench (PID 3390, part 1)
+Profiled target:  ./target/profiling/slime-bench (PID 2706, part 1)
 Events recorded:  Ir
 Events shown:     Ir
 Event sort order: Ir
@@ -20,7 +20,7 @@ Auto-annotation:  off
 --------------------------------------------------------------------------------
 Ir                     
 --------------------------------------------------------------------------------
-6,485,166,220 (100.0%)  PROGRAM TOTALS
+6,485,486,795 (100.0%)  PROGRAM TOTALS
 
 --------------------------------------------------------------------------------
 Ir                      file:function
@@ -28,7 +28,7 @@ Ir                      file:function
 1,192,227,345 (18.38%)  crates/slime-render/src/creatures.rs:<slime_render::Renderer>::draw_generator
   750,191,263 (11.57%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/slice/index.rs:<slime_render::Renderer>::draw_generator
   585,824,130 ( 9.03%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::draw_generator
-  397,359,435 ( 6.13%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::render_into
+  397,359,444 ( 6.13%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::render_into
   392,777,899 ( 6.06%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/cmp.rs:<slime_render::Renderer>::draw_generator
   322,880,906 ( 4.98%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_rounded_rect_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
   236,111,075 ( 3.64%)  crates/slime-render/src/hud.rs:<slime_render::Renderer>::draw_text_left [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
