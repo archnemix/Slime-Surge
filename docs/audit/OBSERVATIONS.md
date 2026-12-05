@@ -82,3 +82,24 @@ never requires downloading/recompiling/gitting).
 **→ roadmap edited:** `ROADMAP_V2.md` now supersedes the first `ROADMAP.md` sketch (kept for history).
 
 ---
+
+## 2026-12-05 · Entry 1b — CI continuity check (no surprise from the path filter)
+
+**Observed:** the previous assumption ("CI only runs when `.ci/trigger` changes") is **wrong** — the
+workflow has `on.push.branches: ['arena/**', main]` *and* a `paths` filter; for a branch push the
+branch filter matches, so **every push to this branch triggers CI**. The docs-only commit `777629c`
+produced green run 47549534790 (58 s) and the bot committed fresh artifacts (`e4ac516`): 17/17 tests,
+9 screenshots, bench **3.960 ms** (vs 3.793 ms on the earlier run — runner noise), wasm rebuilt.
+
+**Consequence:** the observation loop for every later step is: push → CI (~1 min) → pull → read
+`ci-out/logs/build-and-test.log` + look at the new PNGs. No `.ci/trigger` bump needed. Also, the
+"publish `ci-out/` as artifacts" item (A-4) is still worth doing for size, but it is *not* needed to
+make previews refresh.
+
+**New fact for the budget ledger:** wasm transfers as **1.05 MB gzipped** (1.65 MB raw). The size
+guard in OPTIMIZATION should measure *both* raw and gzip, with separate budgets (raw ≤ 700 KB /
+transfer ≤ 500 KB after the font subset).
+
+**→ roadmap edited:** A-4 keeps "artifacts, not git" but without the (incorrect) claim that previews
+depend on it; BASELINE §9 records the CI behaviour and the raw-vs-gzip split.
+---

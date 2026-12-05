@@ -146,3 +146,16 @@ These are things a 2013 Flash game could not do and a Rust+WASM desktop game can
   Kongregate for the original was custom maps/skirmish mode).
 * Accessibility: colour-blind palettes per faction, scalable HUD, reduced-motion mode — none of
   which the original had.
+
+## 9. CI continuity (verified 2026-12-05, run 47549534790)
+
+The CI workflow triggers on **any push to `arena/**`** (the `.ci/trigger` path filter only *also*
+exists; the branch filter matches first). Confirmed by run
+[47549534790](https://github.com/archnemix/Slime-Surge/actions/runs/47549534790) — 58 s, green,
+triggered by the docs commit `777629c`: 17/17 core tests pass, 9 screenshots rendered,
+**3.960 ms/frame** cached benchmark (baseline drift of +0.17 ms vs the 3.793 ms earlier run — CI
+runner noise, not a regression), wasm rebuilt, `ci-out/` committed back as `e4ac516`.
+
+Also measured: the shipped wasm is **1.65 MB raw but 1.05 MB gzipped** — that is what a browser
+actually transfers (add Brotli and it is smaller still). The "≤ 700 KB" target in OPTIMIZATION P1-1
+is a *raw* budget; the transfer budget should be stated separately (target ≤ 500 KB gzip/brotli).
