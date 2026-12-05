@@ -18,6 +18,21 @@ use slime_render::Renderer;
 
 const FRAMES: usize = 60;
 
+/// Iterations per scene. Overridable with `SLIME_BENCH_FRAMES` so a profiling run
+/// can shrink the base scenes to nothing and spend its instructions on one block.
+fn frames() -> usize {
+    std::env::var("SLIME_BENCH_FRAMES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(FRAMES)
+}
+
+/// Set `SLIME_BENCH_ONLY=attrib` to skip the four base scenes and profile only the
+/// repeat-run block, which is where the frame time unexpectedly explodes.
+fn only_attrib() -> bool {
+    std::env::var("SLIME_BENCH_ONLY").map(|v| v == "attrib").unwrap_or(false)
+}
+
 struct Scene {
     name: &'static str,
     mode: StageMode,
@@ -50,6 +65,9 @@ fn main() {
     println!("init_ms={:.3}", t0.elapsed().as_secs_f64() * 1000.0);
 
     for sc in scenes() {
+        if only_attrib() && sc.name != "D_matrix" {
+            continue;
+        }
         let mut sim = SimState::new(sc.mode, sc.theme);
         if sc.level > 0 {
             sim.load_campaign_level(sc.level);
@@ -65,7 +83,8 @@ fn main() {
         // Steady state: advance the sim and repaint, as the game loop does.
         let mut step_ms = 0.0f64;
         let t1 = Instant::now();
-        for _ in 0..FRAMES {
+        let base_frames = if only_attrib() { 1 } else { frames() };
+        for _ in 0..base_frames {
             let ts = Instant::now();
             sim.step(1.0 / 60.0);
             step_ms += ts.elapsed().as_secs_f64() * 1000.0;
@@ -89,10 +108,10 @@ fn main() {
         // at 0.0007. Re-running the identical block with the HUD still CLEAN is the
         // control: if the control also explodes, the cost is in the sim or the
         // allocator warming up, not in the HUD.
-        if sc.name == "D_matrix" {
+        if sc.name == "D_matrix" && (only_attrib() || std::env::var("SLIME_BENCH_ATTRIB").is_ok()) {
             let mut cstep = 0.0f64;
             let tc = Instant::now();
-            for _ in 0..FRAMES {
+            for _ in 0..frames() {
                 let ts = Instant::now();
                 sim.step(1.0 / 60.0);
                 cstep += ts.elapsed().as_secs_f64() * 1000.0;
@@ -108,7 +127,7 @@ fn main() {
             renderer.hud_mode = slime_render::HudMode::Diagnostic;
             let mut dstep = 0.0f64;
             let td = Instant::now();
-            for _ in 0..FRAMES {
+            for _ in 0..frames() {
                 let ts = Instant::now();
                 sim.step(1.0 / 60.0);
                 dstep += ts.elapsed().as_secs_f64() * 1000.0;

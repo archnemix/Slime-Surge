@@ -1,0 +1,21 @@
+name: probe-attrib
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: install valgrind
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
+      - name: build
+        run: cargo build --profile profiling -p slime-bench
+      - name: run attrib only under callgrind
+        run: |
+          SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=20 ./target/profiling/slime-bench 2>&1 | tee /tmp/wall.txt
+          valgrind --tool=callgrind --callgrind-out-file=/tmp/cg.out \
+            env SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=20 ./target/profiling/slime-bench > /dev/null 2>&1
+          echo "=== wall ==="; cat /tmp/wall.txt
+          echo "=== top inclusive ==="
+          callgrind_annotate --inclusive=yes --threshold=80 /tmp/cg.out 2>/dev/null | head -45
