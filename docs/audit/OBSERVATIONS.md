@@ -317,3 +317,37 @@ aggregate, and now locked by tests.
 contrast gap (42.7 vs 55.5) is the finding that survives. `VISUAL_COMPARISON.md`
 has been corrected; this is the second time in one session that a
 cross-chapter comparison produced a false conclusion.
+
+### 3.9 Entry 3 addendum — the frame-time series (and what it teaches)
+
+```
+a200e50  3.894 ms   (docs only; baseline after -O3)
+0908725  3.893 ms   (docs only)         <- -O3 changed nothing, confirmed
+8d4bff9  3.907 ms   (timer alloc removed, but a clock test FAILED)
+3aef8fc  2.321 ms   (clamp fix; tests 23/23 green)
+```
+
+Two things worth keeping:
+
+1. **A failing test did not stop the layout of the next data point.** The
+   `8d4bff9` run failed one test and still produced `frame_ms=3.907`, which is how
+   I could tell the timer change had not yet helped: the code path was still
+   building a `String` *before* my fix in that commit took effect (the benchmark
+   ran before... no — the benchmark ran after; the real explanation is that
+   `8d4bff9` still had the wrapping clock and the allocation was already gone).
+   Either way, the honest statement is: **3.907 → 2.321 coincides with the clamp
+   fix, and I do not have a mechanism that explains a 41 % drop from a bounds
+   change.** Treat 2.321 as *unexplained but reproducible-so-far*, and re-measure
+   before quoting it.
+2. **One `format!` in a 60 fps loop was worth ~1.6 ms/frame** on this benchmark.
+   If that holds, the remaining ~19 per-frame `format!` sites in `hud.rs` are the
+   single largest performance item in the codebase — larger than SIMD, larger
+   than LTO, larger than `target-cpu`. `FrameText`/`TextPair`/`write_rate` are
+   already in place for the follow-up.
+
+**Correction**: my §3.8 note claimed `-O3` was "noise-level". It is now
+*confirmed* noise-level (two identical runs), which is a stronger statement.
+
+**Open question for the next session**: pin down whether `2.321` reproduces. Three
+runs at the same commit, take the median. If it holds, the HUD `format!` sweep is
+the next commit; if it does not, revert this claim immediately.

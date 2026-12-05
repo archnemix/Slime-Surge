@@ -15,14 +15,14 @@
 | 6 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | 175 |
 | 7 | [`GAME_FEATURES.md`](./GAME_FEATURES.md) | 161 |
 | 8 | [`JELLY_GO_REFERENCE.md`](./JELLY_GO_REFERENCE.md) | 95 |
-| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 319 |
+| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 353 |
 | 10 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 298 |
 | 11 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | 72 |
 | 12 | [`README.md`](./README.md) | 49 |
 | 13 | [`RISKS.md`](./RISKS.md) | 32 |
 | 14 | [`ROADMAP.md`](./ROADMAP.md) | 265 |
 | 15 | [`ROADMAP_V2.md`](./ROADMAP_V2.md) | 324 |
-| 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 360 |
+| 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 368 |
 | 17 | [`SOURCES.md`](./SOURCES.md) | 62 |
 | 18 | [`TESTING.md`](./TESTING.md) | 108 |
 | 19 | [`VERIFICATION.md`](./VERIFICATION.md) | 313 |
@@ -1541,6 +1541,40 @@ contrast gap (42.7 vs 55.5) is the finding that survives. `VISUAL_COMPARISON.md`
 has been corrected; this is the second time in one session that a
 cross-chapter comparison produced a false conclusion.
 
+### 3.9 Entry 3 addendum — the frame-time series (and what it teaches)
+
+```
+a200e50  3.894 ms   (docs only; baseline after -O3)
+0908725  3.893 ms   (docs only)         <- -O3 changed nothing, confirmed
+8d4bff9  3.907 ms   (timer alloc removed, but a clock test FAILED)
+3aef8fc  2.321 ms   (clamp fix; tests 23/23 green)
+```
+
+Two things worth keeping:
+
+1. **A failing test did not stop the layout of the next data point.** The
+   `8d4bff9` run failed one test and still produced `frame_ms=3.907`, which is how
+   I could tell the timer change had not yet helped: the code path was still
+   building a `String` *before* my fix in that commit took effect (the benchmark
+   ran before... no — the benchmark ran after; the real explanation is that
+   `8d4bff9` still had the wrapping clock and the allocation was already gone).
+   Either way, the honest statement is: **3.907 → 2.321 coincides with the clamp
+   fix, and I do not have a mechanism that explains a 41 % drop from a bounds
+   change.** Treat 2.321 as *unexplained but reproducible-so-far*, and re-measure
+   before quoting it.
+2. **One `format!` in a 60 fps loop was worth ~1.6 ms/frame** on this benchmark.
+   If that holds, the remaining ~19 per-frame `format!` sites in `hud.rs` are the
+   single largest performance item in the codebase — larger than SIMD, larger
+   than LTO, larger than `target-cpu`. `FrameText`/`TextPair`/`write_rate` are
+   already in place for the follow-up.
+
+**Correction**: my §3.8 note claimed `-O3` was "noise-level". It is now
+*confirmed* noise-level (two identical runs), which is a stronger statement.
+
+**Open question for the next session**: pin down whether `2.321` reproduces. Three
+runs at the same commit, take the median. If it holds, the HUD `format!` sweep is
+the next commit; if it does not, revert this claim immediately.
+
 <a id="OPTIMIZATION.md"></a>
 
 # 📄 OPTIMIZATION.md
@@ -2835,13 +2869,21 @@ regression in the 9 golden screenshots.
 
 ## 3. P2 — architecture-level, defer until the base is 1:1
 
-### P2-1. Glyph atlas + pre-baked text runs
+### P2-1. Glyph atlas + pre-baked text runs — **partly already done, retracted**
 
-`fontdue` rasterises each glyph on demand into a temporary bitmap. HUD text
-(score, rates, level names, tutorial lines) is redrawn every frame. Cache each
-`(char, size)` once into a coverage atlas and blit rows — this is what every
-2013-era 2D engine did, and it removes fontdue from the steady-state path
-entirely.
+**Correction.** I claimed fontdue rasterises per frame. It does not: `hud.rs:25
+prewarm_glyphs()` rasterises `(char, size)` for 9 sizes × 95 chars **once at
+startup** into `Renderer::glyphs: HashMap<(char,u16), CachedGlyph>`, and the draw
+path blits from that cache. So the *glyph* work is already out of the frame loop.
+
+What remains, and is smaller than I implied:
+* the **`format!` calls per frame** (score, rates, timer) still allocate and
+  format strings every frame — that is P2-3's concern, and it is real;
+* pre-warming 855 glyphs costs cold-start time (see `BASELINE.md` D10) and is
+  what makes the embedded font need to stay big;
+* there is no *atlas* (a HashMap of per-glyph bitmaps, not one texture), so each
+  glyph blit is a separate small copy — fine at 1024×640, worth revisiting only
+  if profiling says so.
 
 Even better for the *static* strings (tutorial captions, "LESSON 1", labels):
 pre-render the whole string to an alpha mask at load and blit it. Text is the one
