@@ -437,3 +437,34 @@ Emit `ci-out/logs/metrics.txt` on every run (done in this commit) so
   <https://docs.rs/iai-callgrind>
 * Microsoft Pragmatic Rust Guidelines — performance.
   <https://microsoft.github.io/rust-guidelines/guidelines/performance/>
+
+
+## Open finding: frame time explodes mid-run (unresolved, 2026-12-05)
+
+**Symptom.** In `slime-bench`, scene `D_matrix` (GeneratorFillLab, 17 generators)
+renders the first 60 frames in ~4 ms/frame and the *next* 60 in ~240 ms/frame. A
+control run with the HUD held at `Clean` also shows ~240 ms, so the jump is not the
+diagnostic HUD and not `HudMode`.
+
+**What is ruled out.**
+- Backdrop re-bake: `current_bake_key` is a pure function of mode/theme/level and a
+  hash of every generator's (x, y, kind, level, scale) plus every wall. None of
+  those change during `step()`; the key is stable, so `ensure_baked_bg` returns early.
+- Sim growth: counts printed before and after each block were identical --
+  `gens=17 packets=0 bolts=0 splashes=0 beams=0 bubbles=9 tags=0`. `sim_ms` stayed
+  at 0.0008. The scene does not change.
+- Text glyph cache: all sizes in `PREWARM_SIZES` are prewarmed at construction.
+
+**What the profile says.** `draw_generator` is 46 % inclusive of the whole run and
+`draw_text_left` 4.9 %. That is consistent with `draw_generator` being slow, not with
+it getting 60x slower.
+
+**What this is probably not.** I could not reproduce the jump under callgrind, and
+the instrumentation I added to localise it raised the deterministic instruction total
+from 6.49 B to 11.14 B, i.e. it moved the gate that protects every other measurement.
+That instrumentation was reverted. **This finding is therefore open, and it is not
+being reported as a fix.**
+
+**Next step, if resumed.** Copy the benchmark loop into a unit test in `slime-render`
+and time `render_into` twice on the same `SimState` with an assertion on the ratio.
+A 60x step is easy to bisect; a wall-clock number in a log is not.
