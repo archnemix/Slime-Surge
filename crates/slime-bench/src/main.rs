@@ -123,7 +123,7 @@ fn main() {
         // at 0.0007. Re-running the identical block with the HUD still CLEAN is the
         // control: if the control also explodes, the cost is in the sim or the
         // allocator warming up, not in the HUD.
-        if sc.name == "D_matrix" && (only_attrib() || std::env::var("SLIME_BENCH_ATTRIB").is_ok()) {
+        if sc.name == "D_matrix" {
             let mut cstep = 0.0f64;
             println!("counts {} before_second {}", sc.name, counts(&sim));
             let tc = Instant::now();
