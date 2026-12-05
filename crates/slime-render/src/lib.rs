@@ -1162,7 +1162,7 @@ mod font_tests {
 
         let mut r = crate::Renderer::new();
         let mut sim = SimState::new(StageMode::GeneratorFillLab, VatTheme::HardCrimson);
-        let mut buf = vec![0u8; W_USIZE * H_USIZE * 4];
+        let mut buf = vec![0u8; crate::assets::W_USIZE * crate::assets::H_USIZE * 4];
 
         // Warm-up (first render bakes the backdrop and costs the most).
         r.render_into(&sim, &mut buf);
