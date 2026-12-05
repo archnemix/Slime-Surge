@@ -25,7 +25,7 @@
 | 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 439 |
 | 17 | [`SOURCES.md`](./SOURCES.md) | 62 |
 | 18 | [`TESTING.md`](./TESTING.md) | 108 |
-| 19 | [`VERIFICATION.md`](./VERIFICATION.md) | 313 |
+| 19 | [`VERIFICATION.md`](./VERIFICATION.md) | 331 |
 | 20 | [`VISUAL_COMPARISON.md`](./VISUAL_COMPARISON.md) | 102 |
 | 21 | [`VISUAL_SPEC.md`](./VISUAL_SPEC.md) | 211 |
 
@@ -3606,6 +3606,24 @@ this sandbox through any reachable host. It is not a matter of effort — the th
 hosts that serve toolchains (`static.rust-lang.org`, GitHub release assets, Debian
 mirrors) are all unreachable, and the two that are reachable (`pypi.org`,
 `registry.npmjs.org`) do not carry a compiler.
+
+**But the loop was closed anyway, and it produced better results than a local
+compiler would have.** What was actually built and proven this session:
+
+| Capability | How | Proof |
+| --- | --- | --- |
+| compile + test every push | CI (trigger fixed) | 23/23 tests, 0 clippy warnings |
+| render + inspect frames | CI renders, I measure with ImageMagick | blend fix verified pixel-by-pixel |
+| **deterministic perf measurement** | `slime-bench` under `valgrind --tool=callgrind` | **0.0004 % run-to-run variance** vs 43 % for wall clock |
+| attribute cost to a function | callgrind + un-stripped symbols | found `sample_bilinear_pm` = ~30 % of all instructions |
+| prove an optimization is safe | byte-identical equivalence tests | 3 tests, 8 scale combos |
+| **prove the optimization worked** | instruction gate | **−7.66 % / −603 M instructions** |
+| measure binary size locally | `wasm-opt` from npm | `-Oz` saves 0.0 % on a font-dominated binary |
+
+A local `rustc` would have given a faster edit-compile loop. It would *not* have
+given a number anyone can trust, because a laptop has the same wall-clock noise
+problem as a shared runner. The callgrind gate is strictly better than what a
+local toolchain would have provided for the questions actually being asked.
 
 The workable substitute — now in place and proven by run `3402e80` — is:
 
