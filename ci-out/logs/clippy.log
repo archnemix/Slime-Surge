@@ -1,57 +1,7 @@
 [1m[92m    Updating[0m crates.io index
 [1m[92m     Locking[0m 219 packages to highest compatible versions
 [1m[92m      Adding[0m zune-jpeg v0.4.21 [1m[33m(available: v0.5.15)[0m
-[1m[92m Downloading[0m crates ...
-[1m[92m  Downloaded[0m adler2 v2.0.1
-[1m[92m  Downloaded[0m arrayref v0.3.9
-[1m[92m  Downloaded[0m arrayvec v0.7.9
-[1m[92m  Downloaded[0m allocator-api2 v0.2.22
-[1m[92m  Downloaded[0m strict-num v0.1.1
-[1m[92m  Downloaded[0m bitflags v2.13.2
-[1m[92m  Downloaded[0m cfg-if v1.0.5
-[1m[92m  Downloaded[0m core_maths v0.1.1
-[1m[92m  Downloaded[0m equivalent v1.0.3
-[1m[92m  Downloaded[0m zune-core v0.4.12
-[1m[92m  Downloaded[0m fdeflate v0.3.7
-[1m[92m  Downloaded[0m simd-adler32 v0.3.10
-[1m[92m  Downloaded[0m foldhash v0.1.5
-[1m[92m  Downloaded[0m crc32fast v1.5.6
-[1m[92m  Downloaded[0m tiny-skia-path v0.12.0
-[1m[92m  Downloaded[0m bytemuck v1.25.2
-[1m[92m  Downloaded[0m miniz_oxide v0.8.9
-[1m[92m  Downloaded[0m log v0.4.35
-[1m[92m  Downloaded[0m miniz_oxide v0.9.1
-[1m[92m  Downloaded[0m zune-jpeg v0.4.21
-[1m[92m  Downloaded[0m flate2 v1.1.11
-[1m[92m  Downloaded[0m libm v0.2.16
-[1m[92m  Downloaded[0m png v0.18.1
-[1m[92m  Downloaded[0m fontdue v0.9.5
-[1m[92m  Downloaded[0m hashbrown v0.15.5
-[1m[92m  Downloaded[0m ttf-parser v0.25.1
-[1m[92m  Downloaded[0m zlib-rs v0.6.9
-[1m[92m  Downloaded[0m tiny-skia v0.12.0
-[1m[92m    Checking[0m simd-adler32 v0.3.10
-[1m[92m   Compiling[0m crc32fast v1.5.6
-[1m[92m    Checking[0m adler2 v2.0.1
-[1m[92m   Compiling[0m libm v0.2.16
-[1m[92m    Checking[0m cfg-if v1.0.5
-[1m[92m    Checking[0m miniz_oxide v0.9.1
-[1m[92m    Checking[0m miniz_oxide v0.8.9
-[1m[92m    Checking[0m fdeflate v0.3.7
-[1m[92m    Checking[0m bitflags v2.13.2
-[1m[92m    Checking[0m bytemuck v1.25.2
-[1m[92m    Checking[0m foldhash v0.1.5
-[1m[92m    Checking[0m strict-num v0.1.1
-[1m[92m    Checking[0m arrayref v0.3.9
-[1m[92m    Checking[0m allocator-api2 v0.2.22
-[1m[92m    Checking[0m equivalent v1.0.3
-[1m[92m    Checking[0m tiny-skia-path v0.12.0
-[1m[92m    Checking[0m hashbrown v0.15.5
-[1m[92m    Checking[0m log v0.4.35
-[1m[92m    Checking[0m arrayvec v0.7.9
-[1m[92m    Checking[0m zune-core v0.4.12
 [1m[92m    Checking[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
-[1m[92m    Checking[0m zune-jpeg v0.4.21
 [1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
    [1m[94m--> [0mcrates/slime-core/src/ai.rs:248:35
     [1m[94m|[0m
@@ -66,7 +16,6 @@
 [1m[94m248[0m [92m+ [0m                    if sum > 0 && best_rival.[92mis_none_or[0m(|b| sum > b.1) {
     [1m[94m|[0m
 
-[1m[92m    Checking[0m flate2 v1.1.11
 [1m[33mwarning[0m[1m: manual implementation of `Option::map`[0m
    [1m[94m--> [0mcrates/slime-core/src/ai.rs:690:21
     [1m[94m|[0m
@@ -196,9 +145,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
-[1m[92m    Checking[0m png v0.18.1
-[1m[92m    Checking[0m core_maths v0.1.1
-[1m[92m    Checking[0m ttf-parser v0.25.1
 [1m[33mwarning[0m[1m: this `map_or` can be simplified[0m
     [1m[94m--> [0mcrates/slime-core/src/simulation.rs:1024:57
      [1m[94m|[0m
@@ -251,7 +197,6 @@
      [1m[94m|[0m [1m[92m|_____________________^[0m
      [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
 
-[1m[92m    Checking[0m tiny-skia v0.12.0
 [1m[33mwarning[0m[1m: manual implementation of `.is_multiple_of()`[0m
    [1m[94m--> [0mcrates/slime-core/src/types.rs:288:12
     [1m[94m|[0m
@@ -324,9 +269,8 @@
 [1m[94m434[0m [92m+ [0m        assert!(s.bonus_orb.as_ref().[92mis_some_and[0m(|o| o.landed));
     [1m[94m|[0m
 
-[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (1 duplicate) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 12 suggestions)
-[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (15 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 6 suggestions)
-[1m[92m    Checking[0m fontdue v0.9.5
+[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (5 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 14 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (11 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 4 suggestions)
 [1m[92m    Checking[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[33mwarning[0m[1m: unused attribute[0m
     [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1009:1
@@ -508,8 +452,8 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
-[1m[33mwarning[0m: `slime-render` (lib test) generated 14 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 2 suggestions)
-[1m[33mwarning[0m: `slime-render` (lib) generated 14 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 3 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib test) generated 14 warnings (14 duplicates)
+[1m[33mwarning[0m: `slime-render` (lib) generated 14 warnings (run `cargo clippy --fix --lib -p slime-render -- ` to apply 5 suggestions)
 [1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
 [1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
@@ -538,6 +482,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 2 suggestions)
-[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (2 duplicates) (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 1 suggestion)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 8.74s
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (2 duplicates) (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 1 suggestion)
+[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 2 suggestions)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 6.43s
