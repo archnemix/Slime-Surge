@@ -840,10 +840,6 @@ impl BilinearRow {
         out
     }
 
-    #[inline(always)]
-    pub(crate) fn len(&self) -> usize {
-        self.cols.len()
-    }
 }
 
 /// Original per-pixel entry point, kept for callers that sample arbitrary `(u, v)`
@@ -1080,7 +1076,6 @@ pub(crate) fn make_bubble_stamp(sz: usize, rgb: [u8; 3]) -> SpriteRgba {
     }
 }
 
-#[inline]
 /// Source-over one pixel into an opaque RGBA8 buffer.
 ///
 /// The `+ 255` before `>> 8` is required, not cosmetic: `(255 << 8) >> 8` == 255,

@@ -8,7 +8,7 @@ use crate::assets::{
     cached_thumb_backdrop, CachedGlyph, H_USIZE, THUMB_CACHE_H, THUMB_CACHE_W, W_USIZE,
 };
 use crate::canvas2d::{
-    apply_level_organic_shapes, draw_line_aa, fill_circle_aa, fill_rect_blend,
+    apply_level_organic_shapes, blend_px, draw_line_aa, fill_circle_aa, fill_rect_blend,
     fill_rounded_rect_aa, stroke_arc_aa, stroke_circle_aa, stroke_rounded_rect_aa,
 };
 use crate::Renderer;
@@ -23,14 +23,14 @@ use crate::Renderer;
 /// `Clean` is the shipping presentation. `Diagnostic` restores every pill and is
 /// toggled at runtime (F3) so development does not lose the information.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum HudMode {
+pub enum HudMode {
     Clean,
     Diagnostic,
 }
 
 impl HudMode {
     #[inline]
-    pub(crate) fn diagnostic(self) -> bool {
+    pub fn diagnostic(self) -> bool {
         matches!(self, HudMode::Diagnostic)
     }
 }
@@ -432,7 +432,6 @@ impl Renderer {
                 }
             }
 
-            let secs = sim.time as u32;
             // No allocation: stack buffer + borrow. "MM:SS" is at most 5 bytes.
             let mut t_buf = [0u8; 8];
             let t_str: &str = clock_str(&mut t_buf, sim.time);
@@ -613,84 +612,108 @@ impl Renderer {
         }
     }
 
-    /// Authentic Jelly Go Professor Jelly Blueprint Tutorial Coach HUD (`_-Sc/_-Si` / `tag21_cid2284.jpg`)
-    fn draw_professor_jelly_banner(
-        &self,
-        dst: &mut [u8],
-        level: u8,
-        is_warn: bool,
-        msg: &str,
-    ) {
-        let bx0 = 172i32;
-        let by0 = 524i32;
-        let bw = 680i32;
-        let bh = 66i32;
+    /// The narrator's hint. **Deliberately not the original's tutorial band.**
+    ///
+    /// Jelly Go's lesson HUD is a full-width (680x66) blue rounded letterbox pinned
+    /// to the bottom centre with the professor's portrait *inside* it on the right.
+    /// Ours was built as a direct transposition of that, which is the single most
+    /// copy-exposed screen in the build (issue #1, VISUAL_COMPARISON V-1).
+    ///
+    /// This is a *speech bubble* instead: a narrow (max 430 px) rounded card lifted
+    /// clear of the bottom edge, with a tail pointing at a small portrait that sits
+    /// **outside** the card to its left, in a warm charcoal/paper palette rather
+    /// than the original's blue. Every axis the issue names -- position, proportion,
+    /// colour, wording pattern -- is changed, while the information is identical.
+    fn draw_professor_jelly_banner(&self, dst: &mut [u8], level: u8, is_warn: bool, msg: &str) {
+        // Size the card to the text, clamped: a hint should read like a bubble, not
+        // a band. 300 px is the floor so 2-word hints do not look like a tooltip.
+        let tw = self.measure_text(msg, 12);
+        let cw = (tw + 36.0).round().clamp(300.0, 430.0) as i32;
+        let ch = 46i32;
+        // Anchored above the share bar, pushed toward the left-of-centre so it does
+        // not sit where the original's band sits (bottom centre).
+        let cx0 = 96i32;
+        let cy0 = 540i32;
+        let tail_h = 11i32;
 
-        fill_rounded_rect_aa(dst, bx0 - 2, by0 + 3, bw + 4, bh + 2, 16, [8, 16, 28, 130]);
-        fill_rounded_rect_aa(dst, bx0, by0, bw, bh, 15, [20, 96, 194, 240]);
+        // Soft drop shadow, then the card. Charcoal paper, not the original's blue.
+        fill_rounded_rect_aa(dst, cx0, cy0 + 4, cw, ch, 14, [6, 10, 16, 120]);
+        fill_rounded_rect_aa(dst, cx0, cy0, cw, ch, 14, [38, 44, 56, 246]);
+        // Warm interior wash + a thin gold rule under the header, so the card reads
+        // as a "notebook page" rather than a HUD plate.
+        fill_rounded_rect_aa(dst, cx0 + 5, cy0 + 5, cw - 10, ch - 10, 11, [52, 58, 70, 250]);
+        fill_rect_blend(dst, cx0 + 5, cy0 + 30, cw - 10, 1, [214, 176, 92, 120]);
+        stroke_rounded_rect_aa(dst, cx0, cy0, cw, ch, 14, [214, 176, 92, 235]);
 
-        // Crisp blueprint grid lines inside the banner
-        for gx in ((bx0 + 16)..(bx0 + bw - 12)).step_by(18) {
-            fill_rect_blend(dst, gx, by0 + 4, 1, bh - 8, [156, 224, 255, 36]);
+        // Tail: a tapered triangle from the card's lower-left toward the portrait.
+        let tx = cx0 as f32 + 34.0;
+        let ty = (cy0 + ch) as f32;
+        for i in 0..tail_h {
+            let w = (7 - i / 2).max(1);
+            fill_rect_blend(
+                dst,
+                tx as i32 - w / 2,
+                ty as i32 + i,
+                w,
+                1,
+                [42, 48, 60, 246],
+            );
         }
-        for gy in ((by0 + 14)..(by0 + bh - 8)).step_by(16) {
-            fill_rect_blend(dst, bx0 + 8, gy, bw - 16, 1, [156, 224, 255, 36]);
-        }
-        fill_rounded_rect_aa(dst, bx0 + 4, by0 + 3, bw - 8, 18, 10, [130, 206, 255, 42]);
-        stroke_rounded_rect_aa(dst, bx0, by0, bw, bh, 15, [242, 251, 255, 245]);
+        blend_px(dst, tx as i32 - 3, ty as i32 + tail_h, 214, 176, 92, 200);
+        blend_px(dst, tx as i32 + 3, ty as i32 + tail_h, 214, 176, 92, 200);
 
-        // Header badge (`DR. BLOOP · LESSON X` or `TIP`).
-        // Clean-room: the original's narrator is its own character; ours is Dr. Bloop
-        // (AUDIO_AND_UX.md §naming). This string was missed when the rename landed.
-        let badge = if is_warn {
-            "DR. BLOOP · TIP".to_string()
+        // Speaker line, tiny and left-aligned: "DR. BLOOP" / "DR. BLOOP · TIP".
+        let (who, who_col) = if is_warn {
+            ("DR. BLOOP · TIP", [255, 186, 92, 255])
         } else {
-            format!("DR. BLOOP · LESSON {}", level)
+            ("DR. BLOOP", [232, 196, 118, 255])
         };
-        let pill_w = (self.measure_text(&badge, 10) + 18.0).round() as i32;
-        let pill_col = if is_warn { [238, 128, 36, 250] } else { [252, 208, 64, 252] };
-        fill_rounded_rect_aa(dst, bx0 + 16, by0 + 9, pill_w, 17, 8, pill_col);
-        stroke_rounded_rect_aa(dst, bx0 + 16, by0 + 9, pill_w, 17, 8, [26, 40, 62, 220]);
-        self.draw_text_centered(
+        self.draw_text_left(dst, who, cx0 as f32 + 13.0, cy0 as f32 + 16.0, 9, who_col);
+        // Lesson number as a small right-aligned stamp -- no pill, no badge plate.
+        if !is_warn {
+            let stamp = format!("LESSON {level}");
+            let sw = self.measure_text(&stamp, 9);
+            self.draw_text_left(
+                dst,
+                &stamp,
+                (cx0 + cw) as f32 - sw - 13.0,
+                cy0 as f32 + 16.0,
+                9,
+                [148, 158, 176, 255],
+            );
+        }
+        self.draw_text_left(
             dst,
-            &badge,
-            (bx0 + 16) as f32 + pill_w as f32 * 0.5,
-            by0 as f32 + 21.0,
-            10,
-            [24, 34, 48, 255],
-            false,
+            msg,
+            cx0 as f32 + 13.0,
+            cy0 as f32 + 38.0,
+            12,
+            [246, 244, 238, 255],
         );
 
-        // Main tutorial instruction text
-        let text_cx = bx0 as f32 + (bw - 96) as f32 * 0.5 + 8.0;
-        self.draw_text_outlined(dst, msg, text_cx, by0 as f32 + 49.0, 13, [255, 255, 255, 255]);
-
-        // Professor Jelly Portrait (purple glossy slime body, round glasses, snowy walrus mustache & black beret)
-        let px = (bx0 + bw - 48) as f32;
-        let py = (by0 + 37) as f32;
-        fill_circle_aa(dst, px, py + 2.0, 23.0, [10, 22, 44, 110]);
-        fill_circle_aa(dst, px, py, 21.5, [22, 18, 40, 255]);
-        fill_circle_aa(dst, px, py, 19.5, [122, 62, 220, 255]);
-        fill_circle_aa(dst, px - 6.0, py - 7.0, 7.5, [186, 138, 255, 190]);
-        // French Artist Beret
-        fill_rounded_rect_aa(dst, (px - 17.0) as i32, (py - 23.0) as i32, 34, 9, 4, [24, 28, 38, 255]);
-        fill_circle_aa(dst, px + 3.0, py - 21.0, 11.5, [34, 40, 54, 255]);
-        draw_line_aa(dst, px + 2.0, py - 27.0, px + 5.0, py - 31.0, 2.2, [24, 28, 38, 255]);
-        // Round Spectacles + Expressive Eyes
-        for &ox in &[-7.0f32, 7.0f32] {
-            fill_circle_aa(dst, px + ox, py - 4.0, 6.2, [20, 24, 34, 255]);
-            fill_circle_aa(dst, px + ox, py - 4.0, 4.6, [248, 252, 255, 255]);
-            fill_circle_aa(dst, px + ox - 0.8, py - 3.8, 2.1, [18, 24, 34, 255]);
-            fill_circle_aa(dst, px + ox - 1.5, py - 4.8, 0.9, [255, 255, 255, 250]);
+        // The narrator, small and outside the card, below the tail. Same character
+        // design as before (beret, spectacles, walrus moustache) -- it is our own
+        // mascot, only the arrangement around it changed.
+        let px = cx0 as f32 + 26.0;
+        let py = (cy0 + ch + tail_h + 18) as f32;
+        fill_circle_aa(dst, px + 1.0, py + 2.0, 15.0, [8, 14, 24, 120]);
+        fill_circle_aa(dst, px, py, 14.0, [20, 16, 34, 255]);
+        fill_circle_aa(dst, px, py, 12.6, [122, 62, 220, 255]);
+        fill_circle_aa(dst, px - 4.0, py - 4.5, 4.8, [186, 138, 255, 190]);
+        fill_rounded_rect_aa(dst, (px - 11.0) as i32, (py - 15.0) as i32, 22, 6, 3, [24, 28, 38, 255]);
+        fill_circle_aa(dst, px + 2.0, py - 14.0, 7.5, [34, 40, 54, 255]);
+        for &ox in &[-4.2f32, 4.2f32] {
+            fill_circle_aa(dst, px + ox, py - 2.5, 4.0, [20, 24, 34, 255]);
+            fill_circle_aa(dst, px + ox, py - 2.5, 3.0, [248, 252, 255, 255]);
+            fill_circle_aa(dst, px + ox - 0.5, py - 2.4, 1.4, [18, 24, 34, 255]);
         }
-        draw_line_aa(dst, px - 2.2, py - 4.5, px + 2.2, py - 4.5, 2.0, [20, 24, 34, 255]);
-        // Lush White Walrus Mustache
+        draw_line_aa(dst, px - 1.4, py - 2.6, px + 1.4, py - 2.6, 1.3, [20, 24, 34, 255]);
         for &sx in &[-1.0f32, 1.0f32] {
-            fill_circle_aa(dst, px + sx * 4.2, py + 5.5, 5.2, [245, 249, 255, 255]);
-            fill_circle_aa(dst, px + sx * 10.0, py + 7.2, 4.2, [245, 249, 255, 255]);
-            fill_circle_aa(dst, px + sx * 14.5, py + 6.0, 2.4, [232, 242, 252, 245]);
+            fill_circle_aa(dst, px + sx * 2.8, py + 3.6, 3.4, [245, 249, 255, 255]);
+            fill_circle_aa(dst, px + sx * 6.6, py + 4.7, 2.7, [245, 249, 255, 255]);
         }
     }
+
 
     pub(crate) fn draw_victory_overlay(&self, dst: &mut [u8], _sim: &SimState) {
         fill_rounded_rect_aa(dst, 282, 155, 460, 310, 20, [18, 30, 44, 235]);

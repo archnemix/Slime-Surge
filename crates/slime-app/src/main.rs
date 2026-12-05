@@ -3,12 +3,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use slime_render::HudMode;
 use slime_core::{
     Faction, GeneratorKind, LabWeapon, RadialAction, SimState, StageMode, VatTheme, CANVAS_H,
     CANVAS_W,
 };
-use slime_render::{render_level_thumb, Renderer};
+use slime_render::{render_level_thumb, HudMode, Renderer};
 use tiny_skia::Pixmap;
 
 fn render_png(renderer: &mut Renderer, sim: &SimState, path: &PathBuf) {
