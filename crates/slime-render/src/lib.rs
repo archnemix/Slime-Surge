@@ -312,14 +312,28 @@ impl Renderer {
     }
 
     pub fn render_into(&mut self, sim: &SimState, out_rgba: &mut [u8]) {
+        // Phase timing, off unless SLIME_PHASE_TIMING is set. Used to find which
+        // stage of the frame absorbs the cost when frame time jumps mid-run.
+        let phase = std::env::var_os("SLIME_PHASE_TIMING").is_some();
+        let mut t_prev = std::time::Instant::now();
+        let mut mark = |label: &str, t_prev: &mut std::time::Instant| {
+            if phase {
+                let now = std::time::Instant::now();
+                eprintln!("phase {label} {:.3}", now.duration_since(*t_prev).as_secs_f64() * 1000.0);
+                *t_prev = now;
+            }
+        };
         let expected = W_USIZE * (CANVAS_H as usize) * 4;
         assert!(out_rgba.len() >= expected);
         let dst = &mut out_rgba[..expected];
 
         self.ensure_baked_bg(sim);
+        mark("bake", &mut t_prev);
         dst.copy_from_slice(&self.bg_baked);
+        mark("copy", &mut t_prev);
 
         self.draw_ambient_bubbles(dst, sim);
+        mark("ambient", &mut t_prev);
 
         if sim.mode == StageMode::MenuPreview {
             return;
@@ -334,6 +348,7 @@ impl Renderer {
         let zoom_scale = if is_single_zoom { 1.85 } else { 1.0 };
 
         self.draw_fort_ranges_and_selection(dst, sim, is_single_zoom);
+        mark("forts", &mut t_prev);
 
         let show_all_stat_pills = sim.mode == StageMode::GeneratorFillLab;
         let gaze_target = if sim.mode == StageMode::InteractiveArena {
@@ -401,9 +416,13 @@ impl Renderer {
             );
         }
 
+        mark("generators", &mut t_prev);
         self.draw_bonus_spotlight_and_orb(dst, sim);
+        mark("orb", &mut t_prev);
         self.draw_combat_effects(dst, sim, is_single_zoom, zoom_scale);
+        mark("combat", &mut t_prev);
         self.draw_hud(dst, sim, is_single_zoom, self.hud_mode);
+        mark("hud", &mut t_prev);
     }
 
     #[allow(clippy::too_many_arguments)]

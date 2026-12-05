@@ -1,21 +1,21 @@
-name: probe-attrib
+name: Slime-Surge Probe
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe.yml'
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: install valgrind
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
       - name: build
         run: cargo build --profile profiling -p slime-bench
-      - name: run attrib only under callgrind
+      - name: phase timing
         run: |
-          SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=20 ./target/profiling/slime-bench 2>&1 | tee /tmp/wall.txt
-          valgrind --tool=callgrind --callgrind-out-file=/tmp/cg.out \
-            env SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=20 ./target/profiling/slime-bench > /dev/null 2>&1
+          SLIME_PHASE_TIMING=1 SLIME_BENCH_ONLY=attrib SLIME_BENCH_FRAMES=8 \
+            ./target/profiling/slime-bench 2>/tmp/phases.txt | tee /tmp/wall.txt
           echo "=== wall ==="; cat /tmp/wall.txt
-          echo "=== top inclusive ==="
-          callgrind_annotate --inclusive=yes --threshold=80 /tmp/cg.out 2>/dev/null | head -45
+          echo "=== phases (first 6 frames vs last 6 frames) ==="
+          awk '/phase /{split($0,a," "); k=a[2]" "a[3]; n[k]++; s[k]+=a[3]; if(n[k]<=2) print}' /tmp/phases.txt | head -60
