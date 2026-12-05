@@ -18,9 +18,9 @@ fn blend_slice_px(dst: &mut [u8], w: usize, h: usize, x: i32, y: i32, r: u8, g: 
     let i = (y as usize * w + x as usize) * 4;
     let au = a as u32;
     let ia = 255 - au;
-    dst[i] = ((r as u32 * au + dst[i] as u32 * ia) >> 8) as u8;
-    dst[i + 1] = ((g as u32 * au + dst[i + 1] as u32 * ia) >> 8) as u8;
-    dst[i + 2] = ((b as u32 * au + dst[i + 2] as u32 * ia) >> 8) as u8;
+    dst[i] = ((r as u32 * au + dst[i] as u32 * ia + 255) >> 8) as u8;
+    dst[i + 1] = ((g as u32 * au + dst[i + 1] as u32 * ia + 255) >> 8) as u8;
+    dst[i + 2] = ((b as u32 * au + dst[i + 2] as u32 * ia + 255) >> 8) as u8;
 }
 
 fn slice_fill_ellipse(
@@ -674,11 +674,11 @@ pub(crate) fn blit_sprite_raw(dst: &mut [u8], spr: &SpriteRgba, ox: i32, oy: i32
             }
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
-            dst[di] = (spr.px[si] as u32 + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di] = (spr.px[si] as u32 + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
             dst[di + 1] =
-                (spr.px[si + 1] as u32 + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+                (spr.px[si + 1] as u32 + ((dst[di + 1] as u32 * ia + 255) >> 8)).min(255) as u8;
             dst[di + 2] =
-                (spr.px[si + 2] as u32 + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+                (spr.px[si + 2] as u32 + ((dst[di + 2] as u32 * ia + 255) >> 8)).min(255) as u8;
         }
     }
 }
@@ -715,12 +715,12 @@ pub(crate) fn blit_sprite_alpha(
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
             dst[di] =
-                (((spr.px[si] as u32 * amul) >> 8) + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 1] = (((spr.px[si + 1] as u32 * amul) >> 8)
-                + ((dst[di + 1] as u32 * ia) >> 8))
+                ((((spr.px[si] as u32 * amul) + 255) >> 8) + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
+            dst[di + 1] = ((((spr.px[si + 1] as u32 * amul) + 255) >> 8)
+                + ((dst[di + 1] as u32 * ia + 255) >> 8))
                 .min(255) as u8;
-            dst[di + 2] = (((spr.px[si + 2] as u32 * amul) >> 8)
-                + ((dst[di + 2] as u32 * ia) >> 8))
+            dst[di + 2] = ((((spr.px[si + 2] as u32 * amul) + 255) >> 8)
+                + ((dst[di + 2] as u32 * ia + 255) >> 8))
                 .min(255) as u8;
         }
     }
@@ -760,11 +760,11 @@ pub(crate) fn blit_sprite_scaled_alpha(
             }
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
-            dst[di] = (((p[0] * amul) >> 8) + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di] = ((((p[0] * amul) + 255) >> 8) + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
             dst[di + 1] =
-                (((p[1] * amul) >> 8) + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+                (((p[1] * amul) >> 8) + ((dst[di + 1] as u32 * ia + 255) >> 8)).min(255) as u8;
             dst[di + 2] =
-                (((p[2] * amul) >> 8) + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+                (((p[2] * amul) >> 8) + ((dst[di + 2] as u32 * ia + 255) >> 8)).min(255) as u8;
         }
     }
 }
@@ -832,9 +832,9 @@ pub(crate) fn blit_sprite_scaled_raw(
             }
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
-            dst[di] = (p[0] + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 1] = (p[1] + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 2] = (p[2] + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di] = (p[0] + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
+            dst[di + 1] = (p[1] + ((dst[di + 1] as u32 * ia + 255) >> 8)).min(255) as u8;
+            dst[di + 2] = (p[2] + ((dst[di + 2] as u32 * ia + 255) >> 8)).min(255) as u8;
         }
     }
 }
@@ -1000,6 +1000,13 @@ pub(crate) fn make_bubble_stamp(sz: usize, rgb: [u8; 3]) -> SpriteRgba {
 }
 
 #[inline]
+/// Source-over one pixel into an opaque RGBA8 buffer.
+///
+/// The `+ 255` before `>> 8` is required, not cosmetic: `(255 << 8) >> 8` == 255,
+/// whereas a bare `x >> 8` maps a fully-opaque source (a == 255, ia == 0) to
+/// `r * 255 >> 8` == 254, so every opaque draw darkened by one level. See
+/// `docs/audit/OPTIMIZATION.md` P0-2 / `BASELINE.md` D13.
+#[inline(always)]
 pub(crate) fn blend_px(dst: &mut [u8], x: i32, y: i32, r: u8, g: u8, b: u8, a: u8) {
     if x < 0 || y < 0 || x >= W_USIZE as i32 || y >= H_USIZE as i32 || a == 0 {
         return;
@@ -1007,9 +1014,16 @@ pub(crate) fn blend_px(dst: &mut [u8], x: i32, y: i32, r: u8, g: u8, b: u8, a: u
     let i = (y as usize * W_USIZE + x as usize) * 4;
     let au = a as u32;
     let ia = 255 - au;
-    dst[i] = ((r as u32 * au + dst[i] as u32 * ia) >> 8) as u8;
-    dst[i + 1] = ((g as u32 * au + dst[i + 1] as u32 * ia) >> 8) as u8;
-    dst[i + 2] = ((b as u32 * au + dst[i + 2] as u32 * ia) >> 8) as u8;
+    dst[i] = ((r as u32 * au + dst[i] as u32 * ia + 255) >> 8) as u8;
+    dst[i + 1] = ((g as u32 * au + dst[i + 1] as u32 * ia + 255) >> 8) as u8;
+    dst[i + 2] = ((b as u32 * au + dst[i + 2] as u32 * ia + 255) >> 8) as u8;
+}
+
+/// Rounding variant of the src-over blend for code that already unpacked
+/// `dst` into locals (`crates/slime-render/src/creatures.rs`, `hud.rs`).
+#[inline(always)]
+pub(crate) fn over_round(c_dst: u8, c_src: u8, a: u32) -> u8 {
+    (((c_src as u32 * a) + (c_dst as u32 * (255 - a)) + 255) >> 8) as u8
 }
 
 pub(crate) fn fill_circle_aa(dst: &mut [u8], cx: f32, cy: f32, r: f32, rgba: [u8; 4]) {

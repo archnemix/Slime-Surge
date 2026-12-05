@@ -1,0 +1,93 @@
+# Jelly Go vs. Slime Surge — Visual Comparison (measured)
+
+> **Date**: 2026-12-05. **Method**: real Jelly Go gameplay screenshot obtained by
+> image search, compared against our own CI render with ImageMagick region
+> statistics. This replaces the earlier claim that "no reference frames exist".
+>
+> **Honesty note**: this is **one** Jelly Go frame (800×600, chapter 1 gameplay
+> + HUD), not a frame-by-frame capture. It is enough to settle layout, palette,
+> and density questions and *not* enough to claim animation or timing fidelity.
+>
+> **Provenance / legal**: the reference frame at
+> `assets/jellygo_reference_ch1.png` is *AvoX Games' copyrighted screenshot*, kept
+> in this repository **solely** as a measured comparison target under the
+> clean-room rules in `JELLY_GO_REFERENCE.md` §4. It is **never** shipped in the
+> game, never loaded at runtime, and nothing in it may be traced, re-used as
+> source art, or included in a build. If the repo is ever made public or
+> distributed, move it to a private research branch first.
+
+## 1. The two frames
+
+| | Jelly Go | Slime Surge (L45 boss, `03_level45_boss.png`) |
+| --- | --- | --- |
+| Resolution | 800×600 (4:3) | 1024×640 (16:10) |
+| Chapter shown | 1 — green cave, big organic silhouettes | 3 — plum/aqua |
+| Whole-frame mean luminance | **97.8 / 255** | **66.8 / 255** |
+| Whole-frame std. dev. (contrast) | **55.5** | **37.3** |
+| Background | painted, layered, heavily vignetted | painted JPEG + procedural silhouettes |
+| Jelly sprites | hand-painted, glossy, **eyes**, hats | procedural shell + gloss + eyes |
+| Islands | ribbed *conical* pods, painted | rounded pedestals |
+| HUD | a bottom **dual bar** (blue vs red, fill = share) + a round settings button | top strip of pills + bottom dual bar |
+| Text on screen | **only numbers** inside jellies | many labels: "DEMO · LESSON 1 · Easy Meadow", "Red Spawner L0 · +0.4/s · 10/10 · x1.0", "SEND 5 -> vs 10 (HEAVY DEF)", timer |
+| Tutorial | Professor Jelly portrait in a bottom letterbox bar | same shape, blue box with portrait — **this is closely matched** |
+
+## 2. Measured gaps (all in the "fix" direction)
+
+1. **Brightness: we are 32% darker** (66.8 vs 97.8 mean). Part of this was the
+   off-by-one blend bug fixed in this commit (`RUST_PERFORMANCE.md` P0-2); part
+   is the choice of Chapter-3 plum art for the demo scene. Jelly Go's frames are
+   *saturated and bright*, with a strong warm light source at top centre.
+2. **Contrast: we are 33% flatter** (37.3 vs 55.5 sd). Jelly Go has deep darks
+   (the cave arms are near-black) and a near-white light bloom. We have neither
+   strongly. **This is the single biggest "doesn't feel like Jelly Go" factor**
+   and it is cheap to fix: deepen the vignette, add a real radial bloom, and
+   raise the background's mid-tone.
+3. **Layout: Jelly Go's HUD is 2 elements; ours is 9.** The top pill strip
+   (`Red Spawner L0 · +0.4/s · 10/10 · x1.0`, the DEMO/LESSON chip, the `00:00`
+   bracket) is *debug UI that leaked into the product*. Jelly Go shows only the
+   bottom dual bar and the jellies' own numbers. **Target: move every pill into
+   a debug overlay toggled by a key.** This is the largest single fidelity win
+   available and costs no new art.
+4. **Islands: conical vs rounded.** Jelly Go's pedestals are ribbed cones that
+   read as *screws/whirlpools* — a strong, memorable silhouette. Ours are flat
+   rounded pads. Redrawing `pedestal.png` as a ribbed cone is a pure art task
+   with an outsized effect on "does this look like the game I remember".
+5. **Sprite gloss.** Jelly Go jellies have a hard white specular highlight, a
+   dark rim, and a coloured inner glow — three distinct bands. Ours are smooth
+   gradient + a soft gloss. Adding a **hard-edged** specular and a **dark rim**
+   is what makes them read as gelatin rather than as circles.
+6. **Two layers of depth.** Jelly Go has foreground cave arms *crossing in front
+   of* playable islands (dark, out-of-focus). We have background silhouettes
+   only. A foreground layer is what makes the playfield feel like a place.
+
+## 3. What is already close
+
+* The **tutorial letterbox** — portrait + text + blue panel — is a near-exact
+  citation of Jelly Go's layout. Keep it.
+* **Number-in-orb count badges** with the count centred on the jelly: matched.
+* **Bottom dual bar** showing the two factions' shares: matched in structure.
+* The overall **top-down field with opposing spawn points and a contested
+  centre**: matched.
+
+## 4. What cannot be claimed
+
+* Animation timing, feel, sound, and input responsiveness — **not compared**.
+  One static frame cannot show these; they need either the real game or a
+  video, and neither is available in this environment.
+* Chapter 2–5 art direction in Jelly Go — we only have chapter 1's frame.
+
+## 5. Ordered fix list (feeds `ROADMAP_V2.md` phase 2)
+
+| # | Change | Type | Effort | Impact |
+| --- | --- | --- | --- | --- |
+| V-1 | Move HUD pills into a debug overlay; keep only dual bar + jelly numbers | code | S | **highest** |
+| V-2 | Deepen vignette + add radial bloom + lift background mid-tone | code | S | high |
+| V-3 | Redraw pedestal as ribbed cone | art | M | high |
+| V-4 | Hard specular + dark rim on jellies | art/code | M | high |
+| V-5 | Foreground cave-arm layer in front of islands | art/code | M | medium |
+| V-6 | Warm key light at top centre (matches JG's light source) | code | S | medium |
+| V-7 | Chapter palette re-map: chapter 1 must read *bright green* | data | S | medium |
+
+Note V-1 is the rare change that improves fidelity **and** removes code. It
+should be done before any new art, because it changes what the screen looks like
+more than any other item on this list.

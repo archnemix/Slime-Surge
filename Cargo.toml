@@ -7,9 +7,28 @@ members = [
     "crates/slime-wasm",
 ]
 
+# A single release profile, used by the desktop binary *and* the wasm viewer.
+#
+# opt-level = 3 (not "s"): the target is a smooth 60 fps software rasteriser.
+# `s`/`z` suppress vectorisation of the scalar blend loops in
+# slime-render/src/canvas2d.rs, which run once per painted pixel.
+# Size is instead controlled at the asset layer: the 693 KB DejaVu font and
+# the JPEG backdrops dominate the wasm binary, not codegen.
 [profile.release]
-opt-level = "s"
-lto = true
+opt-level = 3
+lto = "fat"
 codegen-units = 1
-strip = true
+strip = "symbols"
 panic = "abort"
+
+# Profiling build: real optimisations, line tables kept for perf/flamegraph.
+# `cargo build --profile profiling -p slime-app`
+[profile.profiling]
+inherits = "release"
+debug = "line-tables-only"
+strip = "none"
+
+# Benchmarks must be optimised or the numbers are meaningless.
+[profile.bench]
+inherits = "release"
+

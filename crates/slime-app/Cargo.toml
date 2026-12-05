@@ -11,5 +11,8 @@ desktop = ["dep:winit", "dep:softbuffer"]
 slime-core = { path = "../slime-core" }
 slime-render = { path = "../slime-render", features = ["png-export"] }
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
+# Only the headless `--render-showcase` path (stdin-less CI rendering + PNG
+# encoding) needs these; the real desktop window lives behind `desktop`.
+fontdue = "0.9"
 winit = { version = "0.30", optional = true }
 softbuffer = { version = "0.4", optional = true }

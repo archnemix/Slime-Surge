@@ -52,9 +52,9 @@ pub(crate) fn blit_pedestal_tinted(
             let tb = (p[2] as f32 * 0.34 + lum * 255.0 * tint[2] * 0.72).min(a as f32) as u32;
             let ia = 255 - a;
             let di = (dy_u * W_USIZE + dx as usize) * 4;
-            dst[di] = (tr + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 1] = (tg + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
-            dst[di + 2] = (tb + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+            dst[di] = (tr + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
+            dst[di + 1] = (tg + ((dst[di + 1] as u32 * ia + 255) >> 8)).min(255) as u8;
+            dst[di + 2] = (tb + ((dst[di + 2] as u32 * ia + 255) >> 8)).min(255) as u8;
         }
     }
 }
@@ -702,11 +702,11 @@ pub(crate) fn composite_jelly_creature(
             let di = (dy_u * W_USIZE + dx as usize) * 4;
             if ma == 0 {
                 let ia = 255 - sa;
-                dst[di] = (shell.px[si] as u32 + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
+                dst[di] = (shell.px[si] as u32 + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
                 dst[di + 1] =
-                    (shell.px[si + 1] as u32 + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
+                    (shell.px[si + 1] as u32 + ((dst[di + 1] as u32 * ia + 255) >> 8)).min(255) as u8;
                 dst[di + 2] =
-                    (shell.px[si + 2] as u32 + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+                    (shell.px[si + 2] as u32 + ((dst[di + 2] as u32 * ia + 255) >> 8)).min(255) as u8;
                 continue;
             }
 
@@ -814,9 +814,9 @@ pub(crate) fn composite_jelly_creature_scaled(
             let di = (dy_u * W_USIZE + dx as usize) * 4;
             if ma == 0 {
                 let ia = 255 - sa;
-                dst[di] = (p[0] + ((dst[di] as u32 * ia) >> 8)).min(255) as u8;
-                dst[di + 1] = (p[1] + ((dst[di + 1] as u32 * ia) >> 8)).min(255) as u8;
-                dst[di + 2] = (p[2] + ((dst[di + 2] as u32 * ia) >> 8)).min(255) as u8;
+                dst[di] = (p[0] + ((dst[di] as u32 * ia + 255) >> 8)).min(255) as u8;
+                dst[di + 1] = (p[1] + ((dst[di + 1] as u32 * ia + 255) >> 8)).min(255) as u8;
+                dst[di + 2] = (p[2] + ((dst[di + 2] as u32 * ia + 255) >> 8)).min(255) as u8;
                 continue;
             }
 

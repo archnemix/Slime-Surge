@@ -827,9 +827,9 @@ impl Renderer {
                     let a = (cov * alpha_mul) / 255;
                     let ia = 255 - a;
                     let di = (dy_u * W_USIZE + dx as usize) * 4;
-                    dst[di] = ((rgba[0] as u32 * a + dst[di] as u32 * ia) >> 8) as u8;
-                    dst[di + 1] = ((rgba[1] as u32 * a + dst[di + 1] as u32 * ia) >> 8) as u8;
-                    dst[di + 2] = ((rgba[2] as u32 * a + dst[di + 2] as u32 * ia) >> 8) as u8;
+                    dst[di] = ((rgba[0] as u32 * a + dst[di] as u32 * ia + 255) >> 8) as u8;
+                    dst[di + 1] = ((rgba[1] as u32 * a + dst[di + 1] as u32 * ia + 255) >> 8) as u8;
+                    dst[di + 2] = ((rgba[2] as u32 * a + dst[di + 2] as u32 * ia + 255) >> 8) as u8;
                 }
             }
             cursor_x += g.metrics.advance_width;
@@ -845,9 +845,9 @@ fn thumb_blend(dst: &mut [u8], wu: usize, hu: usize, x: i32, y: i32, rgb: [u8; 3
     let i = (y as usize * wu + x as usize) * 4;
     let au = a as u32;
     let ia = 255 - au;
-    dst[i] = ((rgb[0] as u32 * au + dst[i] as u32 * ia) >> 8) as u8;
-    dst[i + 1] = ((rgb[1] as u32 * au + dst[i + 1] as u32 * ia) >> 8) as u8;
-    dst[i + 2] = ((rgb[2] as u32 * au + dst[i + 2] as u32 * ia) >> 8) as u8;
+    dst[i] = ((rgb[0] as u32 * au + dst[i] as u32 * ia + 255) >> 8) as u8;
+    dst[i + 1] = ((rgb[1] as u32 * au + dst[i + 1] as u32 * ia + 255) >> 8) as u8;
+    dst[i + 2] = ((rgb[2] as u32 * au + dst[i + 2] as u32 * ia + 255) >> 8) as u8;
 }
 
 fn thumb_fill_ellipse(

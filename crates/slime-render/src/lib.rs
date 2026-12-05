@@ -884,3 +884,73 @@ impl Default for Renderer {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod blend_tests {
+    //! Regression tests for the src-over blend (BASELINE D13 / RUST_PERFORMANCE P0-2).
+    //!
+    //! The old form `(c*a + d*(255-a)) >> 8` divides by 256, so a fully opaque
+    //! draw returned `c - c/256` and darkened every painted pixel by one level.
+    //! These tests fail on that implementation and pass on the rounding form.
+
+    use crate::assets::{H_USIZE, W_USIZE};
+    use crate::canvas2d::blend_px;
+
+    fn canvas() -> Vec<u8> {
+        vec![0u8; W_USIZE * H_USIZE * 4]
+    }
+
+    #[test]
+    fn opaque_blend_is_exact() {
+        // 255 and 128 are the two values the old shift got wrong (254 and 127).
+        for &c in &[0u8, 1, 128, 200, 254, 255] {
+            let mut dst = canvas();
+            blend_px(&mut dst, 4, 4, c, c, c, 255);
+            let i = (4 * W_USIZE + 4) * 4;
+            assert_eq!(
+                (dst[i], dst[i + 1], dst[i + 2]),
+                (c, c, c),
+                "opaque blend of {c} must reproduce {c} exactly"
+            );
+        }
+    }
+
+    #[test]
+    fn transparent_blend_is_a_noop() {
+        let mut dst = canvas();
+        let i = (7 * W_USIZE + 7) * 4;
+        dst[i] = 10;
+        dst[i + 1] = 20;
+        dst[i + 2] = 30;
+        blend_px(&mut dst, 7, 7, 250, 250, 250, 0);
+        assert_eq!((dst[i], dst[i + 1], dst[i + 2]), (10, 20, 30));
+    }
+
+    #[test]
+    fn half_blend_is_the_midpoint() {
+        let mut dst = canvas();
+        blend_px(&mut dst, 2, 2, 0, 0, 0, 128);
+        let i = (2 * W_USIZE + 2) * 4;
+        // 0*128 + 0*(255-128) = 0 over black; check the other direction
+        assert_eq!(dst[i], 0);
+        let mut dst2 = canvas();
+        for b in dst2.iter_mut() {
+            *b = 255;
+        }
+        blend_px(&mut dst2, 2, 2, 0, 0, 0, 128);
+        let got = dst2[i];
+        assert!(
+            (126..=128).contains(&got),
+            "half-cover black over white should be ~127, got {got}"
+        );
+    }
+
+    #[test]
+    fn out_of_bounds_is_ignored() {
+        let mut dst = canvas();
+        blend_px(&mut dst, -1, 0, 255, 255, 255, 255);
+        blend_px(&mut dst, W_USIZE as i32, 0, 255, 255, 255, 255);
+        blend_px(&mut dst, 0, H_USIZE as i32, 255, 255, 255, 255);
+        assert!(dst.iter().all(|&b| b == 0));
+    }
+}

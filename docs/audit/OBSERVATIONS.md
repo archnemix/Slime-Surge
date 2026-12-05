@@ -152,3 +152,123 @@ this sandbox.
 **→ roadmap edited:** see items above; Phase 4 (desktop shell) is now unambiguously the first thing
 that gets built after the foundation, and nothing on the harness side can block it.
 ---
+
+---
+
+## Entry 3 — 2026-12-05: Toolchain, CI, and the two corrections
+
+### 3.1 Why CI silently stopped running (root cause, not a guess)
+
+`.github/workflows/ci.yml` had:
+
+```yaml
+on:
+  push:
+    branches: ['arena/**', main]
+    paths:
+      - '.ci/trigger'
+```
+
+`paths:` is an **inclusion filter**: the workflow runs only if `.ci/trigger`
+changed in the push. `.ci/trigger` last changed at `0db7358` (17:07Z). Every
+commit after that — `4ba6f2c`, `777629c`, `bb1de3d`, `91d274e`, `b6bf6c1`,
+`a0eb888`, `f7e011d` — produced **no CI run at all**.
+
+`gh run list` proves it:
+
+```
+777629c 17:43 success   <- run of the earlier push (trigger unchanged)
+0db7358 17:07 success   <- trigger changed here
+```
+
+So the run labelled `777629c` was itself a stale artifact; the branch was never
+verified after `0db7358`. **This is the more important finding of the session**:
+several commits (including the whole docs/audit set and the platform
+correction) were pushed without any green build, while earlier notes claimed
+"CI runs on every push". Corrected in this commit by removing `paths:` (CI now
+runs on every push to `arena/**`, `main`, any PR, and on demand), and by
+emitting `ci-out/logs/metrics.txt` each run.
+
+Secondary finding: `workflow_dispatch` is **not usable from this sandbox** —
+`gh workflow run` returns `HTTP 403: Resource not accessible by integration`,
+because the token is a GitHub App installation without `actions: write`. Manual
+CI dispatch must be done by the user in the Actions UI, or by pushing a commit.
+
+### 3.2 Toolchain: what is actually possible here
+
+| Path | Result |
+| --- | --- |
+| `rustup-init`/static.rust-lang.org | **blocked** (DNS/TLS reset) |
+| GitHub release assets (rustup binaries) | `api.github.com` gives a 302 to `release-assets.githubusercontent.com`, which is **blocked** — verified with a real asset download (`curl` returned 302, zero bytes) |
+| apt `rustc` | `deb.debian.org` unreachable; and Debian bookworm's rustc is too old for this edition-2021 + 0.12 dep set anyway |
+| **`rustup` on PyPI** | **works** — wheel installs a real `rustup 1.29.3` binary. It then fails at the *channel* step (`static.rust-lang.org` blocked), which proves the binary is genuine and the only thing missing is distribution |
+| **`binaryen` on npm** | **works** — gives a real `wasm-opt 132`, used locally to measure `-Oz` impact (0.0%, see `RUST_PERFORMANCE.md` §6) |
+| Repo-committed toolchain | rejected: GitHub's 100 MB/file cap and history bloat |
+| Cloudflare/tunnel bridge | `trycloudflare.com`, `localtunnel.me` **both blocked**, so a tunnel URL could not be reached from this side even if CI published one |
+
+**Conclusion**: a full Rust toolchain cannot be delivered into this sandbox
+through any reachable host. What *can* be done — and was done — is run
+everything that needs Rust in GitHub Actions, and do the parts that don't need
+it (wasm-opt sizing, image statistics, PNG inspection, doc generation) locally.
+Recommendation accepted: treat CI as the compiler, and add a
+`workflow_dispatch` job only if the user wants a release artifact download —
+which will need to be fetched by the user, not by this sandbox, because
+`release-assets.githubusercontent.com` is unreachable here.
+
+### 3.3 Correction 1: the "scrambled backdrop" claim was wrong
+
+Earlier this session I recorded D1 as "theme→backdrop mapping is scrambled".
+Re-reading the code and measuring the actual screenshots disproves it:
+
+* Rust `EasyEmerald → BG_CH1_EMERALD → bg_ch3_sanctum.jpg`
+* CSS `#screen-levels.ch-0 → bg_ch3_sanctum.jpg`
+* `01_level1_tutorial.png` measures `#4F8D59` (green) — matching
+  `bg_ch3_sanctum` (`#428C63`), not `bg_ch1_reef` (`#6A3761`, plum)
+
+The two sides **agree**; the filename numerals denote art assets, not chapters.
+`BASELINE.md` D1 now carries the retraction. What survives is a weaker, real
+complaint: `HardViolet` is rendered over amber/brown art
+(`05_factions_boss.png` = `#8D7255`), which is thematically wrong.
+
+Lesson recorded: a measurement that *looks* like a defect (a purple average for
+a green theme) can be explained by the *asset's own* colour rather than by a
+mapping bug. I verified the asset average before calling the mapping wrong; the
+first pass skipped that step.
+
+### 3.4 Correction 2: the renderer does not use tiny-skia
+
+`tiny-skia` appears in `slime-render` only as `Pixmap::decode_png` for two
+embedded sprites (`assets.rs:152,191`) and in `slime-app` for `save_png`.
+**Every frame pixel is painted by hand-written `[u8]` loops.** This invalidates
+the earlier assumption (in `DESKTOP_ARCHITECTURE.md`) that tiny-skia's SIMD
+raster path was the performance lever. It is not on the hot path at all.
+
+That is good news: the hot loops are ours, small, and directly vectorisable —
+and it means the `simd` feature we enable is doing less than assumed.
+
+### 3.5 New defect: opaque draws are one level too dark
+
+`(c*a + d*(255-a)) >> 8` divides by 256. At full opacity it returns
+`c - c/256`, so 255→254 and 128→127. Because jelly sprites stack 3–4
+semi-transparent layers, the error compounds downward. Fixed everywhere in the
+same commit with the rounding form; this is a **visual** bug, not a perf one,
+and it likely contributes to the measured brightness gap against Jelly Go.
+
+### 3.6 First real Jelly Go frame + measured comparison
+
+A genuine Jelly Go gameplay screenshot was obtained (chapter 1) and is committed
+at `docs/audit/assets/jellygo_reference_ch1.png`. Measured against our render:
+
+* whole-frame luminance **97.8 vs 66.8** — we are 32% darker
+* contrast (std. dev.) **55.5 vs 37.3** — we are 33% flatter
+* HUD elements: **2 vs 9** — we leak debug pills into the product
+
+Full analysis and the ordered fix list (V-1…V-7) in `VISUAL_COMPARISON.md`.
+Animated feel, audio, and input latency remain **uncompared** — one still frame
+cannot settle those.
+
+### 3.7 Next
+
+1. Add the blend regression test (`render` a=255 must equal source).
+2. Push *with* `.ci/trigger` bumped so the new CI is exercised immediately.
+3. Phase 2A (fixed-step referee) before any further art work.

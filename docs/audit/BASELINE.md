@@ -99,7 +99,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
 
 | # | Where | What |
 | --- | --- | --- |
-| D1 | `slime-render/src/assets.rs` | Theme→backdrop mapping is scrambled: `BG_CH1_EMERALD` actually loads `bg_ch3_sanctum.jpg`, `BG_CH3_PLUM` loads `bg_ch1_reef.jpg`. Level-select CSS uses the opposite convention (`ch-0` = bg_ch3). Chapter 1 (Emerald) therefore gets the plum sanctum art. |
+| D1 | ~~`slime-render/src/assets.rs`~~ | **RETRACTED 2026-12-05 — not a defect.** The mapping is consistent on both sides: Rust `EasyEmerald → BG_CH1_EMERALD → bg_ch3_sanctum.jpg`, and CSS `#screen-levels.ch-0 → bg_ch3_sanctum.jpg`. The `ch1_`/`ch3_` *filename* numbers refer to painted art assets, not chapter indices; the pairing is deliberate. Visual proof: `01_level1_tutorial.png` is green (`#4F8D59`), which is `bg_ch3_sanctum`'s average (`#428C63`), not `bg_ch1_reef`'s plum (`#6A3761`). What *is* real: `HardViolet` gets the amber/brown `bg_ch4_cavern` (`#8D7255` in `05_factions_boss.png`), which reads wrong for a violet chapter — see `VISUAL_COMPARISON.md` V-7. |
 | D2 | `web/js/app.js` | Per-frame `new Uint8ClampedArray(api.memory.buffer, …)` view + `putImageData` of the full 1024×640 buffer. Allocates garbage every frame and forces a CPU→GPU upload of the whole screen; no dirty-rect/partial update. |
 | D3 | `slime-app/src/main.rs` | CI does **not** verify that the WASM and the native app agree. There is no frame-hash / RNG-parity export, so web/native drift can go unnoticed. |
 | D4 | `slime-wasm/src/lib.rs` | 49 flat `wasm_*` exports, `expect()`/index panics inside a `thread_local` (a panic in WASM bricks the whole page). No `no_mangle` ABI versioning. |
@@ -111,6 +111,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
 | D10 | `assets/fonts/DejaVuSans-Bold.ttf` | 692 KB embedded font, no subsetting; glyphs are rasterised at 9 sizes × 95 chars on `Renderer::new()` (855 glyphs) — noticeable cold-start cost in WASM. |
 | D11 | `ci-out/` in git | 7.6 MB of generated screenshots + wasm committed **on every CI run**. It's the current sync mechanism, but it bloats history fast (every run adds ~5.5 MB of PNGs). |
 | D12 | `slime-core/src/types.rs` | `Faction::from_u32`/`GeneratorKind::from_u32` use `% N` on untrusted JS input; `wasm_set_hat` clamps to `% 17` but hats are an array of 17 including "No Hat" — off-by-one smell (index 16 = "Champion Star", fine, but `hat_id` type is u8 and 17 % 17 == 0 silently resets). |
+| D13 | `slime-render/src/{canvas2d,creatures,hud}.rs` | **FIXED 2026-12-05.** All integer src-over blends used `(c*a + d*(255-a)) >> 8`, which divides by 256. A fully opaque draw therefore landed at `c - c/256` (255→254, 128→127): **every opaque pixel was one level too dark**, compounding through stacked sprite layers. Now uses the rounding form `(x + 255) >> 8`, exact at both a=0 and a=255. Regression test still to be added. |
 
 ### 7. Immersion hypothesis (why Jelly Go *feels* better right now)
 

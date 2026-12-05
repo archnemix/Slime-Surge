@@ -119,10 +119,13 @@ contact shadows).
 *Steps:* bevel/contact shadow/drip; global light constant; dynamic shadow follows bob/squash.
 *Verify:* "anything pasted on?" review; render bench delta ≤ +0.3 ms.
 
-#### [ ] B-7 · Background grade + fix theme mapping (V08, defect D1)
-*Files:* `assets.rs` (mapping), `canvas2d.rs` (contrast plate), `web/css/screens.css` (align).
-*Steps:* correct chapter→art mapping; prebake base variants (P1-6); plateau desaturation behind
-clusters; CSS uses the same mapping.
+#### [ ] B-7 · Background grade (V08; V-2/V-7 from VISUAL_COMPARISON)
+*Files:* `assets.rs` (art selection), `canvas2d.rs` (contrast plate), `web/css/screens.css` (align).
+*Steps:* **D1 is retracted — the mapping is consistent (Rust and CSS both give ch-0 the
+`bg_ch3_sanctum` art); there is nothing to "fix", only a palette choice to make.** Real work:
+give `HardViolet` non-amber art (D1-remainder, V-7); deepen the vignette and add a radial bloom to
+close the measured contrast gap (37.3 vs Jelly Go's 55.5 sd, V-2); prebake base variants (P1-6);
+plateau desaturation behind clusters; keep CSS and Rust in step.
 *Verify:* screenshots show correct biome per chapter; level-load hitch ≤ 1 frame.
 
 #### [ ] B-8 · Idle life & state animations (V09–V12 partial)
@@ -161,9 +164,30 @@ veins; per-buff distinct particles.
 #### [ ] 2D · Renderer micro
 * P2-1 circle/rect batching + coverage LUT; P2-2 integer premultiplied sprite blending; P2-4 trig LUT;
   P2-5 single framebuffer memory; P3-3 optional dirty rects (if cheap).
-*Verify:* ledger rows filled; render p95 ≤ 5 ms native.
+* **RP-1 blend-correctness regression test** — a=255 must reproduce the source byte exactly
+  (the off-by-one from `RUST_PERFORMANCE.md` P0-2; shipped fixed in f7e… 2026-12-05).
+* **RP-2 falloff LUTs** — replace per-pixel `powf`/`powi` in `canvas2d.rs` (27 sites) with a
+  256-entry table; `powf(1.5)` → `x*x.sqrt()`.
+* **RP-3 backdrop bake as `copy_from_slice`** with RGBA pre-cache, not a per-pixel branch loop.
+* **RP-4 dirty-rect layering** (V-1 partner: moving HUD pills out of the frame removes work *and*
+  improves fidelity).
+*Verify:* ledger rows filled; render p95 ≤ 5 ms native; instruction counts (iai-callgrind) down,
+not just wall-clock.
 
-**Phase 2 exit:** ledger fully populated, wasm ≤ 700 KB, sim ≤ 2 ms worst, parity green.
+#### [ ] 2E · Toolchain, CI & measurement (was invisible in v1 of this plan)
+* **RP-5** Fix the CI trigger (done: `paths: ['.ci/trigger']` meant "CI only when that one file
+  changes", so every post-`0db7358` push ran nothing). CI now runs on every push + PR + dispatch.
+* **RP-6** `ci-out/logs/metrics.txt` per run: `frame_ms`, `wasm_raw_bytes`, `wasm_gzip_bytes`,
+  `tests_passed`, `desktop_bin_bytes` — diffable in git.
+* **RP-7** `[profile.profiling]` + document `samply`/`cargo flamegraph` as the profiling path;
+  `cargo bloat --crates` before any size claim.
+* **RP-8** Local tooling that *does* work here: `binaryen` via npm (proved `wasm-opt -Oz` = 0.0%
+  on the current binary), ImageMagick for frame statistics. No local `rustc` is obtainable
+  (`RUST_PERFORMANCE.md` §6, `OBSERVATIONS.md` 3.2).
+*Verify:* two consecutive pushes both produce runs; metrics file changes when size/mtime changes.
+
+**Phase 2 exit:** ledger fully populated, wasm ≤ 700 KB (font subsetting is the whole game — it is
+41% of the binary), sim ≤ 2 ms worst, parity green, **and CI actually runs on every push**.
 
 ---
 

@@ -1,7 +1,7 @@
 # Slime Surge — Full Audit & Plan (single document)
 
 > Generated from the split files — edit those, then re-run `tools/build_audit_book.sh`.
-> Last generated: 2026-12-05. Contents: 18 sections.
+> Last generated: 2026-12-05. Contents: 20 sections.
 
 ## Contents
 
@@ -10,21 +10,23 @@
 | 1 | [`AI_AND_MODEL.md`](./AI_AND_MODEL.md) | 220 |
 | 2 | [`AUDIO_AND_UX.md`](./AUDIO_AND_UX.md) | 116 |
 | 3 | [`BACKLOG.md`](./BACKLOG.md) | 150 |
-| 4 | [`BASELINE.md`](./BASELINE.md) | 161 |
+| 4 | [`BASELINE.md`](./BASELINE.md) | 162 |
 | 5 | [`DECISIONS.md`](./DECISIONS.md) | 67 |
 | 6 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | 175 |
 | 7 | [`GAME_FEATURES.md`](./GAME_FEATURES.md) | 161 |
 | 8 | [`JELLY_GO_REFERENCE.md`](./JELLY_GO_REFERENCE.md) | 95 |
-| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 154 |
+| 9 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | 274 |
 | 10 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 298 |
 | 11 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | 72 |
-| 12 | [`README.md`](./README.md) | 46 |
+| 12 | [`README.md`](./README.md) | 48 |
 | 13 | [`RISKS.md`](./RISKS.md) | 32 |
 | 14 | [`ROADMAP.md`](./ROADMAP.md) | 265 |
-| 15 | [`ROADMAP_V2.md`](./ROADMAP_V2.md) | 300 |
-| 16 | [`SOURCES.md`](./SOURCES.md) | 62 |
-| 17 | [`TESTING.md`](./TESTING.md) | 108 |
-| 18 | [`VISUAL_SPEC.md`](./VISUAL_SPEC.md) | 211 |
+| 15 | [`ROADMAP_V2.md`](./ROADMAP_V2.md) | 324 |
+| 16 | [`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md) | 360 |
+| 17 | [`SOURCES.md`](./SOURCES.md) | 62 |
+| 18 | [`TESTING.md`](./TESTING.md) | 108 |
+| 19 | [`VISUAL_COMPARISON.md`](./VISUAL_COMPARISON.md) | 93 |
+| 20 | [`VISUAL_SPEC.md`](./VISUAL_SPEC.md) | 211 |
 
 ---
 
@@ -634,7 +636,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
 
 | # | Where | What |
 | --- | --- | --- |
-| D1 | `slime-render/src/assets.rs` | Theme→backdrop mapping is scrambled: `BG_CH1_EMERALD` actually loads `bg_ch3_sanctum.jpg`, `BG_CH3_PLUM` loads `bg_ch1_reef.jpg`. Level-select CSS uses the opposite convention (`ch-0` = bg_ch3). Chapter 1 (Emerald) therefore gets the plum sanctum art. |
+| D1 | ~~`slime-render/src/assets.rs`~~ | **RETRACTED 2026-12-05 — not a defect.** The mapping is consistent on both sides: Rust `EasyEmerald → BG_CH1_EMERALD → bg_ch3_sanctum.jpg`, and CSS `#screen-levels.ch-0 → bg_ch3_sanctum.jpg`. The `ch1_`/`ch3_` *filename* numbers refer to painted art assets, not chapter indices; the pairing is deliberate. Visual proof: `01_level1_tutorial.png` is green (`#4F8D59`), which is `bg_ch3_sanctum`'s average (`#428C63`), not `bg_ch1_reef`'s plum (`#6A3761`). What *is* real: `HardViolet` gets the amber/brown `bg_ch4_cavern` (`#8D7255` in `05_factions_boss.png`), which reads wrong for a violet chapter — see `VISUAL_COMPARISON.md` V-7. |
 | D2 | `web/js/app.js` | Per-frame `new Uint8ClampedArray(api.memory.buffer, …)` view + `putImageData` of the full 1024×640 buffer. Allocates garbage every frame and forces a CPU→GPU upload of the whole screen; no dirty-rect/partial update. |
 | D3 | `slime-app/src/main.rs` | CI does **not** verify that the WASM and the native app agree. There is no frame-hash / RNG-parity export, so web/native drift can go unnoticed. |
 | D4 | `slime-wasm/src/lib.rs` | 49 flat `wasm_*` exports, `expect()`/index panics inside a `thread_local` (a panic in WASM bricks the whole page). No `no_mangle` ABI versioning. |
@@ -646,6 +648,7 @@ Reference: `ci-out/screenshots/01..09`. Honest read:
 | D10 | `assets/fonts/DejaVuSans-Bold.ttf` | 692 KB embedded font, no subsetting; glyphs are rasterised at 9 sizes × 95 chars on `Renderer::new()` (855 glyphs) — noticeable cold-start cost in WASM. |
 | D11 | `ci-out/` in git | 7.6 MB of generated screenshots + wasm committed **on every CI run**. It's the current sync mechanism, but it bloats history fast (every run adds ~5.5 MB of PNGs). |
 | D12 | `slime-core/src/types.rs` | `Faction::from_u32`/`GeneratorKind::from_u32` use `% N` on untrusted JS input; `wasm_set_hat` clamps to `% 17` but hats are an array of 17 including "No Hat" — off-by-one smell (index 16 = "Champion Star", fine, but `hat_id` type is u8 and 17 % 17 == 0 silently resets). |
+| D13 | `slime-render/src/{canvas2d,creatures,hud}.rs` | **FIXED 2026-12-05.** All integer src-over blends used `(c*a + d*(255-a)) >> 8`, which divides by 256. A fully opaque draw therefore landed at `c - c/256` (255→254, 128→127): **every opaque pixel was one level too dark**, compounding through stacked sprite layers. Now uses the rounding form `(x + 255) >> 8`, exact at both a=0 and a=255. Regression test still to be added. |
 
 ### 7. Immersion hypothesis (why Jelly Go *feels* better right now)
 
@@ -1372,6 +1375,126 @@ this sandbox.
 that gets built after the foundation, and nothing on the harness side can block it.
 ---
 
+---
+
+## Entry 3 — 2026-12-05: Toolchain, CI, and the two corrections
+
+### 3.1 Why CI silently stopped running (root cause, not a guess)
+
+`.github/workflows/ci.yml` had:
+
+```yaml
+on:
+  push:
+    branches: ['arena/**', main]
+    paths:
+      - '.ci/trigger'
+```
+
+`paths:` is an **inclusion filter**: the workflow runs only if `.ci/trigger`
+changed in the push. `.ci/trigger` last changed at `0db7358` (17:07Z). Every
+commit after that — `4ba6f2c`, `777629c`, `bb1de3d`, `91d274e`, `b6bf6c1`,
+`a0eb888`, `f7e011d` — produced **no CI run at all**.
+
+`gh run list` proves it:
+
+```
+777629c 17:43 success   <- run of the earlier push (trigger unchanged)
+0db7358 17:07 success   <- trigger changed here
+```
+
+So the run labelled `777629c` was itself a stale artifact; the branch was never
+verified after `0db7358`. **This is the more important finding of the session**:
+several commits (including the whole docs/audit set and the platform
+correction) were pushed without any green build, while earlier notes claimed
+"CI runs on every push". Corrected in this commit by removing `paths:` (CI now
+runs on every push to `arena/**`, `main`, any PR, and on demand), and by
+emitting `ci-out/logs/metrics.txt` each run.
+
+Secondary finding: `workflow_dispatch` is **not usable from this sandbox** —
+`gh workflow run` returns `HTTP 403: Resource not accessible by integration`,
+because the token is a GitHub App installation without `actions: write`. Manual
+CI dispatch must be done by the user in the Actions UI, or by pushing a commit.
+
+### 3.2 Toolchain: what is actually possible here
+
+| Path | Result |
+| --- | --- |
+| `rustup-init`/static.rust-lang.org | **blocked** (DNS/TLS reset) |
+| GitHub release assets (rustup binaries) | `api.github.com` gives a 302 to `release-assets.githubusercontent.com`, which is **blocked** — verified with a real asset download (`curl` returned 302, zero bytes) |
+| apt `rustc` | `deb.debian.org` unreachable; and Debian bookworm's rustc is too old for this edition-2021 + 0.12 dep set anyway |
+| **`rustup` on PyPI** | **works** — wheel installs a real `rustup 1.29.3` binary. It then fails at the *channel* step (`static.rust-lang.org` blocked), which proves the binary is genuine and the only thing missing is distribution |
+| **`binaryen` on npm** | **works** — gives a real `wasm-opt 132`, used locally to measure `-Oz` impact (0.0%, see `RUST_PERFORMANCE.md` §6) |
+| Repo-committed toolchain | rejected: GitHub's 100 MB/file cap and history bloat |
+| Cloudflare/tunnel bridge | `trycloudflare.com`, `localtunnel.me` **both blocked**, so a tunnel URL could not be reached from this side even if CI published one |
+
+**Conclusion**: a full Rust toolchain cannot be delivered into this sandbox
+through any reachable host. What *can* be done — and was done — is run
+everything that needs Rust in GitHub Actions, and do the parts that don't need
+it (wasm-opt sizing, image statistics, PNG inspection, doc generation) locally.
+Recommendation accepted: treat CI as the compiler, and add a
+`workflow_dispatch` job only if the user wants a release artifact download —
+which will need to be fetched by the user, not by this sandbox, because
+`release-assets.githubusercontent.com` is unreachable here.
+
+### 3.3 Correction 1: the "scrambled backdrop" claim was wrong
+
+Earlier this session I recorded D1 as "theme→backdrop mapping is scrambled".
+Re-reading the code and measuring the actual screenshots disproves it:
+
+* Rust `EasyEmerald → BG_CH1_EMERALD → bg_ch3_sanctum.jpg`
+* CSS `#screen-levels.ch-0 → bg_ch3_sanctum.jpg`
+* `01_level1_tutorial.png` measures `#4F8D59` (green) — matching
+  `bg_ch3_sanctum` (`#428C63`), not `bg_ch1_reef` (`#6A3761`, plum)
+
+The two sides **agree**; the filename numerals denote art assets, not chapters.
+`BASELINE.md` D1 now carries the retraction. What survives is a weaker, real
+complaint: `HardViolet` is rendered over amber/brown art
+(`05_factions_boss.png` = `#8D7255`), which is thematically wrong.
+
+Lesson recorded: a measurement that *looks* like a defect (a purple average for
+a green theme) can be explained by the *asset's own* colour rather than by a
+mapping bug. I verified the asset average before calling the mapping wrong; the
+first pass skipped that step.
+
+### 3.4 Correction 2: the renderer does not use tiny-skia
+
+`tiny-skia` appears in `slime-render` only as `Pixmap::decode_png` for two
+embedded sprites (`assets.rs:152,191`) and in `slime-app` for `save_png`.
+**Every frame pixel is painted by hand-written `[u8]` loops.** This invalidates
+the earlier assumption (in `DESKTOP_ARCHITECTURE.md`) that tiny-skia's SIMD
+raster path was the performance lever. It is not on the hot path at all.
+
+That is good news: the hot loops are ours, small, and directly vectorisable —
+and it means the `simd` feature we enable is doing less than assumed.
+
+### 3.5 New defect: opaque draws are one level too dark
+
+`(c*a + d*(255-a)) >> 8` divides by 256. At full opacity it returns
+`c - c/256`, so 255→254 and 128→127. Because jelly sprites stack 3–4
+semi-transparent layers, the error compounds downward. Fixed everywhere in the
+same commit with the rounding form; this is a **visual** bug, not a perf one,
+and it likely contributes to the measured brightness gap against Jelly Go.
+
+### 3.6 First real Jelly Go frame + measured comparison
+
+A genuine Jelly Go gameplay screenshot was obtained (chapter 1) and is committed
+at `docs/audit/assets/jellygo_reference_ch1.png`. Measured against our render:
+
+* whole-frame luminance **97.8 vs 66.8** — we are 32% darker
+* contrast (std. dev.) **55.5 vs 37.3** — we are 33% flatter
+* HUD elements: **2 vs 9** — we leak debug pills into the product
+
+Full analysis and the ordered fix list (V-1…V-7) in `VISUAL_COMPARISON.md`.
+Animated feel, audio, and input latency remain **uncompared** — one still frame
+cannot settle those.
+
+### 3.7 Next
+
+1. Add the blend regression test (`render` a=255 must equal source).
+2. Push *with* `.ci/trigger` bumped so the new CI is exercised immediately.
+3. Phase 2A (fixed-step referee) before any further art work.
+
 <a id="OPTIMIZATION.md"></a>
 
 # 📄 OPTIMIZATION.md
@@ -1770,15 +1893,17 @@ features the 2013 original never had.
 | [`OBSERVATIONS.md`](./OBSERVATIONS.md) | Append-only logbook. Read the last entries before starting work. Update after every step. |
 | [`DECISIONS.md`](./DECISIONS.md) | ADR-0001: desktop app is the product; the website is a CI-built streaming test harness. |
 | [`PROJECT_OVERVIEW.md`](./PROJECT_OVERVIEW.md) | Three-layer architecture, invariants, "1:1 first, featured later, same build". |
-| [`BASELINE.md`](./BASELINE.md) | Frozen measurements (build, render ms, sizes, CI behaviour) and the D1–D12 defect register. |
+| [`BASELINE.md`](./BASELINE.md) | Frozen measurements (build, render ms, sizes, CI behaviour) and the D1–D13 defect register (D1 retracted, D13 fixed). |
 
 ### Deep dives (the detail behind each phase)
 
 | File | Covers |
 | --- | --- |
 | [`DESKTOP_ARCHITECTURE.md`](./DESKTOP_ARCHITECTURE.md) | Why `slime-app` has no window today; winit/softbuffer/kira stack; native loop spec; CLI; 12 tasks; harness "streaming" upgrades. |
+| **[`VISUAL_COMPARISON.md`](./VISUAL_COMPARISON.md)** | **Measured Jelly Go vs. us**: one real reference frame (`assets/jellygo_reference_ch1.png`), luminance/contrast/HUD-count numbers, and the ordered fix list V-1…V-7. |
 | [`VISUAL_SPEC.md`](./VISUAL_SPEC.md) | 21 visual items (V01–V21) with targets and 7 acceptance gates. |
 | [`OPTIMIZATION.md`](./OPTIMIZATION.md) | 40+ optimisation items (P0–P4) with root causes, gains, risks, verification, and the measurement ledger. |
+| **[`RUST_PERFORMANCE.md`](./RUST_PERFORMANCE.md)** | **The Rust/LLVM layer**: release profile (now `-O3` + fat LTO), the blend-correctness fix, SIMD multiversioning, PGO, glyph atlas, and binary-size accounting (41% of the wasm is one uncompressed font). |
 | [`AI_AND_MODEL.md`](./AI_AND_MODEL.md) | Six-rung AI ladder: scripts → human tempo → difficulty/adaptive → behaviour cloning → **tiny 6–15 MB int8 CPU model** → rival memory. How "feels human" is measured. |
 | [`GAME_FEATURES.md`](./GAME_FEATURES.md) | 25-mechanic parity table, 12 correctness defects, 16 UX gaps, 30 enhancements, content pipeline, save schema v3, balance levers. |
 | [`AUDIO_AND_UX.md`](./AUDIO_AND_UX.md) | 9 audio defects, bus architecture, feedback hierarchy, onboarding, accessibility checklist, clean-room naming table. |
@@ -2235,10 +2360,13 @@ contact shadows).
 *Steps:* bevel/contact shadow/drip; global light constant; dynamic shadow follows bob/squash.
 *Verify:* "anything pasted on?" review; render bench delta ≤ +0.3 ms.
 
-#### [ ] B-7 · Background grade + fix theme mapping (V08, defect D1)
-*Files:* `assets.rs` (mapping), `canvas2d.rs` (contrast plate), `web/css/screens.css` (align).
-*Steps:* correct chapter→art mapping; prebake base variants (P1-6); plateau desaturation behind
-clusters; CSS uses the same mapping.
+#### [ ] B-7 · Background grade (V08; V-2/V-7 from VISUAL_COMPARISON)
+*Files:* `assets.rs` (art selection), `canvas2d.rs` (contrast plate), `web/css/screens.css` (align).
+*Steps:* **D1 is retracted — the mapping is consistent (Rust and CSS both give ch-0 the
+`bg_ch3_sanctum` art); there is nothing to "fix", only a palette choice to make.** Real work:
+give `HardViolet` non-amber art (D1-remainder, V-7); deepen the vignette and add a radial bloom to
+close the measured contrast gap (37.3 vs Jelly Go's 55.5 sd, V-2); prebake base variants (P1-6);
+plateau desaturation behind clusters; keep CSS and Rust in step.
 *Verify:* screenshots show correct biome per chapter; level-load hitch ≤ 1 frame.
 
 #### [ ] B-8 · Idle life & state animations (V09–V12 partial)
@@ -2277,9 +2405,30 @@ veins; per-buff distinct particles.
 #### [ ] 2D · Renderer micro
 * P2-1 circle/rect batching + coverage LUT; P2-2 integer premultiplied sprite blending; P2-4 trig LUT;
   P2-5 single framebuffer memory; P3-3 optional dirty rects (if cheap).
-*Verify:* ledger rows filled; render p95 ≤ 5 ms native.
+* **RP-1 blend-correctness regression test** — a=255 must reproduce the source byte exactly
+  (the off-by-one from `RUST_PERFORMANCE.md` P0-2; shipped fixed in f7e… 2026-12-05).
+* **RP-2 falloff LUTs** — replace per-pixel `powf`/`powi` in `canvas2d.rs` (27 sites) with a
+  256-entry table; `powf(1.5)` → `x*x.sqrt()`.
+* **RP-3 backdrop bake as `copy_from_slice`** with RGBA pre-cache, not a per-pixel branch loop.
+* **RP-4 dirty-rect layering** (V-1 partner: moving HUD pills out of the frame removes work *and*
+  improves fidelity).
+*Verify:* ledger rows filled; render p95 ≤ 5 ms native; instruction counts (iai-callgrind) down,
+not just wall-clock.
 
-**Phase 2 exit:** ledger fully populated, wasm ≤ 700 KB, sim ≤ 2 ms worst, parity green.
+#### [ ] 2E · Toolchain, CI & measurement (was invisible in v1 of this plan)
+* **RP-5** Fix the CI trigger (done: `paths: ['.ci/trigger']` meant "CI only when that one file
+  changes", so every post-`0db7358` push ran nothing). CI now runs on every push + PR + dispatch.
+* **RP-6** `ci-out/logs/metrics.txt` per run: `frame_ms`, `wasm_raw_bytes`, `wasm_gzip_bytes`,
+  `tests_passed`, `desktop_bin_bytes` — diffable in git.
+* **RP-7** `[profile.profiling]` + document `samply`/`cargo flamegraph` as the profiling path;
+  `cargo bloat --crates` before any size claim.
+* **RP-8** Local tooling that *does* work here: `binaryen` via npm (proved `wasm-opt -Oz` = 0.0%
+  on the current binary), ImageMagick for frame statistics. No local `rustc` is obtainable
+  (`RUST_PERFORMANCE.md` §6, `OBSERVATIONS.md` 3.2).
+*Verify:* two consecutive pushes both produce runs; metrics file changes when size/mtime changes.
+
+**Phase 2 exit:** ledger fully populated, wasm ≤ 700 KB (font subsetting is the whole game — it is
+41% of the binary), sim ≤ 2 ms worst, parity green, **and CI actually runs on every push**.
 
 ---
 
@@ -2414,6 +2563,371 @@ side line (streamed debug viewer, never blocking):
 * 6 before 8 (metrics before models).
 * 7 after 2A (replays need determinism) and can interleave with 6.
 * 9 last.
+
+<a id="RUST_PERFORMANCE.md"></a>
+
+# 📄 RUST_PERFORMANCE.md
+
+# Rust Performance & Binary Playbook — Slime Surge
+
+> **Scope**: this document is about the **desktop product** and the Rust that
+> ships inside it. The WASM build is a test viewer (see `DECISIONS.md` ADR-0001);
+> where a technique helps only the viewer it is tagged `[H]`.
+>
+> **Status**: `P0` items were applied in the `perf` commit of 2026-12-05. `P1`+
+> are ranked but unapplied, and each carries the measurement that would justify it.
+> Nothing here is a guess about architecture: every claim about *this* codebase
+> cites a file and line.
+
+## 0. Why this document exists
+
+The earlier optimization register (`OPTIMIZATION.md`) covered *game-level*
+optimizations — fewer allocations, better sim steps, less overdraw. It did not
+cover the Rust/LLVM layer: profile flags, codegen, allocation strategy, inlining,
+`unsafe` SIMD, or binary-size accounting. That gap is filled here.
+
+Two facts discovered while writing this change the priorities for everything else:
+
+1. **The frame is not drawn by tiny-skia.** `tiny-skia` is used exactly twice in
+   the render crate, both for `Pixmap::decode_png` on embedded sprites
+   (`crates/slime-render/src/assets.rs:152,191`). Every visible pixel is painted
+   by hand-written scalar `[u8]` loops (`canvas2d.rs`, `creatures.rs`, `hud.rs`).
+   This is *good news*: we own the rasteriser, so we can vectorise and cache it
+   directly, and tiny-skia's AVX tier is irrelevant to frame cost.
+2. **The release profile was fighting us.** `opt-level = "s"` (size-first) while
+   the product goal is a smooth software-rendered 60 fps. `s` and `z`
+   *explicitly permit* suppressing loop vectorisation. We were asking LLVM to
+   make the hot loops slower to save a few KB that are dwarfed by the embedded
+   font (see §6). Fixed in this commit.
+
+---
+
+## 1. P0 — applied now
+
+### P0-1. Release profile: `opt-level = 3`, fat LTO
+
+```toml
+[profile.release]
+opt-level = 3          # was "s"
+lto = "fat"            # was true (thin local)
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+```
+
+Rationale, with sources:
+
+* The Rust Performance Book states LTO *"can improve runtime speed by 10–20% or
+  more"* and that `opt-level = "s"` *"allows slightly more inlining and also the
+  vectorization of loops"* compared with `"z"` — i.e. `"s"` is still a
+  size-oriented choice, not a speed one.
+  ([perf-book, build configuration](https://nnethercote.github.io/perf-book/build-configuration.html))
+* For a pixel loop, vectorisation is the single biggest lever: LLVM can turn a
+  4-channel `over` blend into SSE2/AVX2 if the loop has no aliasing barriers and
+  is compiled at `-O3`.
+* `codegen-units = 1` + fat LTO lets the blend helpers inline across the
+  `slime-render` → `slime-app`/`slime-wasm` boundary. It costs CI wall-time only.
+
+Also added: `[profile.profiling]` (release codegen + `debug = line-tables-only`)
+so `perf`/flamegraph show real function names, and `[profile.bench]` inheriting
+release so benchmarks aren't accidentally measured in debug. (The Rust
+Performance Book notes that profiling debug builds is a common, invalidating
+mistake.)
+
+**Trade-off accepted**: compile time roughly doubles. CI has a warm `target/`
+cache, and the desktop binary is not compiled by the end user.
+
+### P0-2. Correctness fix in the blend (this is a *visual* bug, not a perf one)
+
+All integer `src-over` blends were written as:
+
+```rust
+dst = ((src * a + dst * (255 - a)) >> 8) as u8
+```
+
+`>> 8` is a divide by 256, so a fully opaque source (`a = 255`) produced
+`(src * 255) >> 8`, which is `src - src/256` — **every fully-opaque draw was one
+level too dark**, and semi-transparent edges were biased dark as well. Verified
+numerically: `blend(255, 255) = 254`, `blend(128, 255) = 127`.
+
+Fixed to the standard rounding form `(x + 255) >> 8`, which is exact at
+`a = 0` and `a = 255`, in:
+
+* `canvas2d.rs` — `blend_px`, `blend_slice_px`, sprite-base and masked-sprite paths
+* `creatures.rs` — jelly body shells, glow underlays
+* `hud.rs` — panel and bar fills
+
+**Why this matters for the "looks like Jelly Go" goal:** Jelly Go's art is
+bright and saturated. A uniform −1 level on every opaque pixel is invisible in
+isolation but compounds through stacked layers (shadow → body → highlight →
+gloss), which is exactly how the jelly sprites are built. This is a one-line
+class of bug that also explains part of the measured "our frame is darker than
+Jelly Go's" gap in §7.
+
+**Add a regression test** (next commit): render a known RGB with `a = 255` and
+assert the destination equals the source exactly. A pixel test is the only thing
+that catches this class.
+
+---
+
+## 2. P1 — ranked, each with its measurement gate
+
+### P1-1. Make the backdrop blit a `copy_from_slice`, not a per-pixel loop
+
+`canvas2d.rs:426` `generate_jelly_backdrop` walks 1024×640 pixels writing four
+bytes each with a branch per pixel (`mirror`). When `mirror == false` this is a
+plain `memcpy`. LLVM will not always prove that, because the branch is invariant
+inside the loop but the indexing is not obviously affine.
+
+```rust
+if !mirror {
+    // 2.6 MB in one shot; ~10x faster than the per-pixel loop
+    for (d, s) in dst.chunks_exact_mut(4).zip(rgb.chunks_exact(3)) {
+        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255;
+    }
+}
+```
+
+Better still: since the backdrop is opaque and the destination alpha is always
+255, store backdrops as **pre-converted RGBA** in the cache (`assets.rs:89`)
+instead of RGB + expansion on every bake. That removes the conversion entirely.
+
+*Gate*: bake time on level load, measured with `Instant` around
+`generate_jelly_backdrop` in the `--render-showcase` path. Target: < 2 ms.
+
+### P1-2. Dirty-rectangle / layer caching instead of full-frame repaint
+
+Today `render_into` repaints 1024×640 every frame even though the backdrop, the
+organic silhouettes, the pedestals, and the HUD chrome are static between
+events. Split the frame into:
+
+| Layer | Changes when | Cost if cached |
+| --- | --- | --- |
+| backdrop + silhouettes | level load | 0 per frame |
+| pedestals / islands | never during a level | 0 per frame |
+| jellies + projectiles | every frame | small dirty rects |
+| HUD text + bars | on value change | dirty rect on change |
+
+`blend_px` already takes `(x, y)`; a dirty-rect blit is a bounds change, not an
+architecture change. This is the single biggest *smoothness* win available and
+it is also the biggest *battery* win (the product goal is "less resource
+intensive"). Jelly Go on a 2013 browser had no choice; we do.
+
+*Gate*: frame time at level 45 (`--render-showcase` prints it) plus a counter of
+bytes touched per frame. Target: < 0.5 MB touched on a quiet frame.
+
+### P1-3. Precompute the expensive per-pixel maths
+
+The renderer calls `powf`/`powi`/`sqrt` in 39 places, many inside per-pixel
+loops (`canvas2d.rs` has 27). `fill_ellipse_shadow` does `(1.0 - d2).powf(1.5)`
+**per pixel** (`canvas2d.rs:462`). A 60 px radius shadow is ~11k `powf` calls per
+draw, and shadows are drawn per jelly.
+
+Three fixes, cheapest first:
+
+1. Precompute a **256-entry falloff LUT** indexed by `(d2 * 255) as usize`.
+   Radial gradients are the textbook LUT case; the error is invisible on an 8-bit
+   target.
+2. Replace `powf(1.5)` with `x * x.sqrt()` (same value, one call instead of a
+   general `powf`).
+3. Hoist `1/rx`, `1/ry` out of the loop (currently `nx = (x - cx) / rx` does a
+   float divide per pixel).
+
+*Gate*: instruction count via `iai-callgrind` (deterministic, CI-friendly) on a
+bench that draws 60 shadows. Do **not** gate on wall-clock in CI; shared runners
+are too noisy — this is exactly what `iai-callgrind` exists for.
+
+### P1-4. Multiversion the blend, don't just hope for autovectorisation
+
+`-C target-cpu=native` is wrong for a shipped binary: it produces a build that
+may execute illegal instructions on the user's machine. The correct shape for a
+desktop product is **runtime dispatch**:
+
+```rust
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn blit_avx2(...) { ... }        // 4 px at a time
+// called only if is_x86_feature_detected!("avx2")
+```
+
+Then `-C target-cpu=x86-64-v2` (SSE4.2 baseline, ~everything since 2009) as the
+floor, with the AVX2 path detected at runtime. For background reading: the
+Linebender write-up on SIMD multiversioning in Rust
+([linebender.org](https://linebender.org/blog/towards-fearless-simd/)) and the
+`multiversion` crate.
+
+`tiny-skia` itself makes exactly this point — *"neither Skia or tiny-skia support
+dynamic CPU detection, so by enabling newer instructions you're making the
+resulting binary non-portable"* — which is another reason its flags don't solve
+our problem even if we used its raster path.
+
+*Gate*: two builds (`x86-64-v2`, `x86-64-v3`) benchmarked with the same scene;
+keep the dispatch only if the v3 path is ≥15% faster on the blend bench.
+
+### P1-5. PGO for the shipped desktop build
+
+Profile-guided optimisation is worth *"10% or more"* and, unlike `target-cpu`,
+it is free of portability risk: it only reorders and inlines code using real
+branch/call frequencies. Workflow:
+
+```bash
+RUSTFLAGS="-Cprofile-generate=/tmp/pgo" cargo build --profile profiling -p slime-app
+./target/profiling/slime-app --render-showcase /tmp/pgo-frames   # representative scene
+llvm-profdata merge -o /tmp/pgo/merged.profdata /tmp/pgo
+RUSTFLAGS="-Cprofile-use=/tmp/pgo/merged.profdata" cargo build --release -p slime-app
+```
+
+The `--render-showcase` harness we already have is a ready-made PGO training
+corpus — it exercises every stage, every chapter, every HUD element, and the
+steady-state benchmark. Add more frames over time and PGO gets better.
+
+*Gate*: A/B the release binary on the frame bench; keep if ≥5% and no visual
+regression in the 9 golden screenshots.
+
+---
+
+## 3. P2 — architecture-level, defer until the base is 1:1
+
+### P2-1. Glyph atlas + pre-baked text runs
+
+`fontdue` rasterises each glyph on demand into a temporary bitmap. HUD text
+(score, rates, level names, tutorial lines) is redrawn every frame. Cache each
+`(char, size)` once into a coverage atlas and blit rows — this is what every
+2013-era 2D engine did, and it removes fontdue from the steady-state path
+entirely.
+
+Even better for the *static* strings (tutorial captions, "LESSON 1", labels):
+pre-render the whole string to an alpha mask at load and blit it. Text is the one
+thing that never needs to be re-rasterised per frame.
+
+*Gate*: frame time in a text-heavy stage (tutorial) before/after.
+
+### P2-2. Replace `zune-jpeg` startup decode with a smaller/prebaked form
+
+`zune-jpeg` decodes 5 backdrops (1024×640 each) once each, lazily, into 2.6 MB
+RGB buffers (`assets.rs:89`), and also a 240×150 thumbnail cache per chapter
+(`assets.rs:114`). JPEG decode is an unnecessary dependency in the hot path:
+the backdrops are *generated once at build time* by definition, so they can be
+committed as pre-decoded, pre-tinted RGBA or as a small lossless format. That
+drops a codec from the dependency tree and removes a visible first-load hitch.
+
+*Gate*: cold-start time to first frame, and dependency count
+(`cargo tree -e normal --prefix none | sort -u | wc -l`).
+
+### P2-3. `#[inline]` + `#[cold]` discipline driven by profiling, not vibes
+
+After P1-1..P1-4 the profile should show ~3 hot functions. Mark those
+`#[inline(always)]`, mark error/panic paths `#[cold]`, and check with
+`cargo asm`/`samply` that the blend actually inlines. Do not blanket-inline; fat
+LTO already does most of it.
+
+### P2-4. Arena / bump allocation for per-frame scratch
+
+Any `Vec` constructed inside the render path per frame is a latent allocator
+call. Use a reused `Vec::with_capacity` owned by the renderer (or `bumpalo`).
+The Microsoft Pragmatic Rust Guidelines call out *"short lived allocations over
+bump allocations"* and repeated re-allocation as the most common Rust
+performance defect (~15% benchmark gains typical, up to 50%).
+
+---
+
+## 4. P3 — AI layer (constrained by the 20–50 MB / CPU budget)
+
+These belong to `AI_AND_MODEL.md` but are Rust facts worth stating here:
+
+* An int8 policy network of 6–15 MB is **memory-bandwidth bound**, not
+  compute-bound. At a 0.5–2 s decision cadence the per-token cost is
+  noise; the budget is fine (see `AI_AND_MODEL.md` §4.5).
+* Use `candle` with the `mkl`/`accelerate` off and plain `gemm` on CPU; avoid a
+  runtime that spins up threads per token. One thread, one core, no async.
+* Run inference on a **worker thread** with a double-buffered handoff so a slow
+  decision never blocks a frame. The sim is deterministic and fixed-step (2A),
+  so a late decision is a one-tick delay, not a hitch.
+* Keep the model out of `include_bytes!` if it ever exceeds ~10 MB — load from
+  disk so the binary stays small and the model is swappable.
+
+---
+
+## 5. What NOT to do (measured or reasoned dead ends)
+
+| Idea | Why not |
+| --- | --- |
+| `opt-level = "z"` to shrink the download | Code size is not the constraint; the **693 KB font** is. `z` suppresses vectorisation. |
+| `-C target-cpu=native` in the shipped build | Illegal-instruction crashes on other machines. Use runtime dispatch (§P1-4). |
+| GPU renderer "for speed" | The desktop target is a software blitter at 1024×640. A GPU path adds a driver/WASM story for no measured win yet. Revisit only if P1-2 fails its gate. |
+| tiny-skia's SIMD for the frame | tiny-skia is only decode-side here (`assets.rs:152,191`). its raster path is unused. |
+| `panic = "unwind"` | Nothing catches panics across FFI; `abort` saves size and unwind tables. Already correct. |
+| Parallelising the frame across threads | 1024×640 = 655k px; per-row rayon overhead at this size is comparable to the work. Revisit after P1-2. |
+
+---
+
+## 6. Binary size accounting (the honest version)
+
+| Component | Bytes | Share of wasm | Fixable? |
+| --- | --- | --- | --- |
+| `DejaVuSans-Bold.ttf` (embedded verbatim) | 708,920 | 41% | **Yes** — subset to used glyphs, ~40–60 KB |
+| 5 chapter backdrops (JPEG) | ~237 KB | 14% | Some — recompress / reduce / pre-tinted |
+| other sprites + hero menu | ~1.7 MB total assets | — | Some |
+| **wasm total (uncompressed)** | **1,734,518** | 100% | |
+| wasm gzip | 1,101,020 | 63% | Tracks raw |
+
+Font subsetting is the single highest-leverage size change available and is
+already listed as `D10` in `BASELINE.md`. It needs a subsetting tool
+(`pyftsubset` from `fonttools`, or `fontdue`'s own glyph extraction) — do it
+**once, at build time**, committing the subset, not at runtime.
+
+Note that `wasm-opt -Oz` on the current build saved **0.0%** (1,734,518 →
+1,734,228 bytes, measured locally with binaryen 132). That is expected when 41%
+of the binary is an incompressible embedded font: there is nothing for wasm-opt
+to do. Do not spend CI time on it until the font is subset; keep the step but
+expect it to be a no-op.
+
+`wasm-opt` is installable **locally** via npm (`binaryen`, version 132) — no CI
+round-trip needed to measure size. That was verified in this session.
+
+---
+
+## 7. Measurement discipline
+
+The current benchmark (`crates/slime-app/src/main.rs:210`) steps the sim and
+renders 120 frames from a *cached* frame, then prints a single average. It is
+useful as a smoke test and useless as a regression gate, because:
+
+1. It runs on a shared CI runner with no warm-up isolation.
+2. It reports one number with no distribution.
+3. It is inside `--render-showcase`, so a change to the showcase changes the
+   benchmark.
+
+Upgrade path, in order:
+
+1. **`iai-callgrind`** for instruction counts — deterministic across machines,
+   so a codegen-only change (inline hint, bounds-check removal) is visible.
+   Requires `valgrind` on Linux; runs in CI.
+2. **`divan` or `criterion`** for wall-clock benches with statistics, run
+   locally/on-demand, not on every push.
+3. **`samply`** (local, Firefox Profiler UI) for interactive profiling;
+   `cargo flamegraph` as the fallback. Use `[profile.profiling]`.
+4. **`cargo bloat --release --crates`** to attribute binary size to crates once
+   the font is dealt with.
+
+Emit `ci-out/logs/metrics.txt` on every run (done in this commit) so
+`frame_ms`, `wasm_raw_bytes`, `wasm_gzip_bytes`, `tests_passed`, and
+`desktop_bin_bytes` are diffable in git history rather than trapped in a log tail.
+
+---
+
+## 8. Sources
+
+* The Rust Performance Book — build configuration, profiling.
+  <https://nnethercote.github.io/perf-book/build-configuration.html>
+* Linebender, *Towards fearless SIMD, 7 years later* (multiversioning).
+  <https://linebender.org/blog/towards-fearless-simd/>
+* tiny-skia README — SIMD tiers, no runtime CPU detection.
+  <https://github.com/linebender/tiny-skia>
+* iai-callgrind — deterministic instruction-count benches.
+  <https://docs.rs/iai-callgrind>
+* Microsoft Pragmatic Rust Guidelines — performance.
+  <https://microsoft.github.io/rust-guidelines/guidelines/performance/>
 
 <a id="SOURCES.md"></a>
 
@@ -2594,6 +3108,104 @@ Format: `{version:1, level, seed, events:[{step, ev}], meta:{build, hash, score}
 * Any visual change produces a reviewable image diff.
 * Any perf change has a ledger row with before/after.
 * Replays from any version replay exactly on that version (version field pins behaviour).
+
+<a id="VISUAL_COMPARISON.md"></a>
+
+# 📄 VISUAL_COMPARISON.md
+
+# Jelly Go vs. Slime Surge — Visual Comparison (measured)
+
+> **Date**: 2026-12-05. **Method**: real Jelly Go gameplay screenshot obtained by
+> image search, compared against our own CI render with ImageMagick region
+> statistics. This replaces the earlier claim that "no reference frames exist".
+>
+> **Honesty note**: this is **one** Jelly Go frame (800×600, chapter 1 gameplay
+> + HUD), not a frame-by-frame capture. It is enough to settle layout, palette,
+> and density questions and *not* enough to claim animation or timing fidelity.
+>
+> **Provenance / legal**: the reference frame at
+> `assets/jellygo_reference_ch1.png` is *AvoX Games' copyrighted screenshot*, kept
+> in this repository **solely** as a measured comparison target under the
+> clean-room rules in `JELLY_GO_REFERENCE.md` §4. It is **never** shipped in the
+> game, never loaded at runtime, and nothing in it may be traced, re-used as
+> source art, or included in a build. If the repo is ever made public or
+> distributed, move it to a private research branch first.
+
+## 1. The two frames
+
+| | Jelly Go | Slime Surge (L45 boss, `03_level45_boss.png`) |
+| --- | --- | --- |
+| Resolution | 800×600 (4:3) | 1024×640 (16:10) |
+| Chapter shown | 1 — green cave, big organic silhouettes | 3 — plum/aqua |
+| Whole-frame mean luminance | **97.8 / 255** | **66.8 / 255** |
+| Whole-frame std. dev. (contrast) | **55.5** | **37.3** |
+| Background | painted, layered, heavily vignetted | painted JPEG + procedural silhouettes |
+| Jelly sprites | hand-painted, glossy, **eyes**, hats | procedural shell + gloss + eyes |
+| Islands | ribbed *conical* pods, painted | rounded pedestals |
+| HUD | a bottom **dual bar** (blue vs red, fill = share) + a round settings button | top strip of pills + bottom dual bar |
+| Text on screen | **only numbers** inside jellies | many labels: "DEMO · LESSON 1 · Easy Meadow", "Red Spawner L0 · +0.4/s · 10/10 · x1.0", "SEND 5 -> vs 10 (HEAVY DEF)", timer |
+| Tutorial | Professor Jelly portrait in a bottom letterbox bar | same shape, blue box with portrait — **this is closely matched** |
+
+## 2. Measured gaps (all in the "fix" direction)
+
+1. **Brightness: we are 32% darker** (66.8 vs 97.8 mean). Part of this was the
+   off-by-one blend bug fixed in this commit (`RUST_PERFORMANCE.md` P0-2); part
+   is the choice of Chapter-3 plum art for the demo scene. Jelly Go's frames are
+   *saturated and bright*, with a strong warm light source at top centre.
+2. **Contrast: we are 33% flatter** (37.3 vs 55.5 sd). Jelly Go has deep darks
+   (the cave arms are near-black) and a near-white light bloom. We have neither
+   strongly. **This is the single biggest "doesn't feel like Jelly Go" factor**
+   and it is cheap to fix: deepen the vignette, add a real radial bloom, and
+   raise the background's mid-tone.
+3. **Layout: Jelly Go's HUD is 2 elements; ours is 9.** The top pill strip
+   (`Red Spawner L0 · +0.4/s · 10/10 · x1.0`, the DEMO/LESSON chip, the `00:00`
+   bracket) is *debug UI that leaked into the product*. Jelly Go shows only the
+   bottom dual bar and the jellies' own numbers. **Target: move every pill into
+   a debug overlay toggled by a key.** This is the largest single fidelity win
+   available and costs no new art.
+4. **Islands: conical vs rounded.** Jelly Go's pedestals are ribbed cones that
+   read as *screws/whirlpools* — a strong, memorable silhouette. Ours are flat
+   rounded pads. Redrawing `pedestal.png` as a ribbed cone is a pure art task
+   with an outsized effect on "does this look like the game I remember".
+5. **Sprite gloss.** Jelly Go jellies have a hard white specular highlight, a
+   dark rim, and a coloured inner glow — three distinct bands. Ours are smooth
+   gradient + a soft gloss. Adding a **hard-edged** specular and a **dark rim**
+   is what makes them read as gelatin rather than as circles.
+6. **Two layers of depth.** Jelly Go has foreground cave arms *crossing in front
+   of* playable islands (dark, out-of-focus). We have background silhouettes
+   only. A foreground layer is what makes the playfield feel like a place.
+
+## 3. What is already close
+
+* The **tutorial letterbox** — portrait + text + blue panel — is a near-exact
+  citation of Jelly Go's layout. Keep it.
+* **Number-in-orb count badges** with the count centred on the jelly: matched.
+* **Bottom dual bar** showing the two factions' shares: matched in structure.
+* The overall **top-down field with opposing spawn points and a contested
+  centre**: matched.
+
+## 4. What cannot be claimed
+
+* Animation timing, feel, sound, and input responsiveness — **not compared**.
+  One static frame cannot show these; they need either the real game or a
+  video, and neither is available in this environment.
+* Chapter 2–5 art direction in Jelly Go — we only have chapter 1's frame.
+
+## 5. Ordered fix list (feeds `ROADMAP_V2.md` phase 2)
+
+| # | Change | Type | Effort | Impact |
+| --- | --- | --- | --- | --- |
+| V-1 | Move HUD pills into a debug overlay; keep only dual bar + jelly numbers | code | S | **highest** |
+| V-2 | Deepen vignette + add radial bloom + lift background mid-tone | code | S | high |
+| V-3 | Redraw pedestal as ribbed cone | art | M | high |
+| V-4 | Hard specular + dark rim on jellies | art/code | M | high |
+| V-5 | Foreground cave-arm layer in front of islands | art/code | M | medium |
+| V-6 | Warm key light at top centre (matches JG's light source) | code | S | medium |
+| V-7 | Chapter palette re-map: chapter 1 must read *bright green* | data | S | medium |
+
+Note V-1 is the rare change that improves fidelity **and** removes code. It
+should be done before any new art, because it changes what the screen looks like
+more than any other item on this list.
 
 <a id="VISUAL_SPEC.md"></a>
 

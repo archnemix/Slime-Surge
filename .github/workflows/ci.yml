@@ -1,12 +1,18 @@
 name: Slime-Surge CI
 
+# Trigger policy (fixed 2026-12-05).
+#
+# The old config was `push: paths: ['.ci/trigger']`, which silently meant
+# "CI runs only if this one file changed". Every code/docs commit after
+# 0db7358 (17:07Z) therefore produced *no run at all* — the branch looked
+# green while nothing was being verified. `.ci/trigger` remains supported as
+# a no-op bump file for forcing a run, but is no longer required.
 on:
   push:
     branches:
       - 'arena/**'
       - main
-    paths:
-      - '.ci/trigger'
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -15,6 +21,9 @@ permissions:
 concurrency:
   group: slime-surge-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   build-test-render:
@@ -29,6 +38,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+          components: clippy
 
       - name: Cache Cargo registry and target
         uses: actions/cache@v4
@@ -37,13 +47,19 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-v1-${{ hashFiles('**/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-v2-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-v1-
+            ${{ runner.os }}-cargo-v2-
 
       - name: Install binaryen for wasm-opt (optional tiny size pass)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq binaryen || true
+
+      - name: Clippy (advisory for now; see ROADMAP_V2 B-4)
+        continue-on-error: true
+        run: |
+          mkdir -p ci-out/logs
+          cargo clippy --workspace --all-targets 2>&1 | tee ci-out/logs/clippy.log
 
       - name: Run tests, headless visual showcase, and WASM build
         id: build
@@ -73,7 +89,32 @@ jobs:
             fi
             echo "--- Output Sizes ---"
             ls -lh ci-out/screenshots/ ci-out/web/ target/release/slime-app
+            echo "--- gzip size (what the browser actually downloads) ---"
+            gzip -9 -c ci-out/web/slime_surge.wasm | wc -c
           } 2>&1 | tee ci-out/logs/build-and-test.log
+
+      # Machine-readable numbers so the perf/size trend is diffable in git
+      # rather than buried in a log tail.
+      - name: Emit metrics
+        if: always()
+        run: |
+          python3 - <<'PY' | tee ci-out/logs/metrics.txt
+          import os, re, gzip
+          w = 'ci-out/web/slime_surge.wasm'
+          raw = os.path.getsize(w) if os.path.exists(w) else 0
+          gz = len(gzip.compress(open(w,'rb').read(), 9)) if raw else 0
+          print(f'wasm_raw_bytes={raw}')
+          print(f'wasm_gzip_bytes={gz}')
+          log = 'ci-out/logs/build-and-test.log'
+          if os.path.exists(log):
+              t = open(log, errors='replace').read()
+              m = re.search(r'Steady-state cached frame benchmark: ([\d.]+) ms', t)
+              print('frame_ms=' + (m.group(1) if m else 'n/a'))
+              m = re.search(r'test result: ok\. (\d+) passed', t)
+              print('tests_passed=' + (m.group(1) if m else 'n/a'))
+          app = 'target/release/slime-app'
+          print(f'desktop_bin_bytes={os.path.getsize(app) if os.path.exists(app) else 0}')
+          PY
 
       - name: Commit CI outputs back to repository
         if: always()
