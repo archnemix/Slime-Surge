@@ -218,13 +218,21 @@ regression in the 9 golden screenshots.
 
 ## 3. P2 — architecture-level, defer until the base is 1:1
 
-### P2-1. Glyph atlas + pre-baked text runs
+### P2-1. Glyph atlas + pre-baked text runs — **partly already done, retracted**
 
-`fontdue` rasterises each glyph on demand into a temporary bitmap. HUD text
-(score, rates, level names, tutorial lines) is redrawn every frame. Cache each
-`(char, size)` once into a coverage atlas and blit rows — this is what every
-2013-era 2D engine did, and it removes fontdue from the steady-state path
-entirely.
+**Correction.** I claimed fontdue rasterises per frame. It does not: `hud.rs:25
+prewarm_glyphs()` rasterises `(char, size)` for 9 sizes × 95 chars **once at
+startup** into `Renderer::glyphs: HashMap<(char,u16), CachedGlyph>`, and the draw
+path blits from that cache. So the *glyph* work is already out of the frame loop.
+
+What remains, and is smaller than I implied:
+* the **`format!` calls per frame** (score, rates, timer) still allocate and
+  format strings every frame — that is P2-3's concern, and it is real;
+* pre-warming 855 glyphs costs cold-start time (see `BASELINE.md` D10) and is
+  what makes the embedded font need to stay big;
+* there is no *atlas* (a HashMap of per-glyph bitmaps, not one texture), so each
+  glyph blit is a separate small copy — fine at 1024×640, worth revisiting only
+  if profiling says so.
 
 Even better for the *static* strings (tutorial captions, "LESSON 1", labels):
 pre-render the whole string to an alpha mask at load and blit it. Text is the one

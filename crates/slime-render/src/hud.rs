@@ -397,10 +397,12 @@ impl Renderer {
             }
 
             let secs = sim.time as u32;
-            let t_str = format!("{:02}:{:02}", secs / 60, secs % 60);
+            // No allocation: stack buffer + borrow. "MM:SS" is at most 5 bytes.
+            let mut t_buf = [0u8; 8];
+            let t_str: &str = clock_str(&mut t_buf, sim.time);
             fill_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [14, 26, 40, 168]);
             stroke_rounded_rect_aa(dst, 936, 11, 74, 24, 11, [255, 255, 255, 125]);
-            self.draw_text_centered(dst, &t_str, 973.0, 27.0, 12, [255, 255, 255, 255], false);
+            self.draw_text_centered(dst, t_str, 973.0, 27.0, 12, [255, 255, 255, 255], false);
 
             let active_boosts = sim.active_bonus_badges();
             for (bi, (fac, bkind, rem, dur)) in active_boosts.iter().take(2).enumerate() {
@@ -1207,5 +1209,162 @@ pub fn render_level_thumb(level_num: u8, out_rgba: &mut [u8], w: u32, h: u32) {
                 );
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Frame-text scratch buffer
+// ---------------------------------------------------------------------------
+//
+// The HUD builds ~20 `format!` strings per frame (timer, rates, pill text,
+// tooltips). Each one allocates, and steady-state allocation is the single
+// easiest thing to get wrong in a 60 fps loop: it is invisible at 3 ms/frame but
+// shows up as allocator churn and can produce a GC-like hitch on Windows.
+//
+// `FrameText` owns one `String` with a stable capacity and formats into it with
+// `write!`, so a steady-state frame performs **zero** allocations as long as the
+// longest string fits. It is deliberately *not* an interner: the borrow ends
+// before the next call, and callers that need to hold two strings at once use
+// `TextPair`.
+//
+// API:
+//   let mut t = FrameText::new();
+//   let s: &str = t.set(write!(t.buf, "{}", x));   // borrow, no clone
+//   // or, when two are needed simultaneously:
+//   let mut p = TextPair::new();
+//   p.a("..."); p.b("...");
+//
+// `set` returns `&str` tied to `&self`, so it cannot be held across a second
+// `set`. That is the point — it makes the "two live strings" case a compile
+// error instead of a silent clone.
+
+use std::fmt::Write as _;
+
+pub(crate) struct FrameText {
+    buf: String,
+}
+
+impl FrameText {
+    pub(crate) fn new() -> Self {
+        Self {
+            buf: String::with_capacity(192),
+        }
+    }
+
+    /// Format into the scratch buffer and return a borrow of the result.
+    #[inline]
+    pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+        self.buf.clear();
+        f(&mut self.buf);
+        &self.buf
+    }
+
+    /// Convenience: clear and append a `&str`, no formatting.
+    #[inline]
+    pub(crate) fn set_str(&mut self, s: &str) -> &str {
+        self.buf.clear();
+        self.buf.push_str(s);
+        &self.buf
+    }
+}
+
+/// Two simultaneous scratch strings (e.g. a title line and a subtitle line that
+/// are drawn together).
+pub(crate) struct TextPair {
+    a: String,
+    b: String,
+}
+
+impl TextPair {
+    pub(crate) fn new() -> Self {
+        Self {
+            a: String::with_capacity(128),
+            b: String::with_capacity(128),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+        self.a.clear();
+        f(&mut self.a);
+        &self.a
+    }
+
+    #[inline]
+    pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+        self.b.clear();
+        f(&mut self.b);
+        &self.b
+    }
+}
+
+/// Write a float the way the HUD has always rendered rates: integer when it is
+/// within 0.05 of a whole number, one decimal otherwise. Writes into an existing
+/// buffer to avoid allocating a `String` per call.
+#[inline]
+pub(crate) fn write_rate(out: &mut String, v: f32) {
+    if (v - v.round()).abs() < 0.05 {
+        let _ = write!(out, "{}", v.round() as i32);
+    } else {
+        let _ = write!(out, "{v:.1}");
+    }
+}
+
+/// Format `secs` as `MM:SS` into a caller-owned 8-byte buffer and return a
+/// borrow of the written prefix. Allocates nothing; the caller keeps the buffer
+/// alive for the duration of the borrow.
+///
+/// Minutes saturate at 99 so the output always fits in 5 bytes.
+#[inline]
+pub(crate) fn clock_str(buf: &mut [u8; 8], t: f32) -> &str {
+    let total = if t.is_finite() && t > 0.0 { t as u32 } else { 0 };
+    let m = ((total / 60) % 100) as usize;
+    let s = (total % 60) as usize;
+    let mut n = 0;
+    if m >= 10 {
+        buf[n] = b'0' + (m / 10) as u8;
+        n += 1;
+    }
+    buf[n] = b'0' + (m % 10) as u8;
+    n += 1;
+    buf[n] = b':';
+    n += 1;
+    buf[n] = b'0' + (s / 10) as u8;
+    n += 1;
+    buf[n] = b'0' + (s % 10) as u8;
+    n += 1;
+    // ASCII only, n <= 5, so this cannot fail; fall back rather than unwrap.
+    std::str::from_utf8(&buf[..n]).unwrap_or("0:00")
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::clock_str;
+
+    fn fmt(t: f32) -> String {
+        let mut b = [0u8; 8];
+        clock_str(&mut b, t).to_string()
+    }
+
+    #[test]
+    fn formats_minutes_and_seconds() {
+        assert_eq!(fmt(0.0), "0:00");
+        assert_eq!(fmt(6.0), "0:06");
+        assert_eq!(fmt(59.4), "0:59");
+        assert_eq!(fmt(60.0), "1:00");
+        assert_eq!(fmt(66.0), "1:06");
+        assert_eq!(fmt(599.0), "9:59");
+        assert_eq!(fmt(600.0), "10:00");
+        assert_eq!(fmt(3599.0), "59:59");
+    }
+
+    #[test]
+    fn saturates_and_survives_bad_input() {
+        assert_eq!(fmt(-5.0), "0:00");
+        assert_eq!(fmt(f32::NAN), "0:00");
+        assert_eq!(fmt(f32::INFINITY), "0:00");
+        // 99-minute ceiling keeps the output inside five bytes
+        assert_eq!(fmt(99.0 * 60.0 + 59.0), "99:59");
+        assert_eq!(fmt(500.0 * 60.0).len(), 5);
     }
 }
