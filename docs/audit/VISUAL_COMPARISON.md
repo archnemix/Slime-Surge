@@ -88,7 +88,7 @@
 
 | # | Change | Type | Effort | Impact |
 | --- | --- | --- | --- | --- |
-| V-1 | Move HUD pills into a debug overlay; keep only dual bar + jelly numbers | code | S | **highest** |
+| V-1 | Move HUD pills into a debug overlay; keep only dual bar + jelly numbers | code | S | **DONE** |
 | V-2 | Deepen vignette + add radial bloom + lift background mid-tone | code | S | high |
 | V-3 | Redraw pedestal as ribbed cone | art | M | high |
 | V-4 | Hard specular + dark rim on jellies | art/code | M | high |
@@ -100,3 +100,24 @@
 Note V-1 is the rare change that improves fidelity **and** removes code. It
 should be done before any new art, because it changes what the screen looks like
 more than any other item on this list.
+
+### V-1 result (issue #1)
+
+Done on this branch via `HudMode::{Clean, Diagnostic}`; the diagnostic pill set is
+unchanged and still rendered by the showcase. **Correction to the tally above:** the
+level-1 frame shows **8** visible HUD chrome elements, not 9 — the ninth was counted
+from the code path rather than the picture. After: **3** (narrator bubble, narrator
+portrait, share bar), plus the counts on the jellies which are part of the jelly art.
+
+Deliberately **not** done: the count badges. A number in a rounded orb is close to
+the original, but it is also close to generic and it is the clearest readout on
+screen. Distance here would cost clarity, so it is left alone rather than papered
+over. The share bar was restyled in the same pass (inset well, coping, gutters,
+stepped caps, digits inside the segments).
+
+A side effect worth recording: the first attempt at the restyle made a `9 px`
+text size render as **nothing**, because `draw_text_*` skips characters with no
+prewarmed glyph and `prewarm_glyphs` had never rasterised size 9. The font test
+was asserting a hand-copied character list, so it stayed green. `PREWARM_SIZES` /
+`PREWARM_CHARS` are now one shared constant and `every_literal_text_size_is_prewarmed`
+fails the build on any literal size the renderer cannot draw.

@@ -170,7 +170,8 @@ veins; per-buff distinct particles.
   256-entry table; `powf(1.5)` → `x*x.sqrt()`.
 * **RP-3 backdrop bake as `copy_from_slice`** with RGBA pre-cache, not a per-pixel branch loop.
 * **RP-4 dirty-rect layering** (V-1 partner: moving HUD pills out of the frame removes work *and*
-  improves fidelity).
+  improves fidelity). V-1 itself **landed** 2026-12-05 — `HudMode::Clean` is the default, so the
+  shipping frame no longer draws the pills this item was going to save work on.
 *Verify:* ledger rows filled; render p95 ≤ 5 ms native; instruction counts (iai-callgrind) down,
 not just wall-clock.
 
@@ -200,6 +201,16 @@ original's extracted config, not opinions.*
   The reverse-engineering report calls this the line between "alive" and "dead".
 *Verify:* a scripted replay reproduces the original's 1.4 s empty-a-barracks timing at 60 FPS
 render, and screenshots show the 6 new states.
+
+#### [x] 2H · UI distance from the original (issue #1) — first pass done, 2026-12-05
+* `HudMode::{Clean, Diagnostic}`; Clean is shipping. Level-1 frame: 8 visible HUD chrome
+  elements -> 3. Diagnostic HUD still rendered by the showcase, so CI keeps covering it.
+* Tutorial band -> speech bubble (charcoal card, speaker line, portrait outside, tail).
+* Share bar restyled: inset well, coping strip, 2 px gutters, stepped caps, digits inside.
+* Font subset: 708,920 -> 52,876 B; wasm **1,830,254 -> 1,177,579 raw** (−35.7 %),
+  gzip 1,123,915 -> 797,816 (−29.0 %), desktop bin −28 %. Two tests guard it.
+* Remaining: count badges (deliberately unchanged), and any second element that a
+  side-by-side review flags.
 
 #### [ ] 2E · Toolchain, CI & measurement (was invisible in v1 of this plan)
 * **RP-5** Fix the CI trigger (done: `paths: ['.ci/trigger']` meant "CI only when that one file
