@@ -3,6 +3,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
+use slime_render::HudMode;
 use slime_core::{
     Faction, GeneratorKind, LabWeapon, RadialAction, SimState, StageMode, VatTheme, CANVAS_H,
     CANVAS_W,
@@ -205,6 +206,21 @@ fn run_showcase(out_dir: PathBuf) {
             }
         }
         render_png(&mut renderer, &sim, &out_dir.join("09_radial_hover_upgrade.png"));
+
+    // 10: SHIPPING HUD (HudMode::Clean). Everything else in this showcase renders
+    // the diagnostic HUD so regressions stay visible, but this is what a player
+    // sees: the share bar and the numbers, nothing else. Jelly Go's in-game HUD is
+    // two elements; this keeps us honest about that (issue #1, V-1).
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(14);
+        for _ in 0..600 {
+            sim.step(1.0 / 60.0);
+        }
+        renderer.hud_mode = HudMode::Clean;
+        render_png(&mut renderer, &sim, &out_dir.join("10_hud_clean_shipping.png"));
+        renderer.hud_mode = HudMode::Diagnostic;
+    }
     }
 
     // Cached-frame steady-state benchmark

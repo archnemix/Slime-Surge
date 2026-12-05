@@ -13,6 +13,28 @@ use crate::canvas2d::{
 };
 use crate::Renderer;
 
+/// How much diagnostic HUD to draw.
+///
+/// Jelly Go's in-game HUD is **two things**: the faction share bar and the numbers
+/// on the jellies. Ours had grown to nine (lesson chip, 4-field stat pill, DEF
+/// pill, name label, timer, boost badges), which is both a fidelity problem and a
+/// legibility problem — see `docs/audit/VISUAL_COMPARISON.md` V-1 and issue #1.
+///
+/// `Clean` is the shipping presentation. `Diagnostic` restores every pill and is
+/// toggled at runtime (F3) so development does not lose the information.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HudMode {
+    Clean,
+    Diagnostic,
+}
+
+impl HudMode {
+    #[inline]
+    pub(crate) fn diagnostic(self) -> bool {
+        matches!(self, HudMode::Diagnostic)
+    }
+}
+
 pub(crate) fn fmt_rate(v: f32) -> String {
     if (v - v.round()).abs() < 0.05 {
         format!("{}", v.round() as i32)
@@ -309,7 +331,21 @@ impl Renderer {
         }
     }
 
-    pub(crate) fn draw_hud(&self, dst: &mut [u8], sim: &SimState, is_single_zoom: bool) {
+    pub(crate) fn draw_hud(
+        &self,
+        dst: &mut [u8],
+        sim: &SimState,
+        is_single_zoom: bool,
+        mode: HudMode,
+    ) {
+        // CLEAN (shipping): only what the original has plus what the player needs
+        //   -> the faction share bar, the numbers on the jellies, and (during the
+        //   first two lessons) the narrator bubble.
+        // DIAGNOSTIC (F3): every pill, the inspector line, the timer, boost badges.
+        if let HudMode::Clean = mode {
+            self.draw_share_bar(dst, sim);
+            return;
+        }
         let badge = match sim.mode {
             StageMode::InteractiveArena if is_demo_level(sim.current_level) => {
                 format!("DEMO · LESSON {} · {}", sim.current_level, sim.theme.name())
@@ -461,74 +497,8 @@ impl Renderer {
             }
         }
 
-        if matches!(
-            sim.mode,
-            StageMode::InteractiveArena | StageMode::FactionsShowcase
-        ) {
-            let bx = 242i32;
-            let by = 604i32;
-            let bw = 540i32;
-            let bh = 20i32;
-            fill_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [14, 22, 34, 220]);
-            let order = [
-                Faction::Blue,
-                Faction::Green,
-                Faction::Orange,
-                Faction::Red,
-                Faction::Black,
-            ];
-            let totals = sim.faction_power_totals();
-            let mut cur_x = bx;
-            let total_sum: f32 = order
-                .iter()
-                .map(|&f| sim.hud_shares[f as usize])
-                .sum::<f32>()
-                .max(0.001);
-            let active_factions: Vec<Faction> = order
-                .into_iter()
-                .filter(|&f| sim.hud_shares[f as usize] > 0.002)
-                .collect();
-            for (idx, &fac) in active_factions.iter().enumerate() {
-                let frac = sim.hud_shares[fac as usize] / total_sum;
-                let seg_w = if idx + 1 == active_factions.len() {
-                    (bx + bw) - cur_x
-                } else {
-                    (bw as f32 * frac).round() as i32
-                };
-                if seg_w > 0 {
-                    let c = fac.palette().0;
-                    let hi = fac.palette().1;
-                    fill_rect_blend(dst, cur_x, by, seg_w, bh, [c[0], c[1], c[2], 250]);
-                    fill_rect_blend(dst, cur_x, by + 1, seg_w, 6, [hi[0], hi[1], hi[2], 155]);
-                    if seg_w >= 28 {
-                        let cnt = totals
-                            .iter()
-                            .find(|&&(f, _)| f == fac)
-                            .map(|&(_, v)| v)
-                            .unwrap_or(0);
-                        let lbl = cnt.to_string();
-                        self.draw_text_outlined(
-                            dst,
-                            &lbl,
-                            cur_x as f32 + seg_w as f32 * 0.5,
-                            by as f32 + 14.5,
-                            12,
-                            [255, 255, 255, 255],
-                        );
-                    }
-                    cur_x += seg_w;
-                }
-            }
-            stroke_rounded_rect_aa(
-                dst,
-                bx - 3,
-                by - 3,
-                bw + 6,
-                bh + 6,
-                11,
-                [255, 255, 255, 210],
-            );
-        }
+        self.draw_share_bar(dst, sim);
+
 
         if sim.mode == StageMode::InteractiveArena {
             if sim.paused {
@@ -838,6 +808,87 @@ impl Renderer {
             }
             cursor_x += g.metrics.advance_width;
         }
+    }
+
+    /// The faction share bar -- one of the two HUD elements the original actually
+    /// has, and the only one we keep in `HudMode::Clean`.
+    ///
+    /// Deliberately restyled from the original's flat red-vs-blue tug-of-war bar
+    /// (issue #1): we draw a *multi-faction* segmented bar with a highlight lip and
+    /// per-segment totals, because our game can have five factions on the board.
+    /// Same readout function, different silhouette.
+    pub(crate) fn draw_share_bar(&self, dst: &mut [u8], sim: &SimState) {
+        if !matches!(
+            sim.mode,
+            StageMode::InteractiveArena | StageMode::FactionsShowcase
+        ) {
+            return;
+        }
+
+        let bx = 242i32;
+        let by = 604i32;
+        let bw = 540i32;
+        let bh = 20i32;
+        fill_rounded_rect_aa(dst, bx - 3, by - 3, bw + 6, bh + 6, 11, [14, 22, 34, 220]);
+        let order = [
+            Faction::Blue,
+            Faction::Green,
+            Faction::Orange,
+            Faction::Red,
+            Faction::Black,
+        ];
+        let totals = sim.faction_power_totals();
+        let mut cur_x = bx;
+        let total_sum: f32 = order
+            .iter()
+            .map(|&f| sim.hud_shares[f as usize])
+            .sum::<f32>()
+            .max(0.001);
+        let active_factions: Vec<Faction> = order
+            .into_iter()
+            .filter(|&f| sim.hud_shares[f as usize] > 0.002)
+            .collect();
+        for (idx, &fac) in active_factions.iter().enumerate() {
+            let frac = sim.hud_shares[fac as usize] / total_sum;
+            let seg_w = if idx + 1 == active_factions.len() {
+                (bx + bw) - cur_x
+            } else {
+                (bw as f32 * frac).round() as i32
+            };
+            if seg_w > 0 {
+                let c = fac.palette().0;
+                let hi = fac.palette().1;
+                fill_rect_blend(dst, cur_x, by, seg_w, bh, [c[0], c[1], c[2], 250]);
+                fill_rect_blend(dst, cur_x, by + 1, seg_w, 6, [hi[0], hi[1], hi[2], 155]);
+                if seg_w >= 28 {
+                    let cnt = totals
+                        .iter()
+                        .find(|&&(f, _)| f == fac)
+                        .map(|&(_, v)| v)
+                        .unwrap_or(0);
+                    let lbl = cnt.to_string();
+                    self.draw_text_outlined(
+                        dst,
+                        &lbl,
+                        cur_x as f32 + seg_w as f32 * 0.5,
+                        by as f32 + 14.5,
+                        12,
+                        [255, 255, 255, 255],
+                    );
+                }
+                cur_x += seg_w;
+            }
+        }
+        stroke_rounded_rect_aa(
+            dst,
+            bx - 3,
+            by - 3,
+            bw + 6,
+            bh + 6,
+            11,
+            [255, 255, 255, 210],
+        );
+    
     }
 }
 

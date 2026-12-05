@@ -11,6 +11,16 @@ pub(crate) const H_USIZE: usize = CANVAS_H as usize;
 pub(crate) const THUMB_CACHE_W: usize = 240;
 pub(crate) const THUMB_CACHE_H: usize = 150;
 
+/// Subsetted DejaVu Sans Bold.
+///
+/// The full font was 708,920 B and 41% of the entire wasm binary -- the single
+/// largest asset in the project, for 99 glyphs we actually draw. It is subset to
+/// printable ASCII + Latin-1 + punctuation + arrows/shapes/stars/ticks, which is
+/// 508 of 6196 glyphs and **52,876 B (-92.5%)**.
+///
+/// Regenerate with `bash tools/subset_font.sh` if UI text ever needs a new
+/// character range. `font_glyph_coverage` in the tests below fails the build if a
+/// prewarmed glyph is missing, so a bad subset cannot ship as tofu.
 pub(crate) static FONT_TTF: &[u8] = include_bytes!("../../../assets/fonts/DejaVuSans-Bold.ttf");
 
 pub(crate) static BG_CH1_EMERALD: &[u8] =

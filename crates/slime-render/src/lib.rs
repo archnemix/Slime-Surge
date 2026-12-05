@@ -30,7 +30,7 @@ use creatures::{
 };
 use hud::fmt_rate;
 
-pub use hud::render_level_thumb;
+pub use hud::{render_level_thumb, HudMode};
 
 #[inline]
 pub(crate) fn unit_world_scale(g: &Generator) -> f32 {
@@ -58,6 +58,8 @@ pub struct Renderer {
 
     pub(crate) font: Font,
     pub(crate) glyphs: HashMap<(char, u16), CachedGlyph>,
+    /// Clean (shipping) vs Diagnostic (F3) HUD. See `hud::HudMode`.
+    pub hud_mode: hud::HudMode,
     pub(crate) wave_scratch: Vec<f32>,
 }
 
@@ -140,6 +142,7 @@ impl Renderer {
             ambient_bubble,
             font,
             glyphs: HashMap::new(),
+            hud_mode: hud::HudMode::Clean,
             wave_scratch: vec![0.0; 512],
         };
         r.prewarm_glyphs();
@@ -400,7 +403,7 @@ impl Renderer {
 
         self.draw_bonus_spotlight_and_orb(dst, sim);
         self.draw_combat_effects(dst, sim, is_single_zoom, zoom_scale);
-        self.draw_hud(dst, sim, is_single_zoom);
+        self.draw_hud(dst, sim, is_single_zoom, self.hud_mode);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -952,5 +955,112 @@ mod blend_tests {
         blend_px(&mut dst, W_USIZE as i32, 0, 255, 255, 255, 255);
         blend_px(&mut dst, 0, H_USIZE as i32, 255, 255, 255, 255);
         assert!(dst.iter().all(|&b| b == 0));
+    }
+}
+
+#[cfg(test)]
+mod font_tests {
+    //! The UI font is subsetted to keep the binary small (see `assets::FONT_TTF`).
+    //! That is only safe if every glyph the renderer prewarms still exists: a
+    //! missing glyph renders as tofu (a blank box) which is a *visual* bug that no
+    //! other test would catch. This walks the parsed font's cmap directly.
+
+    use crate::assets::FONT_TTF;
+
+    /// The exact set `Renderer::prewarm_glyphs` rasterises. Kept in sync by
+    /// construction: if prewarm grows, this list must grow, and the test is the
+    /// reminder.
+    fn prewarm_chars() -> Vec<char> {
+        let mut v: Vec<char> = (32u8..=126).map(|b| b as char).collect();
+        v.extend(['\u{00B7}', '\u{2605}', '\u{2191}']);
+        v
+    }
+
+    /// Minimal TrueType cmap parser: finds the `cmap` table and reports which
+    /// BMP codepoints map to a non-zero glyph. Deliberately tiny and dependency
+    /// free -- adding a font crate just for a test would undo the size win.
+    fn cmap_covers(font: &[u8], cp: u32) -> bool {
+        if cp > 0xFFFF {
+            return false;
+        }
+        let u16at = |o: usize| u16::from_be_bytes([font[o], font[o + 1]]) as usize;
+        let u32at =
+            |o: usize| u32::from_be_bytes([font[o], font[o + 1], font[o + 2], font[o + 3]]) as usize;
+        let num_tables = u16at(4);
+        let mut cmap_off = 0;
+        for i in 0..num_tables {
+            let rec = 12 + i * 16;
+            if &font[rec..rec + 4] == b"cmap" {
+                cmap_off = u32at(rec + 8);
+                break;
+            }
+        }
+        if cmap_off == 0 {
+            return false;
+        }
+        let n_sub = u16at(cmap_off + 2);
+        for i in 0..n_sub {
+            let sub = cmap_off + 4 + i * 8;
+            let off = cmap_off + u32at(sub + 4);
+            let format = u16at(off);
+            // Format 4: segment mapping, the usual BMP table.
+            if format == 4 {
+                let seg_x2 = u16at(off + 6);
+                let ends = off + 14;
+                let starts = ends + seg_x2 + 2;
+                let deltas = starts + seg_x2;
+                let ranges = deltas + seg_x2;
+                for s in 0..(seg_x2 / 2) {
+                    let end = u16at(ends + s * 2) as u32;
+                    let start = u16at(starts + s * 2) as u32;
+                    if cp < start || cp > end {
+                        continue;
+                    }
+                    let delta = u16at(deltas + s * 2) as u32;
+                    let range_off = u16at(ranges + s * 2) as usize;
+                    if range_off == 0 {
+                        return ((cp + delta) & 0xFFFF) != 0;
+                    }
+                    let gi = ranges + s * 2
+                        + range_off
+                        + ((cp - start) as usize) * 2;
+                    if gi + 1 >= font.len() {
+                        return false;
+                    }
+                    let glyph = u16at(gi) as u32;
+                    return glyph != 0 && ((glyph + delta) & 0xFFFF) != 0;
+                }
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn font_glyph_coverage() {
+        let chars = prewarm_chars();
+        let missing: Vec<char> = chars
+            .iter()
+            .copied()
+            .filter(|&c| !cmap_covers(FONT_TTF, c as u32))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "subsetted font is missing {} prewarmed glyph(s): {:?}\n\
+             Re-run `bash tools/subset_font.sh` with a wider --unicodes range.",
+            missing.len(),
+            missing
+        );
+    }
+
+    #[test]
+    fn font_is_actually_subsetted() {
+        // Guards against someone dropping the full font back in, which would
+        // silently add ~650 KB to the wasm payload.
+        assert!(
+            FONT_TTF.len() < 120_000,
+            "font is {} bytes; the subset should be ~53 KB. Did the full \
+             DejaVu get committed again? Run tools/subset_font.sh",
+            FONT_TTF.len()
+        );
     }
 }
