@@ -660,8 +660,8 @@ impl Renderer {
         const TEXT_MAX: f32 = 396.0;
         let (line1, line2) = wrap_two(msg, |t| self.measure_text(t, 12), TEXT_MAX);
         let tw = self
-            .measure_text(line1, 12)
-            .max(if line2.is_empty() { 0.0 } else { self.measure_text(line2, 12) });
+            .measure_text(&line1, 12)
+            .max(if line2.is_empty() { 0.0 } else { self.measure_text(&line2, 12) });
         let cw = (tw + 34.0).round().clamp(300.0, 430.0) as i32;
         // One line: 54 px. Two lines: 70 px. Nothing more.
         let ch = if line2.is_empty() { 54 } else { 70 };
@@ -703,7 +703,7 @@ impl Renderer {
         }
         self.draw_text_left(
             dst,
-            line1,
+            &line1,
             cx0 as f32 + 13.0,
             cy0 as f32 + 44.0,
             12,
@@ -712,7 +712,7 @@ impl Renderer {
         if !line2.is_empty() {
             self.draw_text_left(
                 dst,
-                line2,
+                &line2,
                 cx0 as f32 + 13.0,
                 cy0 as f32 + 60.0,
                 12,
