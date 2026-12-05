@@ -1,0 +1,42 @@
+instructions_total=7872961569
+--- top functions by inclusive cost ---
+--------------------------------------------------------------------------------
+Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
+--------------------------------------------------------------------------------
+I1 cache: 
+D1 cache: 
+LL cache: 
+Timerange: Basic block 0 - 820390806
+Trigger: Program termination
+Profiled target:  ./target/release/slime-bench (PID 3071, part 1)
+Events recorded:  Ir
+Events shown:     Ir
+Event sort order: Ir
+Thresholds:       95
+Include dirs:     
+User annotated:   
+Auto-annotation:  off
+
+--------------------------------------------------------------------------------
+Ir                     
+--------------------------------------------------------------------------------
+7,872,961,569 (100.0%)  PROGRAM TOTALS
+
+--------------------------------------------------------------------------------
+Ir                      file:function
+--------------------------------------------------------------------------------
+2,195,677,356 (27.89%)  ???:0x00000000001a9640 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+1,564,330,882 (19.87%)  ???:0x00000000001afc20 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  659,654,992 ( 8.38%)  ???:0x00000000001a9dd0 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  485,061,879 ( 6.16%)  ???:0x000000000019b5a0 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  439,467,836 ( 5.58%)  ???:0x0000000000210440 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  373,127,954 ( 4.74%)  ???:0x00000000001aa5d0 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  289,634,985 ( 3.68%)  ???:0x00000000001aa9f0 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  204,469,316 ( 2.60%)  ???:0x00000000001aa0d0 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  131,241,464 ( 1.67%)  ???:0x00000000001a9260 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+  130,252,380 ( 1.65%)  ???:0x00000000002102f0 [/home/runner/work/Slime-Surge/Slime-Surge/target/release/slime-bench]
+   89,143,132 ( 1.13%)  ./math/../sysdeps/ieee754/flt-32/s_sinf.c:sinf [/usr/lib/x86_64-linux-gnu/libm.so.6]
+   88,962,667 ( 1.13%)  ./math/../sysdeps/ieee754/flt-32/e_powf.c:powf@@GLIBC_2.27 [/usr/lib/x86_64-linux-gnu/libm.so.6]
+   74,938,082 ( 0.95%)  ./string/../sysdeps/x86_64/multiarch/memmove-vec-unaligned-erms.S:__memcpy_avx_unaligned_erms [/usr/lib/x86_64-linux-gnu/libc.so.6]
+   74,341,055 ( 0.94%)  ./math/../sysdeps/x86/fpu/sincosf_poly.h:sinf
+   74,087,895 ( 0.94%)  ./math/../sysdeps/ieee754/flt-32/s_sincosf.h:sinf
