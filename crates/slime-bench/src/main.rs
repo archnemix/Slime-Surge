@@ -82,12 +82,29 @@ fn main() {
             step_ms / FRAMES as f64,
         );
 
-        // Attribution for the shipping HUD: the identical sim, same buffer, same
-        // baked theme, 60 more frames with the diagnostic pills enabled. The delta
-        // is what HudMode::Clean removes -- measured, not assumed. Doing this on a
-        // freshly constructed sim (as a separate scene) would fold backdrop baking
-        // into the number and reported 160 ms/frame for one badge pill.
+        // Attribution for the shipping HUD. IMPORTANT: the first version of this
+        // measured a *second* 60-frame run and got 160-239 ms/frame, i.e. a 60x
+        // regression -- which had to be wrong, because the diagnostic path in this
+        // mode is a handful of pills with no loops. The tell is that sim_ms stayed
+        // at 0.0007. Re-running the identical block with the HUD still CLEAN is the
+        // control: if the control also explodes, the cost is in the sim or the
+        // allocator warming up, not in the HUD.
         if sc.name == "D_matrix" {
+            let mut cstep = 0.0f64;
+            let tc = Instant::now();
+            for _ in 0..FRAMES {
+                let ts = Instant::now();
+                sim.step(1.0 / 60.0);
+                cstep += ts.elapsed().as_secs_f64() * 1000.0;
+                renderer.render_into(&sim, &mut buf);
+            }
+            let ctotal = tc.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "scene=D_matrix_second_clean bake_ms=0.000 frame_ms={:.4} sim_ms={:.4}",
+                ctotal - cstep,
+                cstep / FRAMES as f64,
+            );
+
             renderer.hud_mode = slime_render::HudMode::Diagnostic;
             let mut dstep = 0.0f64;
             let td = Instant::now();
