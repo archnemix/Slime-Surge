@@ -269,31 +269,9 @@
 [1m[94m434[0m [92m+ [0m        assert!(s.bonus_orb.as_ref().[92mis_some_and[0m(|o| o.landed));
     [1m[94m|[0m
 
-[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (8 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 12 suggestions)
-[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (8 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 6 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (13 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 2 suggestions)
 [1m[92m    Checking[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
-[1m[91merror[E0425][0m[1m: cannot find value `W_USIZE` in this scope[0m
-    [1m[94m--> [0mcrates/slime-render/src/lib.rs:1165:33
-     [1m[94m|[0m
-[1m[94m1165[0m [1m[94m|[0m         let mut buf = vec![0u8; W_USIZE * H_USIZE * 4];
-     [1m[94m|[0m                                 [1m[91m^^^^^^^[0m [1m[91mnot found in this scope[0m
-     [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this constant through its public re-export
-     [1m[94m|[0m
-[1m[94m 968[0m [92m+ [0m    [92muse crate::W_USIZE;[0m
-     [1m[94m|[0m
-
-[1m[91merror[E0425][0m[1m: cannot find value `H_USIZE` in this scope[0m
-    [1m[94m--> [0mcrates/slime-render/src/lib.rs:1165:43
-     [1m[94m|[0m
-[1m[94m1165[0m [1m[94m|[0m         let mut buf = vec![0u8; W_USIZE * H_USIZE * 4];
-     [1m[94m|[0m                                           [1m[91m^^^^^^^[0m [1m[91mnot found in this scope[0m
-     [1m[94m|[0m
-[1m[96mhelp[0m: consider importing this constant through its public re-export
-     [1m[94m|[0m
-[1m[94m 968[0m [92m+ [0m    [92muse crate::H_USIZE;[0m
-     [1m[94m|[0m
-
+[1m[33mwarning[0m: `slime-core` (lib test) generated 22 warnings (3 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 16 suggestions)
 [1m[33mwarning[0m[1m: function `over_round` is never used[0m
     [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1112:15
      [1m[94m|[0m
@@ -507,9 +485,57 @@
      [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 18 warnings (run `cargo clippy --fix --lib -p slime-render -- ` to apply 4 suggestions)
-[1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Checking[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
+[1m[92m    Checking[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
+[1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
+[1m[33mwarning[0m[1m: items after a test module[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1490:1
+     [1m[94m|[0m
+[1m[94m1490[0m [1m[94m|[0m mod clock_tests {
+     [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^[0m
+[1m[94m...[0m
+[1m[94m1553[0m [1m[94m|[0m fn wrap_two(msg: &str, measure: impl Fn(&str) -> f32, max_w: f32) -> (String, String) {
+     [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#items_after_test_module
+     [1m[94m= [0m[1mnote[0m: `#[warn(clippy::items_after_test_module)]` on by default
+     [1m[94m= [0m[1mhelp[0m: move the items to before the test module was defined
+
+[1m[33mwarning[0m[1m: the borrowed expression implements the required traits[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1529:52
+     [1m[94m|[0m
+[1m[94m1529[0m [1m[94m|[0m         let (a, b) = wrap_two("Click your Slime!", &measure, 396.0);
+     [1m[94m|[0m                                                    [1m[33m^^^^^^^^[0m [1m[33mhelp: change this to: `measure`[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_borrows_for_generic_args
+     [1m[94m= [0m[1mnote[0m: `#[warn(clippy::needless_borrows_for_generic_args)]` on by default
+
+[1m[33mwarning[0m[1m: the borrowed expression implements the required traits[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1535:40
+     [1m[94m|[0m
+[1m[94m1535[0m [1m[94m|[0m         let (a, b) = wrap_two(longest, &measure, 396.0);
+     [1m[94m|[0m                                        [1m[33m^^^^^^^^[0m [1m[33mhelp: change this to: `measure`[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_borrows_for_generic_args
+
+[1m[33mwarning[0m[1m: the borrowed expression implements the required traits[0m
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1542:39
+     [1m[94m|[0m
+[1m[94m1542[0m [1m[94m|[0m         let (a, b) = wrap_two(&exact, &measure, 396.0);
+     [1m[94m|[0m                                       [1m[33m^^^^^^^^[0m [1m[33mhelp: change this to: `measure`[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_borrows_for_generic_args
+
+[1m[33mwarning[0m[1m: casting to the same type is unnecessary (`usize` -> `usize`)[0m
+    [1m[94m--> [0mcrates/slime-render/src/lib.rs:1012:37
+     [1m[94m|[0m
+[1m[94m1012[0m [1m[94m|[0m                     let range_off = u16at(ranges + s * 2) as usize;
+     [1m[94m|[0m                                     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mhelp: try: `u16at(ranges + s * 2)`[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+     [1m[94m= [0m[1mnote[0m: `#[warn(clippy::unnecessary_cast)]` on by default
+
+[1m[33mwarning[0m: `slime-render` (lib test) generated 23 warnings (18 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 5 suggestions)
 [1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
    [1m[94m--> [0mcrates/slime-app/src/main.rs:136:23
     [1m[94m|[0m
@@ -536,7 +562,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 2 suggestions)
-[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (2 duplicates) (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 1 suggestion)
-[1mFor more information about this error, try `rustc --explain E0425`.[0m
-[1m[91merror[0m: could not compile `slime-render` (lib test) due to 2 previous errors
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 3 suggestions)
+[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (3 duplicates)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.84s
