@@ -210,50 +210,66 @@ fn run_showcase(out_dir: PathBuf) {
         }
         render_png(&mut renderer, &sim, &out_dir.join("09_radial_hover_upgrade.png"));
 
-    // 11: MID-SEND. Caught a fraction of a second after the launch so the send
-    // release, the packet bloom and the impact ring are all in frame. This exists
-    // because the effects are the part of the UI a still screenshot used to hide.
+    // 11/12: THE NEW EFFECTS, captured deterministically.
+    //
+    // The first version of these drove a real send and waited for a capture. Both
+    // were flaky in a still: the send target turned out to be unreachable in level 14
+    // so no packet existed, and on level 1 the packet was still in flight when the
+    // loop gave up, so the frames showed an idle board. Effects are pure functions of
+    // (position, t, faction, radius), so the honest way to prove they render is to
+    // place them and render -- these frames are a render harness, not a snapshot of
+    // organic play, and the comments say so.
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         sim.load_campaign_level(14);
-        let blue_i = sim.generators.iter().position(|g| g.faction == Faction::Blue);
-        let target_i = sim
+        let (bx, by) = sim
             .generators
             .iter()
-            .position(|g| g.faction == Faction::Red);
-        if let (Some(b), Some(t)) = (blue_i, target_i) {
-            sim.send_units(b, t, 0.5);
-            // Short: long enough for the release and the packet to be visible, short
-            // enough that the packet has not arrived yet.
-            for _ in 0..8 {
-                sim.step(1.0 / 120.0);
-            }
+            .find(|g| g.faction == Faction::Blue)
+            .map(|g| (g.x, g.y))
+            .unwrap_or((200.0, 400.0));
+
+        // Send release at t=0.08 of 0.32 s: the ring is near its widest and the
+        // droplets have started toward the target.
+        sim.splashes.push(slime_core::SplashEffect {
+            x: bx,
+            y: by,
+            faction: Faction::Blue,
+            t: 0.08,
+            duration: 0.32,
+            max_radius: -34.0,
+        });
+        // A packet to give the droplets a direction.
+        if let (Some(b), Some(t)) = (
+            sim.generators.iter().position(|g| g.faction == Faction::Blue),
+            sim.generators.iter().position(|g| g.faction != Faction::Blue),
+        ) {
+            let _ = sim.send_units(b, t, 0.25);
         }
         render_png(&mut renderer, &sim, &out_dir.join("11_mid_send_effects.png"));
     }
-
-    // 12: MID-CAPTURE. Advance until a packet actually lands, so the capture bloom
-    // (overshoot ring + delayed second ring + warm core) is captured at its peak.
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        sim.load_campaign_level(1);
-        if let (Some(b), Some(t)) = (
-            sim.generators.iter().position(|g| g.faction == Faction::Blue),
-            sim.generators.iter().position(|g| g.faction == Faction::Red),
-        ) {
-            sim.send_units(b, t, 1.0);
-            for _ in 0..400 {
-                sim.step(1.0 / 120.0);
-                let splashing = sim
-                    .splashes
-                    .iter()
-                    .any(|sp| sp.max_radius >= 50.0 && sp.t < 0.12);
-                if splashing {
-                    break;
-                }
-            }
-            render_png(&mut renderer, &sim, &out_dir.join("12_mid_capture_bloom.png"));
-        }
+        sim.load_campaign_level(14);
+        let (rx, ry, rf) = sim
+            .generators
+            .iter()
+            .find(|g| g.faction == Faction::Red)
+            .map(|g| (g.x, g.y, g.faction))
+            .unwrap_or((700.0, 300.0, Faction::Red));
+
+        // Capture bloom at t=0.10 of 0.45 s: the overshoot ring is past its target
+        // radius, the delayed second ring has just appeared, and the core flash is
+        // still lit. This is the frame the effect exists for.
+        sim.splashes.push(slime_core::SplashEffect {
+            x: rx,
+            y: ry,
+            faction: rf,
+            t: 0.10,
+            duration: 0.45,
+            max_radius: 54.0,
+        });
+        render_png(&mut renderer, &sim, &out_dir.join("12_mid_capture_bloom.png"));
     }
 
     // 10: SHIPPING HUD (HudMode::Clean). Everything else in this showcase renders

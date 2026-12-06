@@ -774,7 +774,11 @@ impl Renderer {
         };
         // A soft warm bloom under the digits makes them sit *in* the jelly rather
         // than on top of it. Two cheap passes, no allocation.
-        let cy = belly_y + (num_sz as f32) * 0.36;
+        // Nudge the digits down into the jelly's body. `belly_dy` was tuned for a
+        // label above the pod; as an in-belly readout the baseline sits too high and
+        // the number floats between the eyes. 55% of the sprite height puts it on the
+        // body, which is where the original has it.
+        let cy = belly_y + spec.shell.h as f32 * 0.55 * scale_y + (num_sz as f32) * 0.30;
         let bloom_a = if hot { 60 } else { 46 };
         fill_circle_aa(
             dst,
