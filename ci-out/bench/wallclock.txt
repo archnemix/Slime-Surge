@@ -1,6 +1,6 @@
-init_ms=6.500
-scene=A_tutorial bake_ms=30.470 frame_ms=0.9889 sim_ms=0.0003
-scene=B_mid bake_ms=25.378 frame_ms=1.5089 sim_ms=0.0007
-scene=C_boss bake_ms=37.726 frame_ms=3.2172 sim_ms=0.0007
-scene=D_matrix bake_ms=10.498 frame_ms=3.9686 sim_ms=0.0012
+init_ms=6.331
+scene=A_tutorial bake_ms=30.033 frame_ms=0.9779 sim_ms=0.0003
+scene=B_mid bake_ms=24.959 frame_ms=1.4024 sim_ms=0.0004
+scene=C_boss bake_ms=37.465 frame_ms=3.1688 sim_ms=0.0006
+scene=D_matrix bake_ms=10.220 frame_ms=4.0222 sim_ms=0.0012
 frame_checksum=1b15ad6ed53b6e27
