@@ -1,0 +1,80 @@
+=== COPY FROM HERE ===
+
+I need game art assets for a 2D jelly/slime based tower-defence game (inspired by
+"Jelly Go"). I will describe exact technical requirements. Please follow them precisely.
+
+CRITICAL: All character/building art must be GREYSCALE ONLY (a white-to-grey luminance
+ramp with NO hue at all). Do NOT colour the art. The game engine applies faction colour
+and a liquid-fill effect at runtime, so any colour in the file breaks the renderer.
+
+All sprites must be PNG, RGBA, 8-bit, with a FULLY TRANSPARENT background. No drop
+shadows, no glows, no background colour. Any pixel with alpha < 14 is treated as empty.
+
+SILHOUETTE: free-form and expressive -- tendrils, tentacles, separated fins, holes,
+gaps between lobes are all fine and welcome. Transparent areas are respected by the
+engine. The only requirement is that the main body is a CLOSED, SOLID mass (not a bundle
+of thin disconnected strands) because a liquid-chamber mask is generated from its
+interior.
+
+The existing art in this game is already decent: the spawner tiers are anemone-jellies
+with several upward tendrils and a scalloped skirt; the forts are crystals with
+crenellations; the labs are coiled alembics. I want BETTER, in the same spirit -- not a
+different subject.
+
+STYLE: soft glassy gelatinous blobs. Each needs:
+- a rounded, squashy body silhouette
+- one or two large SOFT SPECULAR HIGHLIGHTS near the upper-left
+- a lighter rim along the upper edge
+- a slightly darker, heavier belly toward the bottom
+The look is "translucent gummy candy / glass jelly", NOT flat cartoon shapes.
+
+I need these, at these exact approximate dimensions (proportions matter because the game
+derives hitboxes from them; exact pixel counts do not):
+
+1. pod_shell.png            57 x 58    - small basic jelly with a small rounded knob/dome on top
+2. spawner_0_shell.png      61 x 58    - jelly building, tier 1 (smallest)
+3. spawner_1_shell.png      56 x 64    - tier 2
+4. spawner_2_shell.png      78 x 72    - tier 3
+5. spawner_3_shell.png      87 x 80    - tier 4
+6. spawner_4_shell.png      96 x 88    - tier 5 (largest, most ornate)
+7. fort_0_shell.png         66 x 58    - defensive building, crystalline/crenellated, tier 1
+8. fort_1_shell.png         70 x 66    - tier 2
+9. fort_2_shell.png         60 x 76    - tier 3 (tall)
+10. fort_3_shell.png        62 x 88    - tier 4 (taller)
+11. fort_4_shell.png        62 x 96    - tier 5 (tallest)
+12. lab_0_shell.png         58 x 74    - alchemist flask / alembic with small coils, tier 1
+13. lab_1_shell.png         54 x 86    - tier 2
+14. lab_2_shell.png        104 x 86    - tier 3 (wide, elabourate double-coiled)
+15. boss_shell.png         150 x 102   - much larger, imposing jelly boss with a crown-like crest
+16. pedestal.png            98 x 55    - the grey stone/reef base every jelly sits on (also greyscale)
+
+ALSO: 5 background images, JPEG, exactly 1024x640, no transparency, quality ~85:
+- bg_ch1_reef.jpg      deep emerald green underwater reef, god rays, kelp
+- bg_ch2_lagoon.jpg    teal seafoam lagoon
+- bg_ch3_sanctum.jpg   deep cobalt blue trench
+- bg_ch4_cavern.jpg    mystical violet cave
+- bg_ch5_fortress.jpg  dark crimson abyss
+
+BOTH: keep the CENTRE of each background visually quiet and uncluttered (game pieces and
+bright gold numbers sit there and must stay readable). Do not over-saturate; the engine
+applies an additional per-level colour tint on top.
+
+ALSO: please state, for each sprite, roughly where the "liquid chamber" sits inside the
+body (e.g. "bottom two thirds, inside the skirt"). I generate a mask from the body
+interior, and knowing your intent avoids a bad guess.
+
+PLEASE ALSO LIST (do not generate): links to CC0-licensed, downloadable sound effects for
+these twelve slots, with licence confirmation for each:
+  select (soft wet click), launch (squelch + upward blorp), fight (wet splat),
+  capture (big satisfying gulp + chime), upgrade (rising muggy swell),
+  bolt (dull wet thump), weapon-bio (bubbling gurgle), freeze (icy crackle),
+  cancel (small deflating squelch), bonus (bright watery plink),
+  victory (short gooey fanfare), defeat (deflating gurgle)
+Format: 16-bit PCM mono WAV 22050-48000 Hz, or OGG. Under 1 second for effects.
+Good sources: OpenGameArt and Freesound filtered to CC0. Useful search terms: slime, goo,
+squelch, blorp, squish, wet splat, gurgle, bubble pop, gelatinous.
+
+Please output the 16 sprites as individual PNG files and the 5 backgrounds as individual
+JPG files, named exactly as listed above.
+
+=== END COPY ===
