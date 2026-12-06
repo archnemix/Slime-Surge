@@ -2452,11 +2452,18 @@ impl SimState {
             .iter()
             .max_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal))?;
         let p = (beam.t / beam.duration).clamp(0.0, 1.0);
-        // Sharp attack, quick decay: peak in the first ~40 ms, gone by ~68% of the beam.
-        let strength = if p < 0.08 {
-            p / 0.08
+        // Full strength on the cast frame itself, hold briefly, then decay out by ~70%
+        // of the beam.
+        //
+        // The first version ramped *in* over 8% of the beam and returned None at p == 0,
+        // so the flash was invisible on the exact frame the player pressed the button --
+        // the one frame they are looking at. The test caught it.
+        const HOLD: f32 = 0.12;
+        const FADE_END: f32 = 0.70;
+        let strength = if p <= HOLD {
+            1.0
         } else {
-            1.0 - ((p - 0.08) / 0.60).clamp(0.0, 1.0)
+            1.0 - ((p - HOLD) / (FADE_END - HOLD)).clamp(0.0, 1.0)
         };
         if strength <= 0.0 {
             return None;

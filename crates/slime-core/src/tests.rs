@@ -869,11 +869,18 @@ fn spell_flash_rides_the_beam_and_never_touches_score() {
     assert!(s.spell_flash().is_none(), "no flash before any cast");
 
     let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+    // Any non-Boss target works; prefer a rival, fall back to any non-Blue building so
+    // the test does not depend on level 14 keeping a Green one forever.
     let g_idx = s
         .generators
         .iter()
         .position(|g| g.faction == Faction::Green)
-        .expect("level 14 has a Green building");
+        .or_else(|| {
+            s.generators
+                .iter()
+                .position(|g| g.faction != Faction::Blue && g.kind != GeneratorKind::Boss)
+        })
+        .expect("level 14 has a valid spell target");
     s.generators[b_idx].kind = GeneratorKind::Lab;
     s.generators[b_idx].level = 2;
     s.generators[b_idx].units = 120;
