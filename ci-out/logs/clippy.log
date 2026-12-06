@@ -159,41 +159,41 @@
      [1m[94m|[0m
 
 [1m[33mwarning[0m[1m: this `if` has identical blocks[0m
-    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2070:54
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2081:54
      [1m[94m|[0m
-[1m[94m2070[0m [1m[94m|[0m   [1m[94m...[0m                   } else if tut.level == 4 {
+[1m[94m2081[0m [1m[94m|[0m   [1m[94m...[0m                   } else if tut.level == 4 {
      [1m[94m|[0m [1m[33m ________________________________________________^[0m
-[1m[94m2071[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                       tut.step = 1;
-[1m[94m2072[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                   } else if tut.level == 9 && tut.step == 0 {
+[1m[94m2082[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                       tut.step = 1;
+[1m[94m2083[0m [1m[94m|[0m [1m[33m|[0m [1m[94m...[0m                   } else if tut.level == 9 && tut.step == 0 {
      [1m[94m|[0m [1m[33m|_______________________^[0m
      [1m[94m|[0m
 [1m[92mnote[0m: same as this
-    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2072:71
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2083:71
      [1m[94m|[0m
-[1m[94m2072[0m [1m[94m|[0m   [1m[94m...[0m                   } else if tut.level == 9 && tut.step == 0 {
+[1m[94m2083[0m [1m[94m|[0m   [1m[94m...[0m                   } else if tut.level == 9 && tut.step == 0 {
      [1m[94m|[0m [1m[92m _________________________________________________________________^[0m
-[1m[94m2073[0m [1m[94m|[0m [1m[92m|[0m [1m[94m...[0m                       tut.step = 1;
-[1m[94m2074[0m [1m[94m|[0m [1m[92m|[0m [1m[94m...[0m                   }
+[1m[94m2084[0m [1m[94m|[0m [1m[92m|[0m [1m[94m...[0m                       tut.step = 1;
+[1m[94m2085[0m [1m[94m|[0m [1m[92m|[0m [1m[94m...[0m                   }
      [1m[94m|[0m [1m[92m|_______________________^[0m
      [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
      [1m[94m= [0m[1mnote[0m: `#[warn(clippy::if_same_then_else)]` on by default
 
 [1m[33mwarning[0m[1m: this `if` has identical blocks[0m
-    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2367:76
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2378:76
      [1m[94m|[0m
-[1m[94m2367[0m [1m[94m|[0m                       if (tut.level == 1 || tut.level == 2) && tut.step == 0 {
+[1m[94m2378[0m [1m[94m|[0m                       if (tut.level == 1 || tut.level == 2) && tut.step == 0 {
      [1m[94m|[0m [1m[33m ____________________________________________________________________________^[0m
-[1m[94m2368[0m [1m[94m|[0m [1m[33m|[0m                         tut.step = 1;
-[1m[94m2369[0m [1m[94m|[0m [1m[33m|[0m                     } else if tut.level == 3 && tut.step == 0 {
+[1m[94m2379[0m [1m[94m|[0m [1m[33m|[0m                         tut.step = 1;
+[1m[94m2380[0m [1m[94m|[0m [1m[33m|[0m                     } else if tut.level == 3 && tut.step == 0 {
      [1m[94m|[0m [1m[33m|_____________________^[0m
      [1m[94m|[0m
 [1m[92mnote[0m: same as this
-    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2369:63
+    [1m[94m--> [0mcrates/slime-core/src/simulation.rs:2380:63
      [1m[94m|[0m
-[1m[94m2369[0m [1m[94m|[0m                       } else if tut.level == 3 && tut.step == 0 {
+[1m[94m2380[0m [1m[94m|[0m                       } else if tut.level == 3 && tut.step == 0 {
      [1m[94m|[0m [1m[92m _______________________________________________________________^[0m
-[1m[94m2370[0m [1m[94m|[0m [1m[92m|[0m                         tut.step = 1;
-[1m[94m2371[0m [1m[94m|[0m [1m[92m|[0m                     }
+[1m[94m2381[0m [1m[94m|[0m [1m[92m|[0m                         tut.step = 1;
+[1m[94m2382[0m [1m[94m|[0m [1m[92m|[0m                     }
      [1m[94m|[0m [1m[92m|_____________________^[0m
      [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
 
@@ -278,8 +278,8 @@
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#clone_on_copy
     [1m[94m= [0m[1mnote[0m: `#[warn(clippy::clone_on_copy)]` on by default
 
-[1m[33mwarning[0m: `slime-core` (lib test) generated 23 warnings (9 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 11 suggestions)
-[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (7 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 8 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib test) generated 23 warnings (2 duplicates) (run `cargo clippy --fix --lib -p slime-core --tests -- ` to apply 17 suggestions)
+[1m[33mwarning[0m: `slime-core` (lib) generated 16 warnings (14 duplicates) (run `cargo clippy --fix --lib -p slime-core -- ` to apply 2 suggestions)
 [1m[92m    Checking[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
 [1m[33mwarning[0m[1m: function `over_round` is never used[0m
     [1m[94m--> [0mcrates/slime-render/src/canvas2d.rs:1112:15
@@ -515,10 +515,6 @@
      [1m[94m= [0m[1mnote[0m: `#[warn(clippy::items_after_test_module)]` on by default
      [1m[94m= [0m[1mhelp[0m: move the items to before the test module was defined
 
-[1m[33mwarning[0m: `slime-render` (lib) generated 19 warnings (2 duplicates) (run `cargo clippy --fix --lib -p slime-render -- ` to apply 4 suggestions)
-[1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Checking[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[33mwarning[0m[1m: the borrowed expression implements the required traits[0m
     [1m[94m--> [0mcrates/slime-render/src/hud.rs:1619:52
      [1m[94m|[0m
@@ -552,7 +548,11 @@
      [1m[94m|[0m
      [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-render` (lib test) generated 24 warnings (17 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 6 suggestions)
+[1m[33mwarning[0m: `slime-render` (lib) generated 19 warnings (run `cargo clippy --fix --lib -p slime-render -- ` to apply 5 suggestions)
+[1m[92m    Checking[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
+[1m[92m    Checking[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
+[1m[33mwarning[0m: `slime-render` (lib test) generated 24 warnings (19 duplicates) (run `cargo clippy --fix --lib -p slime-render --tests -- ` to apply 5 suggestions)
+[1m[92m    Checking[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[33mwarning[0m[1m: using `chunks_exact_mut` with a constant chunk size[0m
    [1m[94m--> [0mcrates/slime-app/src/main.rs:136:23
     [1m[94m|[0m
@@ -579,6 +579,6 @@
     [1m[94m|[0m
     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
 
-[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (run `cargo clippy --fix --bin "slime-app" -p slime-app --tests -- ` to apply 3 suggestions)
-[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (3 duplicates)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 8.79s
+[1m[33mwarning[0m: `slime-app` (bin "slime-app") generated 3 warnings (run `cargo clippy --fix --bin "slime-app" -p slime-app -- ` to apply 3 suggestions)
+[1m[33mwarning[0m: `slime-app` (bin "slime-app" test) generated 3 warnings (3 duplicates)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 2.34s
