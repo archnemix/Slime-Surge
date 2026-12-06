@@ -1615,6 +1615,17 @@ impl SimState {
         }
         self.generators[src_id].units -= send_n;
         self.generators[src_id].bounce_t = 0.8;
+        // Send release: the jelly visibly squeezes the slime out. A negative
+        // max_radius marks an inward collapse in the renderer, so this needs no new
+        // effect type and no new field.
+        self.splashes.push(SplashEffect {
+            x: sx,
+            y: sy,
+            faction: fac,
+            t: 0.0,
+            duration: 0.32,
+            max_radius: -34.0,
+        });
         let first_pt = waypoints[0];
         let dx = first_pt.0 - sx;
         let dy = first_pt.1 - sy;

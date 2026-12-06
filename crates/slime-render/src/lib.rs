@@ -760,14 +760,30 @@ impl Renderer {
         } else {
             15
         };
-        self.draw_text_outlined(
+        // Gold, like the original -- it is the one UI trait that reads as "Jelly Go"
+        // at a glance and the report calls it out by name (§6: Komika Display + gold
+        // numerals). Faction-tinted hue instead of flat gold would break the board's
+        // colour language (V04), so this is a warm gold for everyone; enemies get a
+        // slightly hotter tone so an enemy's count still reads as a threat.
+        let (num_rgb, hot) = if g.faction == Faction::Neutral {
+            ([252, 246, 226], false)
+        } else if g.faction == Faction::Blue {
+            ([255, 222, 118], false)
+        } else {
+            ([255, 196, 96], true)
+        };
+        // A soft warm bloom under the digits makes them sit *in* the jelly rather
+        // than on top of it. Two cheap passes, no allocation.
+        let cy = belly_y + (num_sz as f32) * 0.36;
+        let bloom_a = if hot { 60 } else { 46 };
+        fill_circle_aa(
             dst,
-            &num_txt,
             g.x,
-            belly_y + (num_sz as f32) * 0.36,
-            num_sz,
-            [255, 255, 255, 255],
+            cy - num_sz as f32 * 0.22,
+            num_sz as f32 * 0.92,
+            [255, 210, 120, bloom_a],
         );
+        self.draw_text_outlined(dst, &num_txt, g.x, cy, num_sz, [num_rgb[0], num_rgb[1], num_rgb[2], 255]);
 
         let ped_lip_y = g.y + (spec.ped_dy as f32 + 23.0) * scale;
         if g.kind.max_level() > 0 && g.level > 0 {

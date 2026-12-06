@@ -210,6 +210,52 @@ fn run_showcase(out_dir: PathBuf) {
         }
         render_png(&mut renderer, &sim, &out_dir.join("09_radial_hover_upgrade.png"));
 
+    // 11: MID-SEND. Caught a fraction of a second after the launch so the send
+    // release, the packet bloom and the impact ring are all in frame. This exists
+    // because the effects are the part of the UI a still screenshot used to hide.
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(14);
+        let blue_i = sim.generators.iter().position(|g| g.faction == Faction::Blue);
+        let target_i = sim
+            .generators
+            .iter()
+            .position(|g| g.faction == Faction::Red);
+        if let (Some(b), Some(t)) = (blue_i, target_i) {
+            sim.send_units(b, t, 0.5);
+            // Short: long enough for the release and the packet to be visible, short
+            // enough that the packet has not arrived yet.
+            for _ in 0..8 {
+                sim.step(1.0 / 120.0);
+            }
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("11_mid_send_effects.png"));
+    }
+
+    // 12: MID-CAPTURE. Advance until a packet actually lands, so the capture bloom
+    // (overshoot ring + delayed second ring + warm core) is captured at its peak.
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(1);
+        if let (Some(b), Some(t)) = (
+            sim.generators.iter().position(|g| g.faction == Faction::Blue),
+            sim.generators.iter().position(|g| g.faction == Faction::Red),
+        ) {
+            sim.send_units(b, t, 1.0);
+            for _ in 0..400 {
+                sim.step(1.0 / 120.0);
+                let splashing = sim
+                    .splashes
+                    .iter()
+                    .any(|sp| sp.max_radius >= 50.0 && sp.t < 0.12);
+                if splashing {
+                    break;
+                }
+            }
+            render_png(&mut renderer, &sim, &out_dir.join("12_mid_capture_bloom.png"));
+        }
+    }
+
     // 10: SHIPPING HUD (HudMode::Clean). Everything else in this showcase renders
     // the diagnostic HUD so regressions stay visible, but this is what a player
     // sees: the share bar and the numbers, nothing else. Jelly Go's in-game HUD is

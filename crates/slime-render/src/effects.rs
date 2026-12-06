@@ -562,7 +562,61 @@ impl Renderer {
         }
         for sp in &sim.splashes {
             let p = (sp.t / sp.duration).clamp(0.0, 1.0);
-            let r = 10.0 + sp.max_radius * p;
+
+            // Send release: encoded as a negative max_radius so the effect enum does
+            // not have to grow. It is an *inward* collapse -- the jelly visibly
+            // squeezes the slime out -- where a capture is an outward bloom.
+            if sp.max_radius < 0.0 {
+                let c = sp.faction.palette().1;
+                let base = -sp.max_radius;
+                let r = 6.0 + base * (1.0 - p) * (1.0 - p);
+                let a = ((1.0 - p) * 190.0) as u8;
+                stroke_circle_aa(dst, sp.x, sp.y, r, 2.6 * (1.0 - p), [c[0], c[1], c[2], a]);
+                // Three droplets leaning toward the target. The direction comes from
+                // the packet this release spawned (its velocity is already the launch
+                // direction), which is why no extra field is needed on the effect.
+                let dir = sim
+                    .packets
+                    .iter()
+                    .find(|pk| {
+                        pk.faction == sp.faction && (pk.x - sp.x).hypot(pk.y - sp.y) < 90.0
+                    })
+                    .map(|pk| (pk.vx, pk.vy));
+                if let Some((dx, dy)) = dir {
+                    let d = (dx * dx + dy * dy).sqrt().max(1.0);
+                    for k in 0..3 {
+                        let t = (p * 1.4 + k as f32 * 0.18).min(1.0);
+                        let travel = base * 0.5 * t;
+                        let rr = (3.2 * (1.0 - t)).max(0.9);
+                        fill_circle_aa(
+                            dst,
+                            sp.x + (dx / d) * travel,
+                            sp.y + (dy / d) * travel,
+                            rr,
+                            [c[0], c[1], c[2], ((1.0 - t) * 210.0) as u8],
+                        );
+                    }
+                }
+                continue;
+            }
+            // Overshoot then settle. A linear `r = 10 + R*p` ring reads as a progress
+            // bar; a capture should read as something *happening*. `ease_out_back`
+            // pushes past the target radius and eases back, which is the cheapest way
+            // to make the same three draw calls feel like an impact.
+            //
+            // Impact splashes (max_radius >= 50) get the full overshoot; chip damage
+            // stays linear so a long fight does not turn into confetti.
+            let impact = sp.max_radius >= 50.0;
+            let e = if impact {
+                let c1 = 1.70158f32;
+                let c3 = c1 + 1.0;
+                let x = p - 1.0;
+                1.0 + c3 * x * x * x + c1 * x * x
+            } else {
+                p
+            };
+            let r = 10.0 + sp.max_radius * e;
+            // Alpha uses the un-overshot p so the ring still fades out, not in.
             let a = ((1.0 - p) * 205.0) as u8;
             let c = sp.faction.palette().1;
             stroke_circle_aa(
@@ -570,9 +624,29 @@ impl Renderer {
                 sp.x,
                 sp.y,
                 r,
-                3.0 * (1.0 - p * 0.5),
+                // Impact rings are fatter at birth and thin as they bloom.
+                if impact {
+                    2.4 + 3.6 * (1.0 - p)
+                } else {
+                    3.0 * (1.0 - p * 0.5)
+                },
                 [c[0], c[1], c[2], a],
             );
+            if impact {
+                // Second, wider and fainter ring on a slight delay: the double-ring
+                // is what sells "pop" at 60 fps without adding particles.
+                let lag = (p - 0.14).max(0.0) / 0.86;
+                if lag > 0.0 {
+                    let r2 = 8.0 + sp.max_radius * 1.16 * lag;
+                    let a2 = ((1.0 - lag) * 110.0) as u8;
+                    stroke_circle_aa(dst, sp.x, sp.y, r2, 2.0, [c[0], c[1], c[2], a2]);
+                }
+                // Warm core flash, only in the first third of the effect.
+                if p < 0.34 {
+                    let fa = ((1.0 - p / 0.34) * 120.0) as u8;
+                    fill_circle_aa(dst, sp.x, sp.y, 18.0 * (1.0 - p), [255, 246, 210, fa]);
+                }
+            }
             // Radial flying slime droplets for lively organic splat feedback
             for k in 0..6 {
                 let ang = (k as f32) * (PI / 3.0) + (sp.x * 0.03);
