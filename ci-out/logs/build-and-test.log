@@ -1,4 +1,4 @@
-=== Slime-Surge Build & Test (Sun Dec  6 07:54:44 UTC 2026) ===
+=== Slime-Surge Build & Test (Sun Dec  6 07:58:56 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
@@ -61,7 +61,7 @@
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[33mwarning[0m: `slime-render` (lib test) generated 6 warnings (6 duplicates)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 2.11s
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 3.15s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/3b1ecfa6a16b702c/out/slime_app-3b1ecfa6a16b702c)
 
 running 0 tests
@@ -97,28 +97,28 @@ test tests::all_75_campaign_levels_load_cleanly ... ok
 test tests::sealed_border_walls_isolate_paths_and_keep_buildings_clear ... ok
 test tests::headless_campaign_bot_beats_benchmark_levels ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/842134328329d21a/out/slime_render-842134328329d21a)
 
 running 15 tests
 test blend_tests::transparent_blend_is_a_noop ... ok
+test blend_tests::opaque_blend_is_exact ... ok
 test canvas2d::bilinear_tests::row_clamps_outside_the_sprite ... ok
 test canvas2d::bilinear_tests::row_handles_degenerate_scales ... ok
-test blend_tests::opaque_blend_is_exact ... ok
 test font_tests::every_literal_text_size_is_prewarmed ... ok
 test font_tests::font_glyph_coverage ... ok
 test font_tests::font_is_actually_subsetted ... ok
 test font_tests::hud_entry_points_still_exist ... ok
-test blend_tests::half_blend_is_the_midpoint ... ok
 test canvas2d::bilinear_tests::row_matches_per_pixel_sampling ... ok
 test hud::clock_tests::formats_minutes_and_seconds ... ok
 test hud::clock_tests::saturates_and_survives_bad_input ... ok
 test hud::clock_tests::wrap_two_splits_long_hints_and_keeps_short_ones ... ok
 test blend_tests::out_of_bounds_is_ignored ... ok
+test blend_tests::half_blend_is_the_midpoint ... ok
 test font_tests::repeat_renders_do_not_degrade ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-wasm/793fa379a34d103a/out/slime_wasm-793fa379a34d103a)
 
@@ -200,22 +200,22 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 6 warnings
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 9.49s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 10.08s
 --- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_level1_tutorial.png (first render 25.34 ms)
-Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 23.05 ms)
-Wrote ci-out/screenshots/03_level45_boss.png (first render 32.17 ms)
-Wrote ci-out/screenshots/04_all_units_matrix.png (first render 8.83 ms)
-Wrote ci-out/screenshots/05_factions_boss.png (first render 6.07 ms)
-Wrote ci-out/screenshots/06_isolated_fort.png (first render 4.26 ms)
+Wrote ci-out/screenshots/01_level1_tutorial.png (first render 20.09 ms)
+Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 17.97 ms)
+Wrote ci-out/screenshots/03_level45_boss.png (first render 23.89 ms)
+Wrote ci-out/screenshots/04_all_units_matrix.png (first render 6.78 ms)
+Wrote ci-out/screenshots/05_factions_boss.png (first render 4.79 ms)
+Wrote ci-out/screenshots/06_isolated_fort.png (first render 3.52 ms)
 Wrote ci-out/screenshots/07_level_thumbs_grid.png
-Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 18.35 ms)
-Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 21.96 ms)
-Wrote ci-out/screenshots/13_capture_chain.png (first render 20.35 ms)
-Wrote ci-out/screenshots/11_mid_send_effects.png (first render 21.38 ms)
-Wrote ci-out/screenshots/12_mid_capture_bloom.png (first render 1.41 ms)
-Wrote ci-out/screenshots/10_hud_clean_shipping.png (first render 20.99 ms)
-Steady-state cached frame benchmark: 2.772 ms / frame
+Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 14.06 ms)
+Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 16.92 ms)
+Wrote ci-out/screenshots/13_capture_chain.png (first render 15.42 ms)
+Wrote ci-out/screenshots/11_mid_send_effects.png (first render 16.55 ms)
+Wrote ci-out/screenshots/12_mid_capture_bloom.png (first render 1.16 ms)
+Wrote ci-out/screenshots/10_hud_clean_shipping.png (first render 15.38 ms)
+Steady-state cached frame benchmark: 2.160 ms / frame
 --- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
@@ -275,28 +275,28 @@ Steady-state cached frame benchmark: 2.772 ms / frame
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 6 warnings
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.92s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.94s
 --- Output Sizes ---
--rwxr-xr-x 2 runner runner 1.6M Dec  6 07:54 target/release/slime-app
+-rwxr-xr-x 2 runner runner 1.6M Dec  6 07:59 target/release/slime-app
 
 ci-out/screenshots/:
-total 8.6M
--rw-r--r-- 1 runner runner 670K Dec  6 07:54 01_level1_tutorial.png
--rw-r--r-- 1 runner runner 719K Dec  6 07:54 02_level14_walls_lab.png
--rw-r--r-- 1 runner runner 717K Dec  6 07:54 03_level45_boss.png
--rw-r--r-- 1 runner runner 656K Dec  6 07:54 04_all_units_matrix.png
--rw-r--r-- 1 runner runner 520K Dec  6 07:54 05_factions_boss.png
--rw-r--r-- 1 runner runner 554K Dec  6 07:54 06_isolated_fort.png
--rw-r--r-- 1 runner runner 768K Dec  6 07:54 07_level_thumbs_grid.png
--rw-r--r-- 1 runner runner 681K Dec  6 07:54 08_lab_prep_cancel.png
--rw-r--r-- 1 runner runner 698K Dec  6 07:55 09_radial_hover_upgrade.png
--rw-r--r-- 1 runner runner 660K Dec  6 07:55 10_hud_clean_shipping.png
--rw-r--r-- 1 runner runner 691K Dec  6 07:55 11_mid_send_effects.png
--rw-r--r-- 1 runner runner 691K Dec  6 07:55 12_mid_capture_bloom.png
--rw-r--r-- 1 runner runner 726K Dec  6 07:55 13_capture_chain.png
+total 8.7M
+-rw-r--r-- 1 runner runner 671K Dec  6 07:59 01_level1_tutorial.png
+-rw-r--r-- 1 runner runner 722K Dec  6 07:59 02_level14_walls_lab.png
+-rw-r--r-- 1 runner runner 721K Dec  6 07:59 03_level45_boss.png
+-rw-r--r-- 1 runner runner 662K Dec  6 07:59 04_all_units_matrix.png
+-rw-r--r-- 1 runner runner 522K Dec  6 07:59 05_factions_boss.png
+-rw-r--r-- 1 runner runner 555K Dec  6 07:59 06_isolated_fort.png
+-rw-r--r-- 1 runner runner 768K Dec  6 07:59 07_level_thumbs_grid.png
+-rw-r--r-- 1 runner runner 683K Dec  6 07:59 08_lab_prep_cancel.png
+-rw-r--r-- 1 runner runner 701K Dec  6 07:59 09_radial_hover_upgrade.png
+-rw-r--r-- 1 runner runner 661K Dec  6 07:59 10_hud_clean_shipping.png
+-rw-r--r-- 1 runner runner 694K Dec  6 07:59 11_mid_send_effects.png
+-rw-r--r-- 1 runner runner 693K Dec  6 07:59 12_mid_capture_bloom.png
+-rw-r--r-- 1 runner runner 729K Dec  6 07:59 13_capture_chain.png
 
 ci-out/web/:
 total 1.2M
--rwxr-xr-x 1 runner runner 1.2M Dec  6 07:55 slime_surge.wasm
+-rwxr-xr-x 1 runner runner 1.2M Dec  6 07:59 slime_surge.wasm
 --- gzip size (what the browser actually downloads) ---
-798996
+798977
