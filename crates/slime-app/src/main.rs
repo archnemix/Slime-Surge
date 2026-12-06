@@ -222,8 +222,21 @@ fn run_showcase(out_dir: PathBuf) {
             .filter(|g| g.faction == Faction::Neutral)
             .map(|g| g.id)
             .collect();
-        for id in neutrals.iter().take(2) {
-            sim.apply_packet_arrival(*id, Faction::Blue, 300);
+        // Guard: a screenshot job must never panic on level data. If the level ever
+        // loses its neutrals, fall back to converting the first two non-Blue buildings
+        // so the chain still has something real to capture.
+        let targets: Vec<usize> = if neutrals.len() >= 2 {
+            neutrals.iter().take(2).copied().collect()
+        } else {
+            sim.generators
+                .iter()
+                .filter(|g| g.faction != Faction::Blue)
+                .map(|g| g.id)
+                .take(2)
+                .collect()
+        };
+        for id in targets {
+            sim.apply_packet_arrival(id, Faction::Blue, 300);
         }
         // A couple of steps so the tags have risen slightly and the splashes are mid-bloom.
         for _ in 0..12 {

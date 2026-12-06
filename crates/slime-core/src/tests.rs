@@ -776,8 +776,10 @@ use crate::levels::CAMPAIGN_LEVELS;
 #[test]
 fn capture_chain_grows_and_expires() {
     let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-    s.load_campaign_level(1);
-    // Fail the level-check noise: we only care about the counter.
+    // Level 4 is the earliest campaign level with at least two neutrals (verified
+    // against levels.rs: L1 has 0, L2 has 1, L3 has 0). The first version of this test
+    // used level 1 and failed for exactly that reason.
+    s.load_campaign_level(4);
     s.outcome = MatchOutcome::Playing;
 
     let neutral: Vec<usize> = s
@@ -788,7 +790,7 @@ fn capture_chain_grows_and_expires() {
         .collect();
     assert!(
         neutral.len() >= 2,
-        "level 1 needs >= 2 neutral buildings for this test, found {}",
+        "level 4 needs >= 2 neutral buildings for this test, found {}",
         neutral.len()
     );
 
@@ -822,13 +824,14 @@ fn capture_chain_does_not_change_score_or_stats() {
     // the same buildings twice: once fast (chain), once slow (no chain).
     let capture_sequence = |gap_steps: usize| -> (u32, MatchStats, Vec<usize>) {
         let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
-        s.load_campaign_level(1);
+        s.load_campaign_level(4);
         let neutral: Vec<usize> = s
             .generators
             .iter()
             .filter(|g| g.faction == Faction::Neutral)
             .map(|g| g.id)
             .collect();
+        assert!(neutral.len() >= 2, "level 4 must have >= 2 neutrals");
         s.apply_packet_arrival(neutral[0], Faction::Blue, 200);
         for _ in 0..gap_steps {
             s.step(1.0 / 30.0);
