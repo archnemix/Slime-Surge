@@ -1884,16 +1884,27 @@ impl SimState {
             return Vec::new();
         }
         let mut out = Vec::new();
-        let ring_r = 56.0 * g.scale.max(0.85);
+        // 56 px for single-button rings; the House needs more so its three buttons
+        // clear each other (see the angle note below).
+        let ring_r = if g.kind == GeneratorKind::House {
+            70.0
+        } else {
+            56.0
+        } * g.scale.max(0.85);
         match g.kind {
             GeneratorKind::House => {
                 if self.upgrades_locked {
                     return out;
                 }
+                // Three buttons on an arc. The old angles (-2.18/-1.57/-0.96) put the
+                // centres 33.6 px apart on a 56 px ring while each button is 38 px
+                // wide, so they literally overlapped -- the "Spawn"/"Fort"/"Lab" labels
+                // and their costs collided in the screenshot. Widen the arc and push the
+                // ring out so neighbouring buttons clear each other with a margin.
                 let specs: [(RadialAction, f32, i32, &str); 3] = [
-                    (RadialAction::BuildBarracks, -2.18, 5, "Spawn"),
+                    (RadialAction::BuildBarracks, -2.62, 5, "Spawn"),
                     (RadialAction::BuildFort, -1.57, 10, "Fort"),
-                    (RadialAction::BuildLab, -0.96, 10, "Lab"),
+                    (RadialAction::BuildLab, -0.52, 10, "Lab"),
                 ];
                 for (act, ang, cost, title) in specs {
                     out.push(RadialButton {

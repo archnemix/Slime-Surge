@@ -909,3 +909,46 @@ fn spell_flash_rides_the_beam_and_never_touches_score() {
     assert_eq!(stats_after.killed, stats_before.killed);
     assert_eq!(stats_after.lab_freezes, stats_before.lab_freezes + 1);
 }
+
+#[test]
+fn radial_buttons_never_overlap_each_other() {
+    // A radial whose buttons overlap is unreadable: labels and cost text collide. The
+    // House ring shipped that way (centres 33.6 px apart, buttons 38 px wide) and it
+    // took a screenshot to notice. Assert the property directly instead of eyeballing.
+    let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+    s.load_campaign_level(4);
+    s.ai_enabled = false;
+
+    let mut kinds_to_check: Vec<usize> = Vec::new();
+    if let Some(b) = s.generators.iter().position(|g| g.faction == Faction::Blue) {
+        s.generators[b].units = 200;
+        kinds_to_check.push(b);
+    }
+    // Also check a converted House, which is the crowded case.
+    if let Some(b) = s.generators.iter().position(|g| g.faction == Faction::Blue) {
+        s.generators[b].kind = GeneratorKind::House;
+        kinds_to_check.push(b);
+    }
+
+    for id in kinds_to_check {
+        let btns = s.radial_buttons_for(id);
+        if btns.len() < 2 {
+            continue;
+        }
+        for i in 0..btns.len() {
+            for j in (i + 1)..btns.len() {
+                let (a, b) = (&btns[i], &btns[j]);
+                let d = ((a.x - b.x).powi(2) + (a.y - b.y).powi(2)).sqrt();
+                let need = (a.radius + b.radius) * 0.92; // allow a hair of visual overlap
+                assert!(
+                    d >= need,
+                    "radial buttons {:?} and {:?} overlap: centres {:.1} px apart, need {:.1}",
+                    a.action,
+                    b.action,
+                    d,
+                    need
+                );
+            }
+        }
+    }
+}
