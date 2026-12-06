@@ -384,6 +384,7 @@ import { loadSave, persistSave, syncAchievementsAfterMatch } from "./storage.js"
       // If a tick simulates zero steps (a 144 Hz display, or a very short frame) the
       // frame is still repainted, so motion never stalls waiting for a step.
       api.wasm_tick(dt);
+      audio.syncChain(api.wasm_combo_count());
       audio.handleSoundEvents(api.wasm_pop_sound_events());
       const ptr = api.wasm_render();
       frameImageData.data.set(new Uint8ClampedArray(api.memory.buffer, ptr, W * H * 4));

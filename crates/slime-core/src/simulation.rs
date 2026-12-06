@@ -57,6 +57,13 @@ pub struct SimState {
     pub last_sources: Vec<usize>,
     pub last_target: Option<usize>,
     pub last_send_time: f32,
+    /// Consecutive captures taken inside `COMBO_WINDOW` without the chain breaking.
+    ///
+    /// Purely a feel thing: it deliberately does not touch `MatchStats` or
+    /// `calculate_score`, so it cannot move the score curve the bot is validated
+    /// against. It only decides when a flourish plays.
+    pub combo_count: u32,
+    pub combo_timer: f32,
     pub next_packet_id: u32,
     pub ai_enabled: bool,
     pub hud_shares: [f32; 6],
@@ -122,6 +129,8 @@ impl SimState {
             last_sources: Vec::new(),
             last_target: None,
             last_send_time: -10.0,
+            combo_count: 0,
+            combo_timer: 0.0,
             next_packet_id: 1,
             ai_enabled: true,
             hud_shares: [0.5, 0.0, 0.5, 0.0, 0.0, 0.0],
@@ -1166,6 +1175,13 @@ impl SimState {
             tg.y -= dt * 18.0;
             tg.t < tg.duration
         });
+        if self.combo_timer > 0.0 {
+            self.combo_timer -= dt;
+            if self.combo_timer <= 0.0 {
+                self.combo_timer = 0.0;
+                self.combo_count = 0;
+            }
+        }
         self.update_hud_shares(dt);
     }
 
@@ -1517,6 +1533,23 @@ impl SimState {
             }
             if fac == Faction::Blue {
                 self.stats.captured_total += 1;
+                // Chain pressure: each Blue capture inside the window extends the run.
+                if self.combo_timer > 0.0 {
+                    self.combo_count += 1;
+                } else {
+                    self.combo_count = 1;
+                }
+                self.combo_timer = COMBO_WINDOW;
+                if self.combo_count >= 2 {
+                    self.tags.push(FloatingTag {
+                        x: gx,
+                        y: gy - 74.0,
+                        text: format!("x{} CHAIN!", self.combo_count),
+                        color: [255, 214, 92],
+                        t: 0.0,
+                        duration: 1.1,
+                    });
+                }
                 if cur_fac == Faction::Neutral {
                     self.stats.captured_neutral += 1;
                     if let Some(tut) = &mut self.tutorial {

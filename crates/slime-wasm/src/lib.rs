@@ -269,6 +269,13 @@ pub extern "C" fn wasm_last_steps() -> u32 {
     with_runtime(|rt| rt.last_steps)
 }
 
+/// Current capture chain length (0 when no chain is live). Drives the rising pitch of
+/// the capture sound and the size of the CHAIN tag; never feeds the score.
+#[no_mangle]
+pub extern "C" fn wasm_combo_count() -> u32 {
+    with_runtime(|rt| rt.sim.combo_count)
+}
+
 /// The simulation timestep, in seconds. The shell must not assume 1/60.
 #[no_mangle]
 pub extern "C" fn wasm_sim_dt() -> f32 {

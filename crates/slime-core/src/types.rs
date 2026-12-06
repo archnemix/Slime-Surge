@@ -16,6 +16,10 @@ pub const LAB_CHARGE_TIME: f32 = 15.0;
 pub const DECAY_TICK_DT: f32 = 1.5;
 pub const MARQUEE_RADIUS: f32 = 15.0;
 pub const DOUBLE_CLICK_WINDOW: f32 = 0.50;
+/// How long a capture chain stays alive. Jelly Go rewards fast, greedy play; a window
+/// slightly wider than one packet flight (~1 s at default speed) means a good player can
+/// chain across the board, but a hesitant one cannot.
+pub const COMBO_WINDOW: f32 = 2.5;
 
 pub const SFX_LAUNCH: u32 = 1 << 0;
 pub const SFX_CAPTURE: u32 = 1 << 1;

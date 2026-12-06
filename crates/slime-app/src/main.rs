@@ -210,6 +210,28 @@ fn run_showcase(out_dir: PathBuf) {
         }
         render_png(&mut renderer, &sim, &out_dir.join("09_radial_hover_upgrade.png"));
 
+    // 13: CAPTURE CHAIN. Two Blue captures inside COMBO_WINDOW so the "x2 CHAIN!"
+    // tag is live in frame. Same honesty note as 11/12: this stages the state rather
+    // than playing to it, because a still cannot show a 2.5 s reaction window.
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(6);
+        let neutrals: Vec<usize> = sim
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Neutral)
+            .map(|g| g.id)
+            .collect();
+        for id in neutrals.iter().take(2) {
+            sim.apply_packet_arrival(*id, Faction::Blue, 300);
+        }
+        // A couple of steps so the tags have risen slightly and the splashes are mid-bloom.
+        for _ in 0..12 {
+            sim.step(1.0 / 120.0);
+        }
+        render_png(&mut renderer, &sim, &out_dir.join("13_capture_chain.png"));
+    }
+
     // 11/12: THE NEW EFFECTS, captured deterministically.
     //
     // The first version of these drove a real send and waited for a capture. Both

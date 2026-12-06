@@ -111,10 +111,13 @@ export class AudioManager {
     );
   }
 
-  playClip(key) {
+  playClip(key, opts) {
     if (!this.save.sound) return;
     const cfg = SFX_POOLS[key];
     if (!cfg) return;
+    // `opts.pitch` shifts playback rate. Used by the capture chain so a run climbs in
+    // pitch instead of replaying an identical pop; the sample still does the timbre.
+    const pitch = opts && opts.pitch ? opts.pitch : 1.0;
     const now = performance.now();
     const prev = this.lastPlayed.get(key) || 0;
     if (now - prev < cfg.cooldown) return;
@@ -130,7 +133,9 @@ export class AudioManager {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     if (cfg.jitter > 0) {
-      src.playbackRate.value = 1.0 + (Math.random() * 2 - 1) * cfg.jitter;
+      src.playbackRate.value = (1.0 + (Math.random() * 2 - 1) * cfg.jitter) * pitch;
+    } else {
+      src.playbackRate.value = pitch;
     }
     const gain = ctx.createGain();
     gain.gain.value = cfg.vol;
@@ -147,11 +152,23 @@ export class AudioManager {
     this.playClip("victory");
   }
 
+  /** Cache the chain pitch from the sim so handleSoundEvents stays allocation-free. */
+  syncChain(count) {
+    const c = Math.min(7, Math.max(0, count | 0));
+    // 0 -> 1.0, 7 -> 1.5 (a perfect fifth).
+    this.chainPitch = 1.0 + (c / 7) * 0.5;
+  }
+
   handleSoundEvents(mask) {
     if (!mask || !this.save.sound) return;
     if (mask & (1 << 8)) this.playClip("select");
     if (mask & (1 << 0)) this.playClip("launch");
-    if (mask & (1 << 1)) this.playClip("capture");
+    if (mask & (1 << 1)) {
+      // Chain: climb up to a fifth above the base pop and stop there, so a long run
+      // stays musical instead of turning into a siren.
+      const chain = (this.chainPitch || 1.0);
+      this.playClip("capture", { pitch: chain });
+    }
     if (mask & (1 << 2)) this.playClip("upgrade");
     if (mask & (1 << 3)) this.playClip("bolt");
     if (mask & (1 << 11)) this.playClip("freeze");

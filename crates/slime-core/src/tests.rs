@@ -767,3 +767,89 @@ use crate::levels::CAMPAIGN_LEVELS;
         assert!(l45.ais.iter().any(|a| a.ai == crate::levels::LevelAi::Rush));
         assert!(l75.ais.iter().any(|a| a.ai == crate::levels::LevelAi::Rush));
     }
+
+// ---------------------------------------------------------------------------
+// Capture chain ("x N CHAIN!"). Presentation only -- the tests exist to prove it
+// cannot move the score curve the bot is validated against.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn capture_chain_grows_and_expires() {
+    let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+    s.load_campaign_level(1);
+    // Fail the level-check noise: we only care about the counter.
+    s.outcome = MatchOutcome::Playing;
+
+    let neutral: Vec<usize> = s
+        .generators
+        .iter()
+        .filter(|g| g.faction == Faction::Neutral)
+        .map(|g| g.id)
+        .collect();
+    assert!(
+        neutral.len() >= 2,
+        "level 1 needs >= 2 neutral buildings for this test, found {}",
+        neutral.len()
+    );
+
+    // First capture starts a chain at 1. No tag: a chain of one is not a chain.
+    s.apply_packet_arrival(neutral[0], Faction::Blue, 200);
+    assert_eq!(s.combo_count, 1, "first capture opens the chain");
+    let tags_before = s.tags.len();
+
+    // Second capture inside the window: 2, and now a tag is worth showing.
+    s.apply_packet_arrival(neutral[1], Faction::Blue, 200);
+    assert_eq!(s.combo_count, 2, "second capture extends the chain");
+    assert!(
+        s.tags.len() > tags_before,
+        "a chain of 2 or more should add a CHAIN tag"
+    );
+    assert!(
+        s.tags.iter().any(|t| t.text.contains("CHAIN")),
+        "the tag text names the chain"
+    );
+
+    // Let the window lapse: the chain resets to zero.
+    for _ in 0..200 {
+        s.step(1.0 / 30.0);
+    }
+    assert_eq!(s.combo_count, 0, "chain expires after COMBO_WINDOW");
+}
+
+#[test]
+fn capture_chain_does_not_change_score_or_stats() {
+    // The score/stat surface must be identical whether or not a chain fired. Capture
+    // the same buildings twice: once fast (chain), once slow (no chain).
+    let capture_sequence = |gap_steps: usize| -> (u32, MatchStats, Vec<usize>) {
+        let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        s.load_campaign_level(1);
+        let neutral: Vec<usize> = s
+            .generators
+            .iter()
+            .filter(|g| g.faction == Faction::Neutral)
+            .map(|g| g.id)
+            .collect();
+        s.apply_packet_arrival(neutral[0], Faction::Blue, 200);
+        for _ in 0..gap_steps {
+            s.step(1.0 / 30.0);
+        }
+        s.apply_packet_arrival(neutral[1], Faction::Blue, 200);
+        (s.combo_count, s.stats.clone(), neutral)
+    };
+
+    let (fast_chain, fast_stats, fast_neutral) = capture_sequence(1); // 1/30 s apart
+    let (slow_chain, slow_stats, slow_neutral) = capture_sequence(120); // 4 s apart
+
+    assert_eq!(fast_chain, 2, "the fast sequence should chain");
+    assert_eq!(slow_chain, 1, "the slow sequence should not chain");
+    assert_ne!(fast_chain, slow_chain, "the sequences really did differ");
+
+    // ...and yet every scored/statistic field is identical.
+    assert_eq!(
+        fast_stats.captured_total, slow_stats.captured_total,
+        "chain must not alter captured_total"
+    );
+    assert_eq!(fast_stats.captured_neutral, slow_stats.captured_neutral);
+    assert_eq!(fast_stats.killed, slow_stats.killed);
+    assert_eq!(fast_neutral, slow_neutral);
+}
