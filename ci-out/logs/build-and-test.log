@@ -1,4 +1,4 @@
-=== Slime-Surge Build & Test (Sun Dec  6 07:51:17 UTC 2026) ===
+=== Slime-Surge Build & Test (Sun Dec  6 07:54:44 UTC 2026) ===
 --- cargo test --workspace ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
@@ -11,49 +11,49 @@
      [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 [1m[33mwarning[0m[1m: struct `FrameText` is never constructed[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1411:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1414:19
      [1m[94m|[0m
-[1m[94m1411[0m [1m[94m|[0m pub(crate) struct FrameText {
+[1m[94m1414[0m [1m[94m|[0m pub(crate) struct FrameText {
      [1m[94m|[0m                   [1m[33m^^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: associated items `new`, `build`, and `set_str` are never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1416:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1419:19
      [1m[94m|[0m
-[1m[94m1415[0m [1m[94m|[0m impl FrameText {
+[1m[94m1418[0m [1m[94m|[0m impl FrameText {
      [1m[94m|[0m [1m[94m--------------[0m [1m[94massociated items in this implementation[0m
-[1m[94m1416[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+[1m[94m1419[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
      [1m[94m|[0m                   [1m[33m^^^[0m
 [1m[94m...[0m
-[1m[94m1424[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1427[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^^^^^[0m
 [1m[94m...[0m
-[1m[94m1432[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
+[1m[94m1435[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
      [1m[94m|[0m                   [1m[33m^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: struct `TextPair` is never constructed[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1441:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1444:19
      [1m[94m|[0m
-[1m[94m1441[0m [1m[94m|[0m pub(crate) struct TextPair {
+[1m[94m1444[0m [1m[94m|[0m pub(crate) struct TextPair {
      [1m[94m|[0m                   [1m[33m^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: associated items `new`, `a`, and `b` are never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1447:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1450:19
      [1m[94m|[0m
-[1m[94m1446[0m [1m[94m|[0m impl TextPair {
+[1m[94m1449[0m [1m[94m|[0m impl TextPair {
      [1m[94m|[0m [1m[94m-------------[0m [1m[94massociated items in this implementation[0m
-[1m[94m1447[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+[1m[94m1450[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
      [1m[94m|[0m                   [1m[33m^^^[0m
 [1m[94m...[0m
-[1m[94m1455[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1458[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^[0m
 [1m[94m...[0m
-[1m[94m1462[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1465[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^[0m
 
 [1m[33mwarning[0m[1m: function `write_rate` is never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1473:15
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1476:15
      [1m[94m|[0m
-[1m[94m1473[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
+[1m[94m1476[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
      [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 6 warnings
@@ -61,7 +61,7 @@
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
 [1m[92m   Compiling[0m slime-bench v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-bench)
 [1m[33mwarning[0m: `slime-render` (lib test) generated 6 warnings (6 duplicates)
-[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 2.64s
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 2.11s
 [1m[92m     Running[0m unittests src/main.rs (target/debug/build/slime-app/3b1ecfa6a16b702c/out/slime_app-3b1ecfa6a16b702c)
 
 running 0 tests
@@ -92,12 +92,12 @@ test tests::packets_never_tunnel_or_merge_through_slime_walls ... ok
 test tests::packets_route_cleanly_around_multi_wall_mazes ... ok
 test tests::production_and_overcap_decay ... ok
 test tests::all_75_levels_visibility_graph_connected ... ok
-test tests::all_75_campaign_levels_load_cleanly ... ok
 test tests::upgrade_lock_on_l1_l2_l8_and_unlock_on_l10 ... ok
+test tests::all_75_campaign_levels_load_cleanly ... ok
 test tests::sealed_border_walls_isolate_paths_and_keep_buildings_clear ... ok
 test tests::headless_campaign_bot_beats_benchmark_levels ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-render/842134328329d21a/out/slime_render-842134328329d21a)
 
@@ -107,18 +107,18 @@ test canvas2d::bilinear_tests::row_clamps_outside_the_sprite ... ok
 test canvas2d::bilinear_tests::row_handles_degenerate_scales ... ok
 test blend_tests::opaque_blend_is_exact ... ok
 test font_tests::every_literal_text_size_is_prewarmed ... ok
-test canvas2d::bilinear_tests::row_matches_per_pixel_sampling ... ok
-test font_tests::font_is_actually_subsetted ... ok
 test font_tests::font_glyph_coverage ... ok
+test font_tests::font_is_actually_subsetted ... ok
 test font_tests::hud_entry_points_still_exist ... ok
+test blend_tests::half_blend_is_the_midpoint ... ok
+test canvas2d::bilinear_tests::row_matches_per_pixel_sampling ... ok
 test hud::clock_tests::formats_minutes_and_seconds ... ok
 test hud::clock_tests::saturates_and_survives_bad_input ... ok
 test hud::clock_tests::wrap_two_splits_long_hints_and_keeps_short_ones ... ok
 test blend_tests::out_of_bounds_is_ignored ... ok
-test blend_tests::half_blend_is_the_midpoint ... ok
 test font_tests::repeat_renders_do_not_degrade ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/slime-wasm/793fa379a34d103a/out/slime_wasm-793fa379a34d103a)
 
@@ -153,69 +153,69 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 [1m[33mwarning[0m[1m: struct `FrameText` is never constructed[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1411:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1414:19
      [1m[94m|[0m
-[1m[94m1411[0m [1m[94m|[0m pub(crate) struct FrameText {
+[1m[94m1414[0m [1m[94m|[0m pub(crate) struct FrameText {
      [1m[94m|[0m                   [1m[33m^^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: associated items `new`, `build`, and `set_str` are never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1416:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1419:19
      [1m[94m|[0m
-[1m[94m1415[0m [1m[94m|[0m impl FrameText {
+[1m[94m1418[0m [1m[94m|[0m impl FrameText {
      [1m[94m|[0m [1m[94m--------------[0m [1m[94massociated items in this implementation[0m
-[1m[94m1416[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+[1m[94m1419[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
      [1m[94m|[0m                   [1m[33m^^^[0m
 [1m[94m...[0m
-[1m[94m1424[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1427[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^^^^^[0m
 [1m[94m...[0m
-[1m[94m1432[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
+[1m[94m1435[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
      [1m[94m|[0m                   [1m[33m^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: struct `TextPair` is never constructed[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1441:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1444:19
      [1m[94m|[0m
-[1m[94m1441[0m [1m[94m|[0m pub(crate) struct TextPair {
+[1m[94m1444[0m [1m[94m|[0m pub(crate) struct TextPair {
      [1m[94m|[0m                   [1m[33m^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: associated items `new`, `a`, and `b` are never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1447:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1450:19
      [1m[94m|[0m
-[1m[94m1446[0m [1m[94m|[0m impl TextPair {
+[1m[94m1449[0m [1m[94m|[0m impl TextPair {
      [1m[94m|[0m [1m[94m-------------[0m [1m[94massociated items in this implementation[0m
-[1m[94m1447[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+[1m[94m1450[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
      [1m[94m|[0m                   [1m[33m^^^[0m
 [1m[94m...[0m
-[1m[94m1455[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1458[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^[0m
 [1m[94m...[0m
-[1m[94m1462[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1465[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^[0m
 
 [1m[33mwarning[0m[1m: function `write_rate` is never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1473:15
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1476:15
      [1m[94m|[0m
-[1m[94m1473[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
+[1m[94m1476[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
      [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 6 warnings
 [1m[92m   Compiling[0m slime-app v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-app)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 8.50s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 9.49s
 --- render Stage 1 visual screenshots ---
-Wrote ci-out/screenshots/01_level1_tutorial.png (first render 23.14 ms)
-Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 21.63 ms)
-Wrote ci-out/screenshots/03_level45_boss.png (first render 28.29 ms)
-Wrote ci-out/screenshots/04_all_units_matrix.png (first render 8.15 ms)
-Wrote ci-out/screenshots/05_factions_boss.png (first render 5.95 ms)
-Wrote ci-out/screenshots/06_isolated_fort.png (first render 4.24 ms)
+Wrote ci-out/screenshots/01_level1_tutorial.png (first render 25.34 ms)
+Wrote ci-out/screenshots/02_level14_walls_lab.png (first render 23.05 ms)
+Wrote ci-out/screenshots/03_level45_boss.png (first render 32.17 ms)
+Wrote ci-out/screenshots/04_all_units_matrix.png (first render 8.83 ms)
+Wrote ci-out/screenshots/05_factions_boss.png (first render 6.07 ms)
+Wrote ci-out/screenshots/06_isolated_fort.png (first render 4.26 ms)
 Wrote ci-out/screenshots/07_level_thumbs_grid.png
-Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 16.86 ms)
-Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 20.11 ms)
-Wrote ci-out/screenshots/13_capture_chain.png (first render 18.23 ms)
-Wrote ci-out/screenshots/11_mid_send_effects.png (first render 19.67 ms)
-Wrote ci-out/screenshots/12_mid_capture_bloom.png (first render 1.39 ms)
-Wrote ci-out/screenshots/10_hud_clean_shipping.png (first render 19.33 ms)
-Steady-state cached frame benchmark: 2.563 ms / frame
+Wrote ci-out/screenshots/08_lab_prep_cancel.png (first render 18.35 ms)
+Wrote ci-out/screenshots/09_radial_hover_upgrade.png (first render 21.96 ms)
+Wrote ci-out/screenshots/13_capture_chain.png (first render 20.35 ms)
+Wrote ci-out/screenshots/11_mid_send_effects.png (first render 21.38 ms)
+Wrote ci-out/screenshots/12_mid_capture_bloom.png (first render 1.41 ms)
+Wrote ci-out/screenshots/10_hud_clean_shipping.png (first render 20.99 ms)
+Steady-state cached frame benchmark: 2.772 ms / frame
 --- cargo build --release -p slime-wasm --target wasm32-unknown-unknown ---
 [1m[92m   Compiling[0m slime-core v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-core)
 [1m[92m   Compiling[0m slime-render v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-render)
@@ -228,75 +228,75 @@ Steady-state cached frame benchmark: 2.563 ms / frame
      [1m[94m= [0m[1mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 [1m[33mwarning[0m[1m: struct `FrameText` is never constructed[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1411:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1414:19
      [1m[94m|[0m
-[1m[94m1411[0m [1m[94m|[0m pub(crate) struct FrameText {
+[1m[94m1414[0m [1m[94m|[0m pub(crate) struct FrameText {
      [1m[94m|[0m                   [1m[33m^^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: associated items `new`, `build`, and `set_str` are never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1416:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1419:19
      [1m[94m|[0m
-[1m[94m1415[0m [1m[94m|[0m impl FrameText {
+[1m[94m1418[0m [1m[94m|[0m impl FrameText {
      [1m[94m|[0m [1m[94m--------------[0m [1m[94massociated items in this implementation[0m
-[1m[94m1416[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+[1m[94m1419[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
      [1m[94m|[0m                   [1m[33m^^^[0m
 [1m[94m...[0m
-[1m[94m1424[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1427[0m [1m[94m|[0m     pub(crate) fn build(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^^^^^[0m
 [1m[94m...[0m
-[1m[94m1432[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
+[1m[94m1435[0m [1m[94m|[0m     pub(crate) fn set_str(&mut self, s: &str) -> &str {
      [1m[94m|[0m                   [1m[33m^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: struct `TextPair` is never constructed[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1441:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1444:19
      [1m[94m|[0m
-[1m[94m1441[0m [1m[94m|[0m pub(crate) struct TextPair {
+[1m[94m1444[0m [1m[94m|[0m pub(crate) struct TextPair {
      [1m[94m|[0m                   [1m[33m^^^^^^^^[0m
 
 [1m[33mwarning[0m[1m: associated items `new`, `a`, and `b` are never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1447:19
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1450:19
      [1m[94m|[0m
-[1m[94m1446[0m [1m[94m|[0m impl TextPair {
+[1m[94m1449[0m [1m[94m|[0m impl TextPair {
      [1m[94m|[0m [1m[94m-------------[0m [1m[94massociated items in this implementation[0m
-[1m[94m1447[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
+[1m[94m1450[0m [1m[94m|[0m     pub(crate) fn new() -> Self {
      [1m[94m|[0m                   [1m[33m^^^[0m
 [1m[94m...[0m
-[1m[94m1455[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1458[0m [1m[94m|[0m     pub(crate) fn a(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^[0m
 [1m[94m...[0m
-[1m[94m1462[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
+[1m[94m1465[0m [1m[94m|[0m     pub(crate) fn b(&mut self, f: impl FnOnce(&mut String)) -> &str {
      [1m[94m|[0m                   [1m[33m^[0m
 
 [1m[33mwarning[0m[1m: function `write_rate` is never used[0m
-    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1473:15
+    [1m[94m--> [0mcrates/slime-render/src/hud.rs:1476:15
      [1m[94m|[0m
-[1m[94m1473[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
+[1m[94m1476[0m [1m[94m|[0m pub(crate) fn write_rate(out: &mut String, v: f32) {
      [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
 
 [1m[33mwarning[0m: `slime-render` (lib) generated 6 warnings
 [1m[92m   Compiling[0m slime-wasm v0.1.0 (/home/runner/work/Slime-Surge/Slime-Surge/crates/slime-wasm)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.28s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 5.92s
 --- Output Sizes ---
--rwxr-xr-x 2 runner runner 1.6M Dec  6 07:51 target/release/slime-app
+-rwxr-xr-x 2 runner runner 1.6M Dec  6 07:54 target/release/slime-app
 
 ci-out/screenshots/:
 total 8.6M
--rw-r--r-- 1 runner runner 670K Dec  6 07:51 01_level1_tutorial.png
--rw-r--r-- 1 runner runner 719K Dec  6 07:51 02_level14_walls_lab.png
--rw-r--r-- 1 runner runner 717K Dec  6 07:51 03_level45_boss.png
--rw-r--r-- 1 runner runner 656K Dec  6 07:51 04_all_units_matrix.png
--rw-r--r-- 1 runner runner 520K Dec  6 07:51 05_factions_boss.png
--rw-r--r-- 1 runner runner 554K Dec  6 07:51 06_isolated_fort.png
--rw-r--r-- 1 runner runner 768K Dec  6 07:51 07_level_thumbs_grid.png
--rw-r--r-- 1 runner runner 681K Dec  6 07:51 08_lab_prep_cancel.png
--rw-r--r-- 1 runner runner 698K Dec  6 07:51 09_radial_hover_upgrade.png
--rw-r--r-- 1 runner runner 660K Dec  6 07:51 10_hud_clean_shipping.png
--rw-r--r-- 1 runner runner 691K Dec  6 07:51 11_mid_send_effects.png
--rw-r--r-- 1 runner runner 691K Dec  6 07:51 12_mid_capture_bloom.png
--rw-r--r-- 1 runner runner 726K Dec  6 07:51 13_capture_chain.png
+-rw-r--r-- 1 runner runner 670K Dec  6 07:54 01_level1_tutorial.png
+-rw-r--r-- 1 runner runner 719K Dec  6 07:54 02_level14_walls_lab.png
+-rw-r--r-- 1 runner runner 717K Dec  6 07:54 03_level45_boss.png
+-rw-r--r-- 1 runner runner 656K Dec  6 07:54 04_all_units_matrix.png
+-rw-r--r-- 1 runner runner 520K Dec  6 07:54 05_factions_boss.png
+-rw-r--r-- 1 runner runner 554K Dec  6 07:54 06_isolated_fort.png
+-rw-r--r-- 1 runner runner 768K Dec  6 07:54 07_level_thumbs_grid.png
+-rw-r--r-- 1 runner runner 681K Dec  6 07:54 08_lab_prep_cancel.png
+-rw-r--r-- 1 runner runner 698K Dec  6 07:55 09_radial_hover_upgrade.png
+-rw-r--r-- 1 runner runner 660K Dec  6 07:55 10_hud_clean_shipping.png
+-rw-r--r-- 1 runner runner 691K Dec  6 07:55 11_mid_send_effects.png
+-rw-r--r-- 1 runner runner 691K Dec  6 07:55 12_mid_capture_bloom.png
+-rw-r--r-- 1 runner runner 726K Dec  6 07:55 13_capture_chain.png
 
 ci-out/web/:
 total 1.2M
--rwxr-xr-x 1 runner runner 1.2M Dec  6 07:51 slime_surge.wasm
+-rwxr-xr-x 1 runner runner 1.2M Dec  6 07:55 slime_surge.wasm
 --- gzip size (what the browser actually downloads) ---
-798997
+798996
