@@ -811,15 +811,22 @@ impl Renderer {
         let w = self.measure_text(text, size);
         let x0 = cx - w * 0.5;
         let dark = [14, 20, 28, rgba[3]];
+        // The halo scales with the type. A fixed 1.2 px was 9% of a 13 px numeral but
+        // only 4% of a 30 px one, so small counts -- the in-belly garrison number is
+        // 13 px -- got a halo almost as thick as the stroke, which reads as a second,
+        // grey copy of the digit sitting behind the gold one. Scaling it keeps the
+        // outline legible without doubling the glyph.
+        let o = (size as f32 * 0.072).clamp(0.75, 2.0);
+        let d = o * 0.75;
         for &(ox, oy) in &[
-            (-1.2, 0.0),
-            (1.2, 0.0),
-            (0.0, -1.2),
-            (0.0, 1.2),
-            (-0.9, -0.9),
-            (0.9, 0.9),
-            (0.9, -0.9),
-            (-0.9, 0.9),
+            (-o, 0.0),
+            (o, 0.0),
+            (0.0, -o),
+            (0.0, o),
+            (-d, -d),
+            (d, d),
+            (d, -d),
+            (-d, d),
         ] {
             self.draw_text_left(dst, text, x0 + ox, baseline_y + oy, size, dark);
         }
