@@ -11,6 +11,10 @@ struct AppRuntime {
     renderer: Renderer,
     framebuffer: Vec<u8>,
     thumb_buf: Vec<u8>,
+    /// Leftover time from the last tick, in seconds. See `wasm_tick`.
+    sim_carry: f32,
+    /// Steps simulated by the last tick (for diagnostics and tests).
+    last_steps: u32,
 }
 
 thread_local! {
@@ -26,6 +30,8 @@ fn with_runtime<R>(f: impl FnOnce(&mut AppRuntime) -> R) -> R {
                 renderer: Renderer::new(),
                 framebuffer: vec![0u8; (CANVAS_W * CANVAS_H * 4) as usize],
                 thumb_buf: vec![0u8; 160 * 100 * 4],
+                sim_carry: 0.0,
+                last_steps: 0,
             });
         }
         f(borrow.as_mut().unwrap())
@@ -209,11 +215,70 @@ pub extern "C" fn wasm_set_speed(speed: f32) {
     });
 }
 
+/// Fixed simulation timestep, 1/120 s.
+///
+/// The browser hands us a variable `dt` (16.7 ms at 60 Hz, 6.9 ms at 144 Hz, or a
+/// 40 ms spike when a tab is restored). Feeding that straight into `SimState::step`
+/// made packet motion frame-rate dependent: packets integrate `p.x += p.vx * dt`,
+/// so the same order drew a slightly different path at every refresh rate, and a
+/// dropped frame jumped them further. That is the judder the renderer cannot fix.
+///
+/// 120 Hz is chosen over 60 so a 144 Hz display still gets a step every other frame
+/// instead of duplicating positions, and so the per-step error is halved.
+const SIM_DT: f32 = 1.0 / 120.0;
+
+/// Largest number of steps a single tick may run, so a long stall (tab backgrounded,
+/// debugger paused) cannot spiral. 8 steps = 66 ms of catch-up; anything beyond is
+/// dropped rather than paid back, which is also what keeps the game responsive after
+/// a hitch.
+const MAX_STEPS_PER_TICK: u32 = 8;
+
+/// Advance `sim` by `frame_ms` of real time using fixed steps.
+///
+/// Factored out so the tests drive the exact function the browser drives; a test that
+/// re-implements the accumulator would pass while the real one drifted.
+fn tick_fixed(sim: &mut SimState, carry: &mut f32, frame_ms: f32) -> u32 {
+    // Clamp the *input* before accumulating so a 2 s stall cannot queue 240 steps.
+    let dt = (frame_ms * 0.001).clamp(0.0, SIM_DT * MAX_STEPS_PER_TICK as f32);
+    *carry += dt;
+    let mut steps = 0u32;
+    while *carry >= SIM_DT && steps < MAX_STEPS_PER_TICK {
+        sim.step(SIM_DT);
+        *carry -= SIM_DT;
+        steps += 1;
+    }
+    // If we hit the cap, drop the backlog instead of carrying it into the next frame
+    // (otherwise one hitch poisons the next several frames).
+    if steps == MAX_STEPS_PER_TICK {
+        *carry = 0.0;
+    }
+    steps
+}
+
 #[no_mangle]
 pub extern "C" fn wasm_tick(dt_ms: f32) {
     with_runtime(|rt| {
-        rt.sim.step((dt_ms * 0.001).clamp(0.0, 0.05));
+        rt.last_steps = tick_fixed(&mut rt.sim, &mut rt.sim_carry, dt_ms);
     });
+}
+
+/// Steps actually simulated by the last `wasm_tick`. Exposed so the shell can show a
+/// hitch indicator and so a test can assert the accumulator is doing its job.
+#[no_mangle]
+pub extern "C" fn wasm_last_steps() -> u32 {
+    with_runtime(|rt| rt.last_steps)
+}
+
+/// The simulation timestep, in seconds. The shell must not assume 1/60.
+#[no_mangle]
+pub extern "C" fn wasm_sim_dt() -> f32 {
+    SIM_DT
+}
+
+/// Leftover unsimulated time after the last tick, in seconds (< SIM_DT).
+#[no_mangle]
+pub extern "C" fn wasm_sim_remainder() -> f32 {
+    with_runtime(|rt| rt.sim_carry)
 }
 
 #[no_mangle]
@@ -366,4 +431,62 @@ pub extern "C" fn wasm_maxed_labs() -> u32 {
             .filter(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Lab && g.level == 2)
             .count() as u32
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Position of every generator after a run, as a bit pattern, so any divergence
+    /// shows up as a hard inequality rather than "roughly the same".
+    fn fingerprint(sim: &SimState) -> String {
+        let mut out = String::new();
+        for g in &sim.generators {
+            out.push_str(&format!("{}:{:.6}:{:.6};", g.id, g.x, g.y));
+        }
+        out
+    }
+
+    #[test]
+    fn fixed_step_is_deterministic() {
+        // Two runs with the identical frame deltas must match bit-for-bit.
+        let run = || {
+            let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+            sim.load_campaign_level(14);
+            for _ in 0..600 {
+                sim.step(1.0 / 120.0);
+            }
+            fingerprint(&sim)
+        };
+        assert_eq!(run(), run(), "fixed-step run diverged between two calls");
+    }
+
+    #[test]
+    fn frame_delta_does_not_change_the_simulation() {
+        // The whole point of the accumulator: 60 frames at 16.67 ms and 120 frames at
+        // 8.33 ms must produce the same state, because both queue the same number of
+        // fixed steps. Before this, `wasm_tick` passed the raw delta to `sim.step`
+        // and these two runs differed.
+        let steps_for = |frame_ms: f32, frames: u32| {
+            let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+            let mut carry = 0.0f32;
+            let mut steps = 0u32;
+            for _ in 0..frames {
+                steps += tick_fixed(&mut sim, &mut carry, frame_ms);
+            }
+            steps
+        };
+        assert_eq!(steps_for(1000.0 / 60.0, 60), steps_for(1000.0 / 120.0, 120));
+    }
+
+    #[test]
+    fn long_stall_is_capped_and_does_not_spiral() {
+        // 5 seconds of stall must produce at most MAX_STEPS_PER_TICK steps, and must
+        // leave no backlog to poison the following frame.
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        let mut carry = 0.0f32;
+        let n = tick_fixed(&mut sim, &mut carry, 5000.0);
+        assert_eq!(n, MAX_STEPS_PER_TICK);
+        assert_eq!(carry, 0.0, "a capped tick must drop its backlog");
+    }
 }

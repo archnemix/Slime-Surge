@@ -801,6 +801,20 @@ impl SimState {
         (score, stars)
     }
 
+    /// Advance the simulation by `dt` seconds.
+    ///
+    /// **Call this with a fixed `dt`.** The browser shell runs a 120 Hz accumulator
+    /// and passes exactly `1.0/120.0`; passing a variable frame delta makes packet
+    /// motion frame-rate dependent, because packets integrate velocity
+    /// (`p.x += p.vx * dt`) rather than following an interpolated spline. With a
+    /// variable step, the same order traces a measurably different path at 60 Hz and
+    /// at 144 Hz, and a dropped frame jumps them further. That is judder the renderer
+    /// cannot remove.
+    ///
+    /// This is *not* the same as the original's 35 Hz model, where the position was
+    /// a pure function of elapsed time (so it could be sampled at any rate). Making
+    /// our packets time-parametric is the next step if we ever want render-rate
+    /// interpolation; it is tracked in `docs/audit/RUST_PERFORMANCE.md`.
     pub fn step(&mut self, dt: f32) {
         if self.paused {
             return;
