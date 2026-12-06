@@ -2469,9 +2469,12 @@ impl SimState {
             return None;
         }
         let c = beam.weapon.fume_rgb();
-        // 96 max: enough to read as a hue shift on the whole board, low enough that
-        // building counts and the HUD stay fully legible under it.
-        Some((c, (strength * 96.0) as u8))
+        // 68 max, tuned by measurement rather than by eye. At 96 the board read as
+        // washed teal and the green faction bar looked cyan, which is a false readout --
+        // the bar is information, not decoration. Sampled contrast at 96 still held
+        // (digits 110, bar 235, unchanged from the un-flashed shot), so this is not
+        // about legibility, it is about not misreporting colour.
+        Some((c, (strength * 68.0) as u8))
     }
 
     pub fn faction_power_totals(&self) -> Vec<(Faction, i32)> {

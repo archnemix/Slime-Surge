@@ -675,6 +675,15 @@ impl Renderer {
                 H_USIZE as i32,
                 [col[0], col[1], col[2], a],
             );
+            // Vignette so the tint feels like light falling on the board rather than a
+            // flat colour filter laid over it. Cheap: four edge bands, no per-pixel pass.
+            let v = (a as u32 * 3 / 5) as u8;
+            let band = 74;
+            let (vw, vh) = (W_USIZE as i32, H_USIZE as i32);
+            fill_rect_blend(dst, 0, 0, vw, band, [col[0], col[1], col[2], v]);
+            fill_rect_blend(dst, 0, vh - band, vw, band, [col[0], col[1], col[2], v]);
+            fill_rect_blend(dst, 0, 0, band, vh, [col[0], col[1], col[2], v]);
+            fill_rect_blend(dst, vw - band, 0, band, vh, [col[0], col[1], col[2], v]);
         }
 
         if sim.mode == StageMode::InteractiveArena && sim.selected_ids.len() == 1 {

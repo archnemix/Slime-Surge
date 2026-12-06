@@ -231,17 +231,22 @@ fn run_showcase(out_dir: PathBuf) {
         }
     }
 
-    // 15: HOUSE RADIAL, to show the Lab button now advertising its three powers.
+    // 15: THE LAB BUTTON'S POWERS. No campaign level contains a House (checked: the
+    // only LevelKind values used are Pod/Spawner/Fort/Boss/Lab), so a House radial only
+    // exists after a player morphs a maxed Spawner. Stage that directly: a maxed Blue
+    // Spawner presented as a House, then open the ring on it.
     {
         let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
         sim.load_campaign_level(4);
         sim.ai_enabled = false;
-        if let Some(h) = sim.generators.iter().position(|g| {
-            g.faction == Faction::Blue && g.kind == GeneratorKind::House
-        }) {
+        if let Some(h) = sim
+            .generators
+            .iter()
+            .position(|g| g.faction == Faction::Blue && g.kind == GeneratorKind::Barracks)
+            .or_else(|| sim.generators.iter().position(|g| g.faction == Faction::Blue))
+        {
+            sim.generators[h].kind = GeneratorKind::House;
             sim.generators[h].units = 60;
-            // Select via a real click (not by writing selected_ids), then hover the ring
-            // position and let radial_anim open -- same recipe as shot 02.
             let (gx, gy) = (sim.generators[h].x, sim.generators[h].y);
             sim.pointer_down(gx, gy);
             sim.pointer_up(gx, gy);
