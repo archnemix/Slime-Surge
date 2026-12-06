@@ -1,4 +1,4 @@
-instructions_total=6622723932
+instructions_total=6622755570
 --- top functions by inclusive cost ---
 --------------------------------------------------------------------------------
 Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
@@ -6,9 +6,9 @@ Profile data file 'ci-out/bench/callgrind.out' (creator: callgrind-3.26.0)
 I1 cache: 
 D1 cache: 
 LL cache: 
-Timerange: Basic block 0 - 766702048
+Timerange: Basic block 0 - 766721178
 Trigger: Program termination
-Profiled target:  ./target/profiling/slime-bench (PID 2644, part 1)
+Profiled target:  ./target/profiling/slime-bench (PID 2642, part 1)
 Events recorded:  Ir
 Events shown:     Ir
 Event sort order: Ir
@@ -20,7 +20,7 @@ Auto-annotation:  off
 --------------------------------------------------------------------------------
 Ir                     
 --------------------------------------------------------------------------------
-6,622,723,932 (100.0%)  PROGRAM TOTALS
+6,622,755,570 (100.0%)  PROGRAM TOTALS
 
 --------------------------------------------------------------------------------
 Ir                      file:function
@@ -31,7 +31,7 @@ Ir                      file:function
   397,359,435 ( 6.00%)  crates/slime-render/src/canvas2d.rs:<slime_render::Renderer>::render_into
   392,777,899 ( 5.93%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/cmp.rs:<slime_render::Renderer>::draw_generator
   322,880,906 ( 4.88%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_rounded_rect_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
-  318,706,893 ( 4.81%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_circle_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
+  318,702,228 ( 4.81%)  crates/slime-render/src/canvas2d.rs:slime_render::canvas2d::fill_circle_aa [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
   236,111,075 ( 3.57%)  crates/slime-render/src/hud.rs:<slime_render::Renderer>::draw_text_left [/home/runner/work/Slime-Surge/Slime-Surge/target/profiling/slime-bench]
   226,618,077 ( 3.42%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/num/f32.rs:<slime_render::Renderer>::draw_generator
   103,057,436 ( 1.56%)  /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/compiler-builtins/compiler-builtins/src/math/../../../libm/src/math/generic/floor.rs:floorf
