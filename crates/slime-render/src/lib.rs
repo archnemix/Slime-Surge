@@ -758,15 +758,13 @@ impl Renderer {
         // numerals). Faction-tinted hue instead of flat gold would break the board's
         // colour language (V04), so this is a warm gold for everyone; enemies get a
         // slightly hotter tone so an enemy's count still reads as a threat.
-        let (num_rgb, hot) = if g.faction == Faction::Neutral {
-            ([252, 246, 226], false)
+        let num_rgb = if g.faction == Faction::Neutral {
+            [252, 246, 226]
         } else if g.faction == Faction::Blue {
-            ([255, 222, 118], false)
+            [255, 222, 118]
         } else {
-            ([255, 196, 96], true)
+            [255, 196, 96]
         };
-        // A soft warm bloom under the digits makes them sit *in* the jelly rather
-        // than on top of it. Two cheap passes, no allocation.
         // Place the count at the sprite's own centre, computed from the anchor rather
         // than from a hand-tuned `belly_dy`.
         //
@@ -782,14 +780,12 @@ impl Renderer {
         let sprite_top = draw_y - spec.anchor_y as f32 * scale_y;
         let body_cy = sprite_top + spec.shell.h as f32 * scale_y * 0.52;
         let cy = body_cy + num_sz as f32 * 0.36;
-        let bloom_a = if hot { 60 } else { 46 };
-        fill_circle_aa(
-            dst,
-            g.x,
-            cy - num_sz as f32 * 0.22,
-            num_sz as f32 * 0.92,
-            [255, 210, 120, bloom_a],
-        );
+        // NOTE: an earlier version put a soft bloom disc behind the digits. It read as a
+        // flat plate rather than a glow, and it cost one large `fill_circle_aa` per
+        // building per frame -- enough to move the instruction gate +2.1%
+        // (6,485,190,382 -> 6,622,740,695) and frame time 2.1 -> 3.4 ms. The gold tone
+        // plus the existing outline is what carries the Jelly Go read, so the glow is
+        // gone rather than emulated more cheaply.
         self.draw_text_outlined(dst, &num_txt, g.x, cy, num_sz, [num_rgb[0], num_rgb[1], num_rgb[2], 255]);
 
         let ped_lip_y = g.y + (spec.ped_dy as f32 + 23.0) * scale;

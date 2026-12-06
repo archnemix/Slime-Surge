@@ -875,7 +875,12 @@ impl Renderer {
                     dst[di + 2] = ((rgba[2] as u32 * a + dst[di + 2] as u32 * ia + 255) >> 8) as u8;
                 }
             }
-            cursor_x += g.metrics.advance_width;
+            // `advance_width` is a fontdue `usize` (integer px), so adding it to a
+            // float pen silently truncates every glyph's advance. Over a 3-digit count
+            // the rounding compounds and the digits visually double-print -- which is
+            // exactly what showed up on captured buildings reading "294". Keep the
+            // pen fractional and round only when rasterizing.
+            cursor_x += g.metrics.advance_width as f32;
         }
     }
 
