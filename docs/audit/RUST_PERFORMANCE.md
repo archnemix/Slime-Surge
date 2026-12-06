@@ -476,3 +476,34 @@ the bench's own loop/environment or something the profiler run inherits).
 than the bench binary, and if the bench still shows the jump, bisect the difference
 between the two drivers (buffer reuse, allocator state, `tee`/stdout interaction,
 valgrind env). Do not add more instrumentation to the bench: it moves the gate.
+
+## Pitfall: do not debug pixels from a downscaled screenshot
+
+Two commits ("fix integer kerning drift", then "scale the outline halo with type size")
+were spent chasing text ghosting that **did not exist**. The evidence:
+
+- The 1024×640 screenshots reach this session downscaled. At that size, 13 px gold
+  numerals on a mid-tone jelly read as double-printed.
+- Rendering the same PNG at 6x and 10x nearest-neighbour showed clean, crisp digits --
+  "295" and "294" both. There was no duplicate draw, no kerning drift, no halo problem.
+- The outline commit produced a **byte-identical screenshot** (`a47b6dd52e…` before and
+  after), which by itself proved it fixed nothing.
+
+Rules that follow from it:
+
+1. Before "fixing" anything that looks like a sub-pixel or 1-3 px artefact, crop the
+   PNG at native resolution and scale it with nearest-neighbour (no interpolation).
+   The repo has no ImageMagick; a ~40-line Python PNG reader/writer does it.
+2. If a change is meant to alter pixels and the screenshot hash does not move, the
+   change is a no-op -- stop and re-diagnose rather than hypothesise again.
+3. Two consecutive wrong diagnoses is the signal to change instrument, not to try a
+   third guess. I changed instrument (crop + hash) and got the answer in one step.
+
+The two surviving changes are kept deliberately, with comments that say they were not
+bug fixes: proportional outline sizing is correct typography, and a fractional text pen
+is correct arithmetic (though harmless here -- all ten digits of DejaVuSans-Bold advance
+exactly 1425/2048 em, so the truncation was identical for every glyph and nothing drifted).
+
+One genuine bug *was* found on the way: `draw_generator` sizes a Boss count at 21 px,
+which was absent from `PREWARM_SIZES`, and `draw_text_left` silently skips unrasterized
+sizes -- so a boss garrison count rendered blank. Fixed by prewarming 21 px.
