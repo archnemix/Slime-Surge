@@ -67,7 +67,7 @@ impl Renderer {
     pub fn new() -> Self {
         let pedestal = SpriteRgba::from_png(SPR_PEDESTAL);
 
-        let pod = UnitSprites::from_pair(SPR_POD_SHELL, SPR_POD_MASK, 0.64, 6, 0.56, 0.84);
+        let pod = UnitSprites::from_pair(SPR_POD_SHELL, SPR_POD_MASK, 0.64, 6, 0.56, 3.0, 0.84);
         let spawners = [0, 1, 2, 3, 4].map(|i| {
             let p_scale = 0.84 + (i as f32) * 0.08;
             UnitSprites::from_pair(
@@ -76,6 +76,7 @@ impl Renderer {
                 0.66,
                 7,
                 0.56,
+                2.0,
                 p_scale)
         });
         let forts = [0, 1, 2, 3, 4].map(|i| {
@@ -86,6 +87,7 @@ impl Renderer {
                 0.68,
                 8,
                 0.60,
+                5.0,
                 p_scale)
         });
         let labs = [0, 1, 2].map(|i| {
@@ -96,9 +98,10 @@ impl Renderer {
                 0.72,
                 7,
                 0.64,
+                5.0,
                 p_scale)
         });
-        let boss = UnitSprites::from_pair(SPR_BOSS_SHELL, SPR_BOSS_MASK, 0.72, 10, 0.64, 1.56);
+        let boss = UnitSprites::from_pair(SPR_BOSS_SHELL, SPR_BOSS_MASK, 0.72, 10, 0.64, 2.0, 1.56);
 
         let packet_stamps = [0, 1, 2, 3, 4, 5].map(|fi| {
             let fac = Faction::from_u32(fi);
@@ -765,21 +768,17 @@ impl Renderer {
         } else {
             [255, 196, 96]
         };
-        // Place the count at the sprite's own centre, computed from the anchor rather
-        // than from a hand-tuned `belly_dy`.
+        // The count sits at `draw_y + belly_dy`, i.e. slightly below the sprite's anchor,
+        // which lands it on the jelly's body just under the eyes.
         //
-        // `belly_dy` is a per-kind magic number (2.0 pod/boss, 5.0 fort/lab) that was
-        // tuned for a *label above* the pod. Reusing it for an in-belly readout put
-        // the digits on the jelly's forehead for short sprites and on the pedestal for
-        // tall ones. The sprite geometry is already exact in `spec`:
-        //   top of sprite    = draw_y - anchor_y * scale_y
-        //   sprite centre    = top + shell.h * scale_y * 0.5
-        // so the text baseline that centres the digits on the body is
-        //   centre + num_sz * 0.36   (0.36 = half the cap height at this font)
-        // No per-kind tuning, and it stays correct if a sprite is re-exported.
-        let sprite_top = draw_y - spec.anchor_y as f32 * scale_y;
-        let body_cy = sprite_top + spec.shell.h as f32 * scale_y * 0.52;
-        let cy = body_cy + num_sz as f32 * 0.36;
+        // Do not "correct" this from the sprite height. belly_dy is per-kind on purpose
+        // (3.0 pod, 2.0 spawner, 5.0 fort, 5.0 lab, 2.0 boss) because the sprites are
+        // framed differently, so no single fraction of shell height reproduces them --
+        // pod needs 0.691, the forts need something else. A previous pass replaced this
+        // with `shell.h * 0.52` and pushed the digits up over the eyes; verified by
+        // cropping shot 10 at 7x across commits. The original offset was right.
+        let belly_y = draw_y + spec.belly_dy * scale_y;
+        let cy = belly_y + num_sz as f32 * 0.36;
         // NOTE: an earlier version put a soft bloom disc behind the digits. It read as a
         // flat plate rather than a glow, and it cost one large `fill_circle_aa` per
         // building per frame -- enough to move the instruction gate +2.1%

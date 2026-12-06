@@ -241,6 +241,7 @@ pub(crate) struct UnitSprites {
     pub anchor_y: i32,
     pub ped_dy: i32,
     pub hat_dy: f32,
+    pub belly_dy: f32,
     pub ped_scale: f32,
 }
 
@@ -251,6 +252,7 @@ impl UnitSprites {
         anchor_frac_y: f32,
         ped_dy: i32,
         hat_dy_frac: f32,
+        belly_dy: f32,
         ped_scale: f32,
     ) -> Self {
         let shell = SpriteRgba::from_png(shell_bytes);
@@ -265,6 +267,7 @@ impl UnitSprites {
             anchor_y,
             ped_dy,
             hat_dy,
+            belly_dy,
             ped_scale,
         }
     }
