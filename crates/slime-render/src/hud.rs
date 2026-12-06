@@ -71,6 +71,15 @@ impl Renderer {
                 self.glyphs.insert((ch, sz), CachedGlyph { metrics, bitmap });
             }
         }
+        // `draw_generator` asks for a boss count at 21 px, but 21 is not in
+        // PREWARM_SIZES -- and draw_text_left skips any glyph whose size was never
+        // rasterized, so a boss garrison count renders blank rather than small. Adding
+        // the size is the fix; rasterizing one extra glyph run at startup is free
+        // against a 2 ms frame, and the table then covers every call site.
+        for &ch in PREWARM_CHARS {
+            let (metrics, bitmap) = self.font.rasterize(ch, 21.0);
+            self.glyphs.insert((ch, 21), CachedGlyph { metrics, bitmap });
+        }
     }
 
     pub(crate) fn draw_comic_cloud_tag(&self, dst: &mut [u8], cx: f32, cy: f32, msg: &str) {
