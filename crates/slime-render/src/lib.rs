@@ -67,7 +67,7 @@ impl Renderer {
     pub fn new() -> Self {
         let pedestal = SpriteRgba::from_png(SPR_PEDESTAL);
 
-        let pod = UnitSprites::from_pair(SPR_POD_SHELL, SPR_POD_MASK, 0.64, 6, 0.56, 3.0, 0.84);
+        let pod = UnitSprites::from_pair(SPR_POD_SHELL, SPR_POD_MASK, 0.64, 6, 0.56, 0.84);
         let spawners = [0, 1, 2, 3, 4].map(|i| {
             let p_scale = 0.84 + (i as f32) * 0.08;
             UnitSprites::from_pair(
@@ -76,9 +76,7 @@ impl Renderer {
                 0.66,
                 7,
                 0.56,
-                2.0,
-                p_scale,
-            )
+                p_scale)
         });
         let forts = [0, 1, 2, 3, 4].map(|i| {
             let p_scale = 0.88 + (i as f32) * 0.06;
@@ -88,9 +86,7 @@ impl Renderer {
                 0.68,
                 8,
                 0.60,
-                5.0,
-                p_scale,
-            )
+                p_scale)
         });
         let labs = [0, 1, 2].map(|i| {
             let p_scale = 0.86 + (i as f32) * 0.10;
@@ -100,11 +96,9 @@ impl Renderer {
                 0.72,
                 7,
                 0.64,
-                5.0,
-                p_scale,
-            )
+                p_scale)
         });
-        let boss = UnitSprites::from_pair(SPR_BOSS_SHELL, SPR_BOSS_MASK, 0.72, 10, 0.64, 2.0, 1.56);
+        let boss = UnitSprites::from_pair(SPR_BOSS_SHELL, SPR_BOSS_MASK, 0.72, 10, 0.64, 1.56);
 
         let packet_stamps = [0, 1, 2, 3, 4, 5].map(|fi| {
             let fac = Faction::from_u32(fi);
@@ -751,7 +745,6 @@ impl Renderer {
             stroke_circle_dashed_aa(dst, g.x, g.y, br, 2.0, buff_col, 14, -time * 1.5);
         }
 
-        let belly_y = draw_y + spec.belly_dy * scale_y;
         let num_txt = g.units.to_string();
         let num_sz = if g.kind == GeneratorKind::Boss {
             21
@@ -774,11 +767,21 @@ impl Renderer {
         };
         // A soft warm bloom under the digits makes them sit *in* the jelly rather
         // than on top of it. Two cheap passes, no allocation.
-        // Nudge the digits down into the jelly's body. `belly_dy` was tuned for a
-        // label above the pod; as an in-belly readout the baseline sits too high and
-        // the number floats between the eyes. 55% of the sprite height puts it on the
-        // body, which is where the original has it.
-        let cy = belly_y + spec.shell.h as f32 * 0.55 * scale_y + (num_sz as f32) * 0.30;
+        // Place the count at the sprite's own centre, computed from the anchor rather
+        // than from a hand-tuned `belly_dy`.
+        //
+        // `belly_dy` is a per-kind magic number (2.0 pod/boss, 5.0 fort/lab) that was
+        // tuned for a *label above* the pod. Reusing it for an in-belly readout put
+        // the digits on the jelly's forehead for short sprites and on the pedestal for
+        // tall ones. The sprite geometry is already exact in `spec`:
+        //   top of sprite    = draw_y - anchor_y * scale_y
+        //   sprite centre    = top + shell.h * scale_y * 0.5
+        // so the text baseline that centres the digits on the body is
+        //   centre + num_sz * 0.36   (0.36 = half the cap height at this font)
+        // No per-kind tuning, and it stays correct if a sprite is re-exported.
+        let sprite_top = draw_y - spec.anchor_y as f32 * scale_y;
+        let body_cy = sprite_top + spec.shell.h as f32 * scale_y * 0.52;
+        let cy = body_cy + num_sz as f32 * 0.36;
         let bloom_a = if hot { 60 } else { 46 };
         fill_circle_aa(
             dst,
