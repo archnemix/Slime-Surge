@@ -223,6 +223,46 @@ impl Renderer {
                     12,
                     [255, 248, 185, fg[3]],
                 );
+            } else if btn.action == RadialAction::BuildLab {
+                // A Lab is the *powers* building, but its build button was a plain green
+                // disc with the word "Lab" -- nothing said it unlocks spells. Draw the
+                // three spell pips (cyan freeze / green infect / pink capture) on the
+                // button so the payoff is visible before you spend 10 units.
+                let cy = by - 6.0;
+                let pips = [
+                    (LabWeapon::Freeze, -7.0f32),
+                    (LabWeapon::Infect, 0.0),
+                    (LabWeapon::Capture, 7.0),
+                ];
+                for (w, ox) in pips {
+                    let c = w.fume_rgb();
+                    fill_circle_aa(
+                        dst,
+                        bx + ox,
+                        cy,
+                        3.1,
+                        [c[0], c[1], c[2], if btn.enabled { 255 } else { 120 }],
+                    );
+                    fill_circle_aa(
+                        dst,
+                        bx + ox,
+                        cy,
+                        1.2,
+                        [255, 255, 255, if btn.enabled { 235 } else { 90 }],
+                    );
+                }
+                // Flask neck, so the three pips read as a potion rather than dots.
+                draw_line_aa(dst, bx, cy - 3.4, bx, cy - 6.6, 2.0, [255, 255, 255, fg[3]]);
+                self.draw_text_centered(dst, btn.title, bx, by + 6.0, 10, fg, false);
+                self.draw_text_centered(
+                    dst,
+                    &cost_s,
+                    bx,
+                    by + 16.0,
+                    10,
+                    [255, 224, 110, fg[3]],
+                    false,
+                );
             } else if let RadialAction::ChargeWeapon(w) = btn.action {
                 let wc = w.fume_rgb();
                 let iy = by - 7.0;
@@ -266,7 +306,7 @@ impl Renderer {
                 let sub = match btn.action {
                     RadialAction::BuildBarracks => "+0.4/s",
                     RadialAction::BuildFort => "x2 DEF",
-                    RadialAction::BuildLab => "Labs",
+                    RadialAction::BuildLab => "Powers",
                     _ => "",
                 };
                 if sub.is_empty() {
@@ -425,12 +465,30 @@ impl Renderer {
                             String::new()
                         }
                     } else {
-                        match g.kind.next_upgrade_cost(g.level) {
-                            Some(c) => format!("  ·  Upgrade -{}", c),
-                            None if g.kind == GeneratorKind::House => {
-                                "  ·  Click to Morph".to_string()
+                        // While a Lab is brewing or loaded, the bar names the spell and
+                        // what it costs. Pro games never make you remember what you
+                        // queued; the HUD says it back to you, in the spell's colour.
+                        match (g.lab_charge, g.lab_ready) {
+                            // lab_charge is (weapon, elapsed, total); show the real
+                            // percentage so the bar answers "how long left?".
+                            (Some((w, t, total)), _) => {
+                                let pct = if total > 0.0 {
+                                    (100.0 * (t / total)).clamp(0.0, 100.0) as i32
+                                } else {
+                                    0
+                                };
+                                format!("  ·  BREWING {} {}%", w.label().to_uppercase(), pct)
                             }
-                            None => "  ·  MAX TIER".to_string(),
+                            (_, Some(w)) => {
+                                format!("  ·  {} READY -{}", w.label().to_uppercase(), w.cost())
+                            }
+                            _ => match g.kind.next_upgrade_cost(g.level) {
+                                Some(c) => format!("  ·  Upgrade -{}", c),
+                                None if g.kind == GeneratorKind::House => {
+                                    "  ·  Click to Morph".to_string()
+                                }
+                                None => "  ·  MAX TIER".to_string(),
+                            },
                         }
                     };
                     let txt = format!(
@@ -452,7 +510,15 @@ impl Renderer {
                         .clamp(250.0, avail as f32) as i32;
                     let ix = left_lim + (avail - iw) / 2;
                     fill_rounded_rect_aa(dst, ix, 11, iw, 24, 11, [14, 26, 40, 196]);
-                    let fc = g.faction.palette().1;
+                    // The status dot carries the *spell* colour whenever one is brewing
+                    // or loaded, so the bar, the radial icon, the beam and the screen
+                    // flash all agree on blue/green/pink. Otherwise it is the faction
+                    // colour as before.
+                    let spell = g.lab_ready.or(g.lab_charge.map(|(w, _, _)| w));
+                    let fc = match spell {
+                        Some(w) => w.fume_rgb(),
+                        None => g.faction.palette().1,
+                    };
                     stroke_rounded_rect_aa(dst, ix, 11, iw, 24, 11, [fc[0], fc[1], fc[2], 195]);
                     fill_circle_aa(dst, ix as f32 + 12.0, 23.0, 4.5, [fc[0], fc[1], fc[2], 255]);
                     self.draw_text_centered(

@@ -856,3 +856,49 @@ fn capture_chain_does_not_change_score_or_stats() {
     assert_eq!(fast_stats.killed, slow_stats.killed);
     assert_eq!(fast_neutral, slow_neutral);
 }
+
+// ---------------------------------------------------------------------------
+// Spell flash (全屏色调变化). Presentation only.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn spell_flash_rides_the_beam_and_never_touches_score() {
+    let mut s = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+    s.load_campaign_level(14);
+    s.ai_enabled = false;
+    assert!(s.spell_flash().is_none(), "no flash before any cast");
+
+    let b_idx = s.generators.iter().position(|g| g.faction == Faction::Blue).unwrap();
+    let g_idx = s
+        .generators
+        .iter()
+        .position(|g| g.faction == Faction::Green)
+        .expect("level 14 has a Green building");
+    s.generators[b_idx].kind = GeneratorKind::Lab;
+    s.generators[b_idx].level = 2;
+    s.generators[b_idx].units = 120;
+
+    let stats_before = s.stats;
+    assert!(s.apply_lab_weapon(b_idx, LabWeapon::Freeze, g_idx));
+    let stats_after = s.stats;
+
+    // The flash exists at the instant of the cast, and it is the spell's own colour.
+    let (col, a) = s.spell_flash().expect("a cast should light the screen");
+    assert_eq!(col, LabWeapon::Freeze.fume_rgb(), "flash uses the spell colour");
+    assert!(a > 0, "flash has strength at cast time");
+
+    // ...and it decays to nothing without the beam list needing its own timer.
+    let dur = s.lab_beams[0].duration;
+    for _ in 0..((dur / 0.05).ceil() as i32 + 4) {
+        s.step(0.05);
+    }
+    assert!(s.spell_flash().is_none(), "flash must expire with the beam");
+
+    // The only stat that may move is the lab's own cast counter.
+    assert_eq!(
+        stats_after.captured_total, stats_before.captured_total,
+        "a spell must not touch captured_total"
+    );
+    assert_eq!(stats_after.killed, stats_before.killed);
+    assert_eq!(stats_after.lab_freezes, stats_before.lab_freezes + 1);
+}

@@ -2,7 +2,7 @@ use std::f32::consts::PI;
 
 use slime_core::{BonusKind, Faction, GeneratorKind, SimState, StageMode, FORT_RANGE};
 
-use crate::assets::W_USIZE;
+use crate::assets::{H_USIZE, W_USIZE};
 use crate::canvas2d::{
     blend_px, blit_sprite_alpha, blit_sprite_raw, blit_sprite_scaled_alpha, blit_sprite_scaled_raw,
     draw_arrow_head_aa, draw_jelly_dot_line_aa, draw_line_aa, fill_circle_aa, fill_rect_blend,
@@ -660,6 +660,21 @@ impl Renderer {
                     [c[0], c[1], c[2], a],
                 );
             }
+        }
+
+        // Full-screen spell flash. Drawn *after* the board so it affects everything in
+        // play, and before the HUD so the readouts sit on top of the tint rather than
+        // under it -- a player deciding where to cast must still be able to read every
+        // building's count while the screen is lit.
+        if let Some((col, a)) = sim.spell_flash() {
+            fill_rect_blend(
+                dst,
+                0,
+                0,
+                W_USIZE as i32,
+                H_USIZE as i32,
+                [col[0], col[1], col[2], a],
+            );
         }
 
         if sim.mode == StageMode::InteractiveArena && sim.selected_ids.len() == 1 {

@@ -2435,6 +2435,38 @@ impl SimState {
         }
     }
 
+    /// Colour and strength of the full-screen spell flash, if a spell is mid-cast.
+    ///
+    /// The report's most prominent spell feedback is *全屏色调变化* -- the whole screen
+    /// shifts hue toward the spell's colour (freeze blue, infect green, capture purple).
+    /// Ours only had a beam and a ring on the target, so casting felt local instead of
+    /// dramatic.
+    ///
+    /// Derived from `lab_beams` rather than a separate timer field: the beam already
+    /// carries weapon, colour and its own clock, and duplicating that into another
+    /// field would be two sources of truth to keep in sync. The tint rides the first
+    /// third of the beam and then fades out, so it reads as an impact, not a filter.
+    pub fn spell_flash(&self) -> Option<([u8; 3], u8)> {
+        let beam = self
+            .lab_beams
+            .iter()
+            .max_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal))?;
+        let p = (beam.t / beam.duration).clamp(0.0, 1.0);
+        // Sharp attack, quick decay: peak in the first ~40 ms, gone by ~68% of the beam.
+        let strength = if p < 0.08 {
+            p / 0.08
+        } else {
+            1.0 - ((p - 0.08) / 0.60).clamp(0.0, 1.0)
+        };
+        if strength <= 0.0 {
+            return None;
+        }
+        let c = beam.weapon.fume_rgb();
+        // 96 max: enough to read as a hue shift on the whole board, low enough that
+        // building counts and the HUD stay fully legible under it.
+        Some((c, (strength * 96.0) as u8))
+    }
+
     pub fn faction_power_totals(&self) -> Vec<(Faction, i32)> {
         let order = [
             Faction::Blue,

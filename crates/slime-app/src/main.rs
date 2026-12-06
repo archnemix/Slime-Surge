@@ -210,6 +210,49 @@ fn run_showcase(out_dir: PathBuf) {
         }
         render_png(&mut renderer, &sim, &out_dir.join("09_radial_hover_upgrade.png"));
 
+    // 14: SPELL FLASH + POWERS UI. A Lab mid-charge with the radial open, caught at the
+    // instant of a cast so the full-screen tint is at full strength. Also shows the Lab
+    // button's three spell pips.
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(14);
+        sim.ai_enabled = false;
+        if let Some(b) = sim.generators.iter().position(|g| g.faction == Faction::Blue) {
+            sim.generators[b].kind = GeneratorKind::Lab;
+            sim.generators[b].level = 2;
+            sim.generators[b].units = 140;
+            // Fire a real freeze so the beam and the screen tint both exist.
+            if let Some(t) = sim.generators.iter().position(|g| g.faction == Faction::Green) {
+                sim.apply_lab_weapon(b, LabWeapon::Freeze, t);
+            }
+            // A step or two: the tint is brightest in the first ~40 ms of the beam.
+            sim.step(1.0 / 120.0);
+            render_png(&mut renderer, &sim, &out_dir.join("14_spell_flash.png"));
+        }
+    }
+
+    // 15: HOUSE RADIAL, to show the Lab button now advertising its three powers.
+    {
+        let mut sim = SimState::new(StageMode::InteractiveArena, VatTheme::EasyEmerald);
+        sim.load_campaign_level(4);
+        sim.ai_enabled = false;
+        if let Some(h) = sim.generators.iter().position(|g| {
+            g.faction == Faction::Blue && g.kind == GeneratorKind::House
+        }) {
+            sim.generators[h].units = 60;
+            // Select via a real click (not by writing selected_ids), then hover the ring
+            // position and let radial_anim open -- same recipe as shot 02.
+            let (gx, gy) = (sim.generators[h].x, sim.generators[h].y);
+            sim.pointer_down(gx, gy);
+            sim.pointer_up(gx, gy);
+            for _ in 0..8 {
+                sim.step(0.05);
+            }
+            sim.pointer_move(gx + 56.0, gy - 40.0);
+            render_png(&mut renderer, &sim, &out_dir.join("15_house_radial_powers.png"));
+        }
+    }
+
     // 13: CAPTURE CHAIN. Two Blue captures inside COMBO_WINDOW so the "x2 CHAIN!"
     // tag is live in frame. Same honesty note as 11/12: this stages the state rather
     // than playing to it, because a still cannot show a 2.5 s reaction window.
